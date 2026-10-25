@@ -451,6 +451,25 @@ animation (§9).
   (story size up, `BookOpen`); "New letters learned" followed by `lg` `UnitChip`s (mastered).
 - Plays the existing `story_done` jingle only, never a new sound.
 
+### 6.9 `StoryWait`
+
+What the child sees while a story is written live (a tile that was not prepared). Shown only
+if the story takes longer than 400 ms, so a prepared story never flashes it.
+
+```ts
+{ lang: "ne" | "en"; choice?: ChoiceOut; units: UnitOut[] }
+```
+
+- `card`, `radius-lg`, 1px `line`, max-width 720px, centered text.
+- Top: the picked tile's picture (160px, `radius-lg`), one honest line in the story's font and
+  `child-label`: "Writing your story: The lost goat…" / "कथा लेख्दै: हराएको खसी…" (no tile:
+  "Writing your story…"), then the quiet `DotLoader`. No fake progress steps.
+- Below a `line` divider: "Warm up! Tap a sound to hear it." and up to 4 `lg` `UnitChip`s as
+  buttons: the units being practised, then the newest mastered. A tap plays the letter's
+  example audio ("t for tent") and pulses the tile once (§4). No score, no wrong state, no
+  effect on mastery. Tiles whose audio fails are dropped.
+- The story replaces it as soon as it arrives; any letter sound playing stops.
+
 ---
 
 ## 7. Screens (composition only)
@@ -459,7 +478,7 @@ animation (§9).
 |---|---|---|
 | Learner pick | Child | Avatar tiles (`lg` radius, 120px), name in `child-title`, `compact` `StageBadge` per language |
 | Child home | Child | Reading tiles with a `full` `StageBadge` per language; maths tiles keep `LevelStars` |
-| Story / read | Child | `StoryCard`, `WordToken` |
+| Story / read | Child | `StoryCard`, `WordToken`; `StoryWait` while the story is written |
 | Result | Child | `StoryCard` with outcomes + `LevelUpCard` when the child moved forward + a compact strip of `lg` `UnitChip`s that changed |
 | Mastery | Adult | `MasteryGrid` (ne/en tabs) + `SkillGraph` (next units, units waiting with each prerequisite as icon + "known"/"not yet", maths chain of status cards: icon + word) + `MathsProgress` with `detail` (every recent problem, the child's taps, outcome as icon + word) |
 | Teach the cat | Child | Cat avatar (`sun` ring) + speech bubble (`sun-soft`), story of `WordToken`s (caught = `self_corrected`, shown = `substituted`, shape not colour alone), "cat reads" button, found counter. Maths: the cat's answer bubble, then ✓ / ✗ tiles (icon + word) |

@@ -4,6 +4,7 @@ import { DotLoader } from '../components/DotLoader'
 import { MasteryGrid } from '../components/MasteryGrid'
 import { LevelUpCard, StageBadge, type Stage } from '../components/StageBadge'
 import { RecordButton, StoryCard } from '../components/StoryCard'
+import { StoryWait } from '../components/StoryWait'
 import { UnitChip } from '../components/UnitChip'
 import { VerifierLog } from '../components/VerifierLog'
 import { WordToken, type Outcome } from '../components/WordToken'
@@ -310,6 +311,19 @@ export function Styleguide() {
             <LevelUpCard before={STAGES[0]} after={STAGES[1]} sizeUp learned={['c:क', 'm:ि']} lang="ne" />
           </Panel>
         </div>
+      </Section>
+
+      <Section id="storywait" title="StoryWait (§6.9)">
+        <StoryWait
+          lang="ne"
+          choice={{ theme: 'goat', label_ne: 'हराएको खसी', label_en: 'The lost goat', picture_url: '/api/pictures/ne/खसी', ready: false }}
+          units={[
+            { unit: 'c:क', state: 'practicing', streak: 0, seen: 2, cooldown: 0 },
+            { unit: 'm:ि', state: 'practicing', streak: 1, seen: 3, cooldown: 0 },
+            { unit: 'c:म', state: 'mastered', streak: 3, seen: 9, cooldown: 0 },
+            { unit: 'c:ल', state: 'mastered', streak: 5, seen: 12, cooldown: 0 },
+          ]}
+        />
       </Section>
 
       <Section id="misc" title="Loaders">

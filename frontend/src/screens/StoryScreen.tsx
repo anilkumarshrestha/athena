@@ -8,6 +8,7 @@ import { LetterPractice } from '../components/LetterPractice'
 import { EnglishGloss } from '../components/EnglishGloss'
 import { ReteachPanel } from '../components/ReteachPanel'
 import { StoryChoice } from '../components/StoryChoice'
+import { StoryWait } from '../components/StoryWait'
 import { RecordButton, StoryCard } from '../components/StoryCard'
 import { VerifierLog } from '../components/VerifierLog'
 import { UnitChip } from '../components/UnitChip'
@@ -19,6 +20,7 @@ import { jingle, sfx, soundOn } from '../sound'
 
 const POLL_MS = 1500
 
+const WAIT_MS = 400 // a story slower than this shows StoryWait
 const PAUSE_MS = 4000 // athena/reteach.py PAUSE_S
 const AUTO_RETEACH_MS = 2800 // after the chime and the spoken praise
 
@@ -60,6 +62,15 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
   const reqId = useRef(0)
 
   const [choices, setChoices] = useState<components['schemas']['ChoiceOut'][] | null>(null)
+  // While a story is written live: the picked tile + a letter warm-up (StoryWait), shown only
+  // if the story takes longer than WAIT_MS, so a prepared story never flashes it.
+  const [picked, setPicked] = useState<components['schemas']['ChoiceOut'] | null>(null)
+  const [waiting, setWaiting] = useState(false)
+  const waitTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const [units, setUnits] = useState<components['schemas']['UnitOut'][]>([])
+  useEffect(() => {
+    api.learner(learnerId).then((l) => setUnits(l.units[lang] ?? [])).catch(() => {})
+  }, [learnerId, lang])
 
   const load = useCallback((theme?: string) => {
     const id = ++reqId.current
@@ -73,15 +84,23 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
     setError(null)
     autoShown.current = false
     clearTimeout(autoTimer.current)
+    clearTimeout(waitTimer.current)
+    setWaiting(false)
+    waitTimer.current = setTimeout(() => id === reqId.current && setWaiting(true), WAIT_MS)
+    const done = () => {
+      clearTimeout(waitTimer.current)
+      setWaiting(false)
+    }
     api
       .startSession(learnerId, lang, theme)
-      .then((s) => id === reqId.current && setStory(s))
-      .catch((e) => id === reqId.current && setError(String(e.message ?? e)))
+      .then((s) => id === reqId.current && (done(), setStory(s)))
+      .catch((e) => id === reqId.current && (done(), setError(String(e.message ?? e))))
   }, [learnerId, lang])
 
   // Before each story: let the child pick from 3 readable stories (letter mode: none, go straight on).
   const choose = useCallback(() => {
     const id = ++reqId.current
+    setPicked(null)
     setStory(null)
     setReading(null)
     setClosed(null)
@@ -205,7 +224,16 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
       ) : error ? (
         <p className="rounded-lg border border-line bg-card p-8 text-child-label text-omitted">{error}</p>
       ) : choices ? (
-        <StoryChoice lang={lang} choices={choices} onPick={(theme) => load(theme)} />
+        <StoryChoice
+          lang={lang}
+          choices={choices}
+          onPick={(theme) => {
+            setPicked(choices.find((c) => c.theme === theme) ?? null)
+            load(theme)
+          }}
+        />
+      ) : !story && waiting ? (
+        <StoryWait lang={lang} choice={picked} units={units} />
       ) : story?.outcome === 'letters' ? (
         closed ? (
           <div className="flex justify-center">
