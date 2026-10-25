@@ -31,9 +31,9 @@ export function StoryChoice({ lang, choices, onPick }: { lang: Language; choices
               </span>
             )}
             <img src={c.picture_url} alt="" className="size-24 shrink-0 rounded-xl object-cover sm:size-36" />
-            <span>
-              <span className="block font-story-ne text-child-label font-semibold">{c.label_ne}</span>
-              <span className="block text-small text-ink-3">{c.label_en}</span>
+            {/* one label, in the story's language */}
+            <span className={`block ${isNe ? 'font-story-ne' : 'font-story-en'} text-child-label font-semibold`}>
+              {isNe ? c.label_ne : c.label_en}
             </span>
           </button>
         ))}
