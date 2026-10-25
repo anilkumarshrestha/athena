@@ -60,3 +60,12 @@ def test_style_grows_with_level():
     one, three = (build_prompt(plan(lang, m, "Leo", seed=1, level=lv)) for lv in (1, 3))
     assert "level 1" in one and "repeated" in one
     assert "level 3" in three and "problem" in three
+
+
+def test_letter_tiles_say_the_letter_with_its_word():
+    from athena.tts import unit_phrase
+
+    assert unit_phrase("en", "g:d") == "d for dog"
+    assert unit_phrase("ne", "c:क").startswith("क, ") and unit_phrase("ne", "c:क").endswith("को क")
+    assert unit_phrase("ne", "k:न्छ") == "न्छ, मान्छेको न्छ"
+    assert unit_phrase("ne", "m:ा") != "ा"  # a vowel sign is said inside a word

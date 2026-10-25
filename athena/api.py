@@ -1244,16 +1244,12 @@ def close_letters(learner_id: str, req: LetterCheckIn) -> CloseOut:
 
 @app.get("/api/letters/{language}/{unit}/audio", dependencies=[Depends(letters_limit)])
 def letter_audio(language: Language, unit: str) -> Response:
-    """Speak the example word for a letter card. The text comes from the server's own
-    example list for a valid unit, never from the client."""
-    from athena.letters import example_word
-
+    """Say a letter the way a teacher does: "d for dog", "क, कमलको क" (tts.unit_phrase). The
+    text comes from the server's own example list for a valid unit, never from the client."""
     if not re.fullmatch(r"[cmkgw]:[^\s/]{1,8}", unit):
         raise HTTPException(404, "unknown unit")
-    word = example_word(language, unit)
-    if not word:
-        raise HTTPException(404, "no example for this unit")
-    return Response(tts.speak_word(language, word), media_type="audio/wav", headers={"Cache-Control": "public, max-age=604800"})
+    phrase = tts.unit_phrase(language, unit)
+    return Response(tts.speak_word(language, phrase), media_type="audio/wav", headers={"Cache-Control": "public, max-age=604800"})
 
 
 class GroupOut(BaseModel):
