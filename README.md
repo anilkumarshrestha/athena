@@ -19,8 +19,11 @@ stuck, and the next story grows with them.
 
 1. Open the demo, press **Start**, then **Continue without an account**, then **Skip, try demo**.
    You get your own private copies of three demo children, each with a sample week of progress.
-2. Tap **Leo** → **English**. Press the microphone and read the story aloud: words light up as you
-   read, and turn green the moment you stop. Tap any word for help ("t for tent, a for apple").
+2. Tap **Leo** → **English** and pick a story (the **✨ ready** one opens at once; any other is
+   written live while you warm up: tap a letter to hear "d for dog"). Press the microphone and read
+   the story aloud: words light up as you read, and turn green the moment you stop. Tap any word
+   for help ("t for tent, a for apple"). After reading, the level bar shows how close the next
+   reading level is.
 3. Tap **Sita** → **नेपाली**. Every word uses only letters Sita knows. Press **Show in English**
    under the story to read it (romanised + translated).
 4. On a child's page try **Teach the cat** (the cat reads with mistakes and you catch them) and
@@ -47,14 +50,14 @@ child, today, with exactly their letters, and proves it fits before showing it.
 | Step | In Athena |
 |---|---|
 | **Assess** | A 2-minute, game-like letter check ("Help the bird cross the river!"): listen-and-tap cards, stops early when it has enough. Places the child's known letters and story level. |
-| **Profile** | Letters mastered and practising, story level, maths level, pace (words per minute), mistake patterns (e.g. breathy vs plain letters घ/ग), what re-teaching works for this child, interests. |
-| **Adaptive lessons** | Stories written for the child's letters, about their favourite animal/food/game. The child picks one of three. Story size follows their level. Maths word problems they can read. |
-| **Detect confusion, re-teach differently** | Live follow-along notices long pauses and repeated mistakes on one letter, then opens a help card on its own: hear it, see its parts, see a picture, tie the letter to a known word ("ख, खीरको ख"). It learns which way works best for each child. Never says "wrong". |
+| **Profile** | Reading level 1–10 per language (with a progress bar to the next), letters mastered and practising, story size, maths level, pace (words per minute), mistake patterns (e.g. breathy vs plain letters घ/ग), what re-teaching works for this child, interests. |
+| **Adaptive lessons** | Stories written for the child's letters, about their favourite animal/food/game. The child picks one of three. Each story brings back up to three words the child recently misread (only if they can read them now), avoids the themes of the last stories, and its shape grows with level: repeated patterns, then a sequence, then a tiny plot with a line of speech. Maths word problems they can read. |
+| **Detect confusion, re-teach differently** | Live follow-along notices long pauses and repeated mistakes on one letter, then opens a help card on its own: hear it, see its parts, see a picture, tie the letter to a known word ("ख, खीरको ख", "d for dog"). It learns which way works best for each child. Never says "wrong". |
 | **Teach the cat** | A child-sized Feynman technique: the cat reads with mistakes chosen from this child's own confusions, and the child catches them. |
 | **Clap the word, with music** | Phonological awareness through rhythm: the child taps once for each part of a word (सी·ता, rab·bit), over a soft music bed. The first word shows itself first. Beats are counted in code. Music by Lyria, made once and shipped. |
 | **Mastery over time** | A letter is mastered after three good sessions and goes back to practice after two misses. New letters come in the order that unlocks the most new words (2.8× more readable words at 40 letters than the textbook order), respecting a skill graph (a conjunct needs both its letters). |
-| **Parents** | This week, letters learned, struggle alerts, mistake patterns, why each story was written, home activities, daily time limit, content controls, every story and reading reviewable. |
-| **Safe and motivating** | Every story screened for child safety; first name only; no audio kept; stars and a daily goal, no streak pressure; private families; a grown-up question in front of grown-up pages. |
+| **Parents** | This week, letters learned, struggle alerts, mistake patterns, why each story was written (including the hard words it brings back), reading level and progress, home activities, daily time limit, content controls, every story and reading reviewable. |
+| **Safe and motivating** | Every story screened for child safety; first name only; no audio kept; a reading level with a progress bar, a calm level-up card and a daily goal, no streak pressure; private families; a grown-up question in front of grown-up pages. |
 
 ## Guarantees: what code decides, not the model
 
@@ -64,6 +67,9 @@ child, today, with exactly their letters, and proves it fits before showing it.
   then verified fallbacks (keep the good sentences, verified templates). The final check is an
   assertion: a story with an unreadable word cannot be shown.
 - **Story shape.** Sentence count, words per sentence and word length per level, enforced like letters.
+- **Fallbacks stay stories.** When no draft passes (or the model is unavailable), the child gets a
+  verified template story (Nepali and English) or a ready-made story the verifier passes for this
+  child, before ever a bare word list; the picture is then drawn from the fallback's own text.
 - **Maths is computed, not generated.** Code picks the numbers (answers spread evenly), checks
   the problem is readable, uses exactly those numbers, asks a question, and computes the answer.
   A separate check confirms the story adds or takes away as it should.
@@ -97,7 +103,7 @@ child, today, with exactly their letters, and proves it fits before showing it.
   cached and shared by all children.
 - **Native-speaker review** of generated Nepali (honorifics, gender agreement, idiom) and the fixes
   it led to: [eval/human_review.md](eval/human_review.md).
-- 182 automated tests (`pytest`), including a strict fake Firestore.
+- 192 automated tests (`pytest`), including a strict fake Firestore.
 
 ## Built on Google Cloud and Gemini
 
@@ -143,6 +149,8 @@ Source: [docs/architecture.svg](docs/architecture.svg).
 - Reading-aloud scoring with real children's voices needs a pilot study; speech hints can hide a
   real mistake (we drop hints when re-trying a single word).
 - Image generation is quota-limited; a missing picture never blocks a story.
+- The newest personalisation (misread words, no repeats, story shape per level) has not yet been
+  run through the full evaluation; the numbers above predate it.
 
 ---
 
@@ -211,7 +219,7 @@ types: `cd frontend && npx openapi-typescript http://localhost:8077/openapi.json
 ### Tests and evaluation
 
 ```bash
-.venv/bin/pytest                                    # 182 tests, no network
+.venv/bin/pytest                                    # 192 tests, no network
 cd frontend && npm run build                        # type-checks the frontend
 .venv/bin/python -u eval/run_eval.py --n 50 --workers 2   # Eval A: 100 stories, ~20 min
 .venv/bin/python eval/maths_eval.py --n 20          # maths problems
