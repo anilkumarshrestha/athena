@@ -219,6 +219,7 @@ export function RecordButton({
       onClick={onClick}
       disabled={disabled || state === 'checking'}
       aria-label={label}
+      data-tap="none" // its own start/stop click (sound.ts)
       className="flex size-24 items-center justify-center rounded-full border-b-4 border-leaf-edge bg-leaf text-on-primary transition-colors duration-150 hover:bg-leaf-edge active:translate-y-1 active:border-b-0 disabled:border-ink-3 disabled:bg-ink-4"
       // §4: slow 1.6s ring pulse while listening
       style={state === 'recording' ? { animation: 'ring-pulse 1.6s ease-in-out infinite' } : undefined}

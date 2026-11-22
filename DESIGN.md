@@ -221,6 +221,11 @@ Max weight is 600 (Baloo `700` allowed only for the child title). No letter-spac
   not effects and are not muted by it.
 
 ---
+- **Every tap on the child surface makes a sound**, on press (not release), with the press-down visual.
+  `pop` to choose (tiles, answers, letters, words), `tock` (softer, lower) to go back, forward or home.
+  A wrong answer taps exactly like a right one; only success adds a result sound. Repeat taps on one
+  control within 80 ms sound once; disabled controls are silent. A 10 ms vibration where supported.
+  Handled once for the whole child surface by `useTapSounds` (§6.10). Adult pages stay silent.
 
 ## 5. Tailwind v4 tokens
 
@@ -471,6 +476,14 @@ if the story takes longer than 400 ms, so a prepared story never flashes it.
 - The story replaces it as soon as it arrives; any letter sound playing stops.
 
 ---
+
+### 6.10 Tap sounds (`useTapSounds`)
+
+One listener on the document while a child route is open (`frontend/src/hooks/useTapSounds.ts`), so no
+control can forget its sound. Pointer down on any enabled `button`, `a[href]` or `[data-tap]` plays `pop`;
+a control with a lucide arrow icon (Back, Next) or `data-tap="nav"` plays `tock`; `data-tap="none"` opts out
+(the microphone, which has its own start/stop click). `data-tap="choose"` forces `pop` on an arrow button.
+Throttle, haptics and silence while the mic is open live in `tap()` (`sound.ts`).
 
 ## 7. Screens (composition only)
 

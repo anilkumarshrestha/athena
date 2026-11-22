@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from 'react'
+import { setMicOpen } from '../sound'
 
 export type RecorderState = 'idle' | 'recording' | 'error'
 
@@ -25,6 +26,7 @@ export function useRecorder() {
       r.start()
       rec.current = r
       startedAt.current = performance.now()
+      setMicOpen(true)
       setState('recording')
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
@@ -41,6 +43,7 @@ export function useRecorder() {
         r.onstop = () => {
           r.stream.getTracks().forEach((t) => t.stop())
           rec.current = null
+          setMicOpen(false)
           setState('idle')
           resolve({
             blob: new Blob(chunks.current, { type: r.mimeType || 'audio/webm' }),

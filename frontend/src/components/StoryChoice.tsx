@@ -1,7 +1,6 @@
 import { Sparkles } from 'lucide-react'
 import type { components } from '../api-types'
 import type { Language } from '../api'
-import { sfx } from '../sound'
 
 type Choice = components['schemas']['ChoiceOut']
 
@@ -20,7 +19,6 @@ export function StoryChoice({ lang, choices, onPick }: { lang: Language; choices
             key={c.theme}
             type="button"
             onClick={() => {
-              sfx.pop()
               onPick(c.theme)
             }}
             className="relative flex flex-row items-center gap-4 rounded-2xl border-2 border-b-4 border-line bg-card p-3 text-left transition-colors duration-150 hover:bg-paper-sunken active:translate-y-1 sm:flex-col sm:text-center"

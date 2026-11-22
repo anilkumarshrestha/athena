@@ -118,8 +118,7 @@ export function ClapScreen({ learnerId, lang, onBack }: { learnerId: string; lan
   const tap = () => {
     if (state !== 'tapping' || !w) return
     const n = taps + 1
-    setTaps(n)
-    sfx.pop()
+    setTaps(n) // the drum sound is the tap sound (useTapSounds)
     clearTimeout(idle.current)
     idle.current = setTimeout(() => check(n), IDLE_MS)
   }

@@ -261,7 +261,6 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
           onWordTap={
             story
               ? (i) => {
-                  if (recorder.state !== 'recording') sfx.pop() // never into the microphone
                   setHelpTrigger('tap')
                   setHelpWord((cur) => (cur === i ? null : i))
                 }

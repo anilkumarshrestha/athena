@@ -54,9 +54,17 @@ function note(freq: number, start: number, dur: number, vol = 0.12, type: Oscill
   osc.stop(t + dur + 0.02)
 }
 
+// The microphone is open: no effects (they would be recorded and confuse speech-to-text).
+let micOpen = false
+export function setMicOpen(open: boolean): void {
+  micOpen = open
+}
+
 export const sfx = {
   /** tap a word, tile, letter card */
   pop: () => note(660, 0, 0.09, 0.1, 'sine', 990),
+  /** go back / forward / home: softer and lower than pop */
+  tock: () => note(420, 0, 0.07, 0.08, 'sine', 330),
   /** record start / stop */
   click: () => note(1200, 0, 0.04, 0.06, 'triangle'),
   /** reading scored, retry correct: warm two notes (C6, E6) */
@@ -70,6 +78,28 @@ export const sfx = {
   plop: () => note(520, 0, 0.16, 0.12, 'sine', 180),
   /** river crossed: short happy tune (C5 E5 G5 C6) */
   tada: () => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => note(f, i * 0.11, i === 3 ? 0.45 : 0.18, 0.1, 'triangle')),
+}
+
+// Every child tap (DESIGN.md §4 Sound, §6.10): pop to choose, tock to move. Repeat taps on the
+// same control within 80 ms sound once; a short vibration where the browser supports it.
+export type TapKind = 'choose' | 'nav'
+const lastTap = new WeakMap<object, number>()
+export function tap(kind: TapKind = 'choose', control?: object): void {
+  if (micOpen) return
+  const now = performance.now()
+  if (control) {
+    if (now - (lastTap.get(control) ?? -1e9) < 80) return
+    lastTap.set(control, now)
+  }
+  if (kind === 'nav') sfx.tock()
+  else sfx.pop()
+  if (soundOn()) {
+    try {
+      navigator.vibrate?.(10)
+    } catch {
+      /* not supported */
+    }
+  }
 }
 
 // Music made once with Lyria (scripts/make_music.py), shipped in /music. Jingles celebrate;

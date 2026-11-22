@@ -152,7 +152,6 @@ export function AddLearner({ onDone, onBack }: { onDone: (learnerId: string, lan
 
   const pick = (id: string) => {
     setA((x) => ({ ...x, [step.key]: id }))
-    sfx.pop()
     setTimeout(next, 280) // one tap answers: on to the next question
   }
 

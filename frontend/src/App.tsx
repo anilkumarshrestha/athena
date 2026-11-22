@@ -16,6 +16,7 @@ import { Landing, type LandingStep } from './screens/Landing'
 import { Styleguide } from './screens/Styleguide'
 import { TeachScreen } from './screens/TeachScreen'
 import { back, go, interceptLinks } from './nav'
+import { useTapSounds } from './hooks/useTapSounds'
 import { onUiLang, uiLang } from './ui'
 
 type Route =
@@ -65,6 +66,9 @@ function parse(path: string): Route {
   return m ? { name: 'story', learnerId: m[1], lang: m[2] as Language } : { name: 'landing', step: 'hero' }
 }
 
+// The child surface (DESIGN.md §1): picture-book screens a child uses alone.
+const CHILD_ROUTES = new Set<Route['name']>(['pick', 'child', 'new', 'check', 'story', 'maths', 'teach', 'clap'])
+
 // Old links (/#/parent/x) still work: moved to the clean path once, before the first render.
 if (location.hash.startsWith('#/')) history.replaceState(null, '', location.hash.slice(1))
 
@@ -72,6 +76,7 @@ export default function App() {
   const [route, setRoute] = useState<Route>(() => parse(location.pathname))
   const [, setUi] = useState(uiLang) // a language change re-renders every screen's labels
   useEffect(() => onUiLang(setUi), [])
+  useTapSounds(CHILD_ROUTES.has(route.name)) // every child tap makes a sound; adult pages stay silent
 
   useEffect(() => {
     const onNav = () => {

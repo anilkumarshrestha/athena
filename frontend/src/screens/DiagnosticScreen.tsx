@@ -121,7 +121,7 @@ export function DiagnosticScreen({ learnerId, lang, onDone }: { learnerId: strin
 
   const tapTile = (option: string) => {
     if (!card || tapped) return
-    sfx.pop() // same sound right or wrong: never a "wrong" sound
+    // the tap sound (useTapSounds) is the same right or wrong: never a "wrong" sound
     setTapped(option)
     // Same calm transition either way: no "wrong" sound or colour for the child.
     setTimeout(() => answer(option === card.text), 450)
