@@ -18,6 +18,7 @@ import { useLiveFollow } from '../hooks/useLiveFollow'
 import { useNarration } from '../hooks/useNarration'
 import { useRecorder } from '../hooks/useRecorder'
 import { jingle, sfx, soundOn } from '../sound'
+import { showsLevelNumbers } from '../learner'
 import { levelUpUrl, phraseUrl, say } from '../speech'
 import { inToday, markDone, read as readToday, routeOf } from '../today'
 import { TodayNext } from '../components/TodayPath'
@@ -73,8 +74,9 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
   const [waiting, setWaiting] = useState(false)
   const waitTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const [units, setUnits] = useState<components['schemas']['UnitOut'][]>([])
+  const [numbers, setNumbers] = useState(true) // level numbers only for ages 9+
   useEffect(() => {
-    api.learner(learnerId).then((l) => setUnits(l.units[lang] ?? [])).catch(() => {})
+    api.learner(learnerId).then((l) => (setUnits(l.units[lang] ?? []), setNumbers(showsLevelNumbers(l)))).catch(() => {})
   }, [learnerId, lang])
 
   const load = useCallback((theme?: string) => {
@@ -219,7 +221,7 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
         if (gained) setTimeout(sfx.sparkle, 900)
         // after the praise, the buddy says what moved forward: the level, bigger stories, new letters
         const lines = [
-          c.stage_after.n > c.stage_before.n && levelUpUrl(lang, c.stage_after.n),
+          c.stage_after.n > c.stage_before.n && (numbers ? levelUpUrl(lang, c.stage_after.n) : phraseUrl(lang, 'stop_up')),
           c.level_after > c.level_before && phraseUrl(lang, 'bigger_stories'),
           gained && phraseUrl(lang, 'new_letters'),
         ].filter((u): u is string => !!u)
@@ -368,6 +370,7 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
       {closed && (
         <div className="mx-auto mt-4 max-w-story">
           <LevelUpCard
+            numbers={numbers}
             before={closed.stage_before}
             after={closed.stage_after}
             sizeUp={closed.level_after > closed.level_before}
@@ -376,7 +379,7 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
           />
           {/* progress after every reading: how close the next stage is */}
           <div className="rounded-2xl border-2 border-b-4 border-line bg-card px-5 py-4 text-center">
-            <StageBadge stage={closed.stage_after} lang={lang} variant="full" />
+            <StageBadge stage={closed.stage_after} lang={lang} variant="full" numbers={numbers} />
           </div>
         </div>
       )}

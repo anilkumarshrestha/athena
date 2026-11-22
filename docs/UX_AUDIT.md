@@ -249,7 +249,7 @@ Rules:
 - The last child is remembered on the device (localStorage) and on the server, so a cleared browser still opens correctly.
 - "For grown-ups" leaves the child's screens and lives behind the avatar button (replaces A7).
 - **Shared device** ("Ask who's reading each time") is a grown-up setting for classrooms, where a teacher can't unlock the gate between every child.
-- The Letter Map uses the same idea as Duolingo's path (the child's character standing on the current stop), but stops ahead are a dashed outline ("coming next"), not locks ("not allowed").
+- The child's home is a quest path like Duolingo's: the child's picture on the current stop, stops ahead **locked** (user decision 2026-11-23, as in Duolingo ABC: children read a lock as "not yet"), and it starts from where the letter game placed them (§9 UX-E2).
 
 ### 8.2 Child: one session
 

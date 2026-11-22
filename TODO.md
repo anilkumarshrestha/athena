@@ -162,7 +162,14 @@ IDs in brackets are audit findings (C = child, A = adult).
 - [x] E1 `athena/letter_map.py` + `GET /api/learners/{id}/map/{lang}`: ten islands = ten reading levels, laid out by the child's own progress (mastered, practising, then teaching order); tests
 - [x] E2 `LetterMap` (DESIGN §6.14, on `/styleguide`): zig-zag islands, child's picture on the current one, ahead = dashed (no locks), tap a letter to hear it
 - [x] E3 `MapStrip` per language on the child home → `/map/<id>/<lang>`; level numbers only for ages 9+ [C5]
-- [ ] E4 Story result and level-up card still show "Level N" to under-9s: show the map strip there instead
+- [x] E4 → done as Q4 (UX-E2)
+
+### UX-E2 Quest home (user feedback on UX-E: locks, follow progress, quest look, less crowding)
+- [x] Q1 `athena/quest.py` + `GET /api/learners/{id}/quest/{lang}`: start (placement) → letter levels left → bigger stories (never blocking) → faster reading; locks after the current stop; placement stored as `settings.placed_<lang>`; tests
+- [x] Q2 `QuestPath`: winding path, locks, current stop with today's reading, done-stop sheet of letters, locked tap speaks (DESIGN §6.14, `/styleguide`)
+- [x] Q3 Child home = quest + one Play button; free play moved to `/play/<id>`; नेपाली | English switch; removed the Today tile, My letters strips and `/map`
+- [x] Q4 (was E4) Story result and level-up card: no level numbers under 9 ("You reached a new stop on your path!")
+- [ ] Q5 Understanding stops on the path, with UX-G
 
 ### UX-F Parent plan, growth, weekly days [P1, P4]
 - [ ] F1 Profile: plan (days/week, time anchor, goal, minutes); move `daily_goal` out of child onboarding [A3]

@@ -6,7 +6,8 @@ from pathlib import Path
 from athena import phrases
 
 FRONTEND = Path(__file__).resolve().parent.parent / "frontend" / "src"
-SPOKEN_ONLY = {"clap_intro", "your_turn"}  # demo narration in Clap the word, not shown as text
+SPOKEN_ONLY = {"clap_intro", "your_turn",  # demo narration in Clap the word, not shown as text
+               "quest_locked"}  # a tapped locked stop: said, with a wiggle
 
 
 def test_both_languages_have_the_same_lines():

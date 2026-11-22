@@ -11,7 +11,7 @@ import { WordToken, type Outcome } from '../components/WordToken'
 import { SpeakButton } from '../components/SpeakButton'
 import { phraseUrl } from '../speech'
 import { TodayPath } from '../components/TodayPath'
-import { LetterMap } from '../components/LetterMap'
+import { QuestPath } from '../components/QuestPath'
 import type { Step } from '../today'
 
 // DESIGN.md §6: every signature component, every state, on dummy data.
@@ -338,24 +338,28 @@ export function Styleguide() {
         </div>
       </Section>
 
-      <Section id="lettermap" title="LetterMap (§6.14)">
-        <Panel label="3 islands done, on island 4 (numbers shown: age 9+)">
-          <LetterMap
-            lang="ne"
-            avatarUrl="/avatars/fox.jpg"
-            numbers
-            map={{
-              current: 4,
-              islands: [1, 2, 3, 4, 5].map((n) => ({
-                n,
-                done: n < 4,
-                units: ['c:क', 'c:ख', 'm:ि', 'c:ग'].map((unit, k) => ({
-                  unit,
-                  state: n < 4 ? 'mastered' : n === 4 ? (k < 2 ? 'mastered' : 'practicing') : 'unseen',
-                })),
-              })),
-            }}
-          />
+      <Section id="quest" title="QuestPath (§6.14)">
+        <Panel label="start, done, current (today's reading), bigger stories done early, locked; numbers on (age 9+)">
+          <div className="max-w-story">
+            <QuestPath
+              lang="ne"
+              learnerId="sita"
+              avatarUrl="/avatars/fox.jpg"
+              numbers
+              today={{ date: '', lang: 'ne', game: 'clap', done: ['warmup'], learned: [], words: 0 }}
+              quest={{
+                current: 2,
+                stops: [
+                  { kind: 'start', n: 4, done: true, locked: false, units: [{ unit: 'c:क', state: 'mastered' }, { unit: 'c:ख', state: 'mastered' }] },
+                  { kind: 'letters', n: 4, done: true, locked: false, units: [{ unit: 'c:ग', state: 'mastered' }] },
+                  { kind: 'letters', n: 5, done: false, locked: false, units: [{ unit: 'c:ट', state: 'practicing' }, { unit: 'm:ि', state: 'unseen' }] },
+                  { kind: 'stories', n: 2, done: true, locked: false, units: [] },
+                  { kind: 'letters', n: 6, done: false, locked: true, units: [{ unit: 'c:थ', state: 'unseen' }] },
+                  { kind: 'speed', n: 20, done: false, locked: true, units: [] },
+                ],
+              }}
+            />
+          </div>
         </Panel>
       </Section>
 

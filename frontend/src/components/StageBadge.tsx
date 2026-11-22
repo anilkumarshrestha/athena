@@ -20,13 +20,15 @@ export function LevelNumber({ n, size = 'sm' }: { n: number; size?: 'sm' | 'lg' 
   )
 }
 
-/** "3 more letters to Level 5" / "4 more letters to learn them all" / "All letters learned" */
-function nextLabel(stage: Stage, lang: 'ne' | 'en'): string {
+/** "3 more letters to Level 5" / "4 more letters to learn them all" / "All letters learned".
+ * Without numbers (under 9): "3 more letters to your next stop". */
+function nextLabel(stage: Stage, lang: 'ne' | 'en', numbers = true): string {
   const left = stage.next_at - stage.mastered
   const unit = (lang === 'ne' ? 'letter' : 'sound') + (left === 1 ? '' : 's')
   const ne = lang === 'ne' ? 'अक्षर' : 'ध्वनि'
   if (left <= 0) return say(lang, `सबै ${ne} सिकियो`, `All ${lang === 'ne' ? 'letters' : 'sounds'} learned`)
   if (!stage.next_name) return say(lang, `सबै सिक्न ${neNum(left)} ${ne} बाँकी`, `${left} more ${unit} to learn them all`)
+  if (!numbers) return say(lang, `अर्को ठाउँसम्म ${neNum(left)} ${ne} बाँकी`, `${left} more ${unit} to your next stop`)
   return say(lang, `तह ${neNum(stage.n + 1)} सम्म ${neNum(left)} ${ne} बाँकी`, `${left} more ${unit} to Level ${stage.n + 1}`)
 }
 
@@ -35,11 +37,13 @@ export function StageBadge({
   lang,
   variant = 'compact',
   className = '',
+  numbers = true,
 }: {
   stage: Stage
   lang: 'ne' | 'en'
   variant?: 'full' | 'compact'
   className?: string
+  numbers?: boolean // level numbers only for ages 9+ (learner.showsLevelNumbers)
 }) {
   const label = `Reading level ${stage.n} of 10, ${stage.mastered} of ${stage.total} ${lang === 'ne' ? 'letters' : 'sounds'}`
   if (variant === 'compact') {
@@ -57,14 +61,16 @@ export function StageBadge({
   const pct = Math.min(100, ((stage.mastered - stage.start) / span) * 100)
   return (
     <span role="img" aria-label={label} className={`flex w-full flex-col gap-1.5 ${className}`}>
-      <span className="flex items-center justify-center gap-2 text-child-label font-bold text-ink">
-        {say(lang, 'तह', 'Level')}
-        <LevelNumber n={stage.n} size="lg" />
-      </span>
+      {numbers && (
+        <span className="flex items-center justify-center gap-2 text-child-label font-bold text-ink">
+          {say(lang, 'तह', 'Level')}
+          <LevelNumber n={stage.n} size="lg" />
+        </span>
+      )}
       <span className="block h-3 w-full overflow-hidden rounded-full bg-line">
         <span className="block h-full rounded-full bg-leaf" style={{ width: `${pct}%` }} />
       </span>
-      <span className="text-small font-semibold text-ink-2">{nextLabel(stage, lang)}</span>
+      <span className="text-small font-semibold text-ink-2">{nextLabel(stage, lang, numbers)}</span>
     </span>
   )
 }
@@ -76,12 +82,14 @@ export function LevelUpCard({
   sizeUp,
   learned,
   lang,
+  numbers = true,
 }: {
   before: Stage
   after: Stage
   sizeUp: boolean
   learned: string[]
   lang: 'ne' | 'en'
+  numbers?: boolean
 }) {
   const levelUp = after.n > before.n
   if (!levelUp && !sizeUp && learned.length === 0) return null
@@ -89,7 +97,13 @@ export function LevelUpCard({
     <div className="mb-4 flex flex-col gap-3 rounded-lg border border-sun-edge bg-sun-soft px-4 py-3">
       {levelUp && (
         <p className="m-0 flex items-center gap-3 text-child-label font-bold text-ink">
-          <LevelNumber n={after.n} size="lg" /> {say(lang, `तह ${neNum(after.n)} पुग्यौ!`, `You reached Level ${after.n}!`)}
+          {numbers ? (
+            <>
+              <LevelNumber n={after.n} size="lg" /> {say(lang, `तह ${neNum(after.n)} पुग्यौ!`, `You reached Level ${after.n}!`)}
+            </>
+          ) : (
+            say(lang, 'बाटोमा नयाँ ठाउँ पुग्यौ!', 'You reached a new stop on your path!')
+          )}
         </p>
       )}
       {sizeUp && (

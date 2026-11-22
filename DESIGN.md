@@ -502,7 +502,7 @@ story → one game (code picks the game, rotating through the ones the parent le
 now = card with a `sun` ring, ahead = dashed outline (shape, not colour alone). Tapping it goes to
 the next stop. Each step opened from the path ends with `TodayNext` (dots + "Next") instead of
 looping into more of the same. Progress is per child per day on the device (`frontend/src/today.ts`).
-Free play ("Play more") sits below in one grid.
+On the home it now lives under the current quest stop (§6.14); free play is on the Play screen.
 
 ### 6.13 Done for today (`DoneScreen`)
 
@@ -511,15 +511,20 @@ tomorrow!" (spoken), words read and new letters as `lg` `UnitChip`s, and a dashe
 tomorrow's story about their favourite animal (spoken), as something to look forward to. Never a
 streak or "you'll lose it". One way on: Home. No autoplay into more.
 
-### 6.14 `LetterMap` and `MapStrip`
+### 6.14 Quest path (`QuestPath`): the child's home
 
-What a reading level contains. Ten islands, one per level, each holding that level's letters
-(the teaching order cut at the same thresholds as the level, `athena/letter_map.py`) as `lg`
-`UnitChip`s, tap to hear. Islands zig-zag down the page joined by a short line (`leaf` behind the
-child, dotted ahead). Done = `leaf-soft` with a tick; now = `sun` ring and the child's picture;
-ahead = dashed outline, "coming next", never a lock. Level numbers show only for ages 9+ (younger
-children follow the path). `MapStrip` on the child home: ten dots (filled / sun / dashed) and
-"My letters", one tap from the full map.
+The child home is one path, climbing from the bottom (`athena/quest.py`, `GET /api/learners/{id}/quest/{lang}`):
+a "You started here" stop for the letter levels known at placement, then each letter level still to
+learn (holding its letters), "Bigger stories" (story size 2 and 3, alongside the letters, never
+blocking), then "Faster reading" (words a minute, Nepali 20/30/45). Stops are 76px round buttons on a
+winding dotted trail (`leaf` dots behind the child, `line-strong` ahead). By shape and icon: done =
+`leaf` fill + tick; current = 96px, `primary` with a `sun` ring, a slow breathe (`quest-pulse`) and
+the child's picture beside it; open (bigger stories not reached yet, behind the child) = card with a
+`primary` icon; locked = `paper-sunken` + lucide `Lock` (a tap says "Finish this one first!" and gives
+a small `quest-shake`). Level numbers only for ages 9+. Under the current stop: today's reading
+(`StepDots`) or, done, the goodbye. A done stop opens a sheet of its letters (tap to hear). One
+sticky Play button (`coral`) leads to the Play screen with every free-play activity. A child learning
+both languages switches paths with a नेपाली | English switch.
 
 ---
 

@@ -39,21 +39,3 @@ def test_the_child_stands_on_their_reading_level_and_states_come_from_mastery():
     assert islands[0].done and islands[2].done and not islands[3].done
     assert dict(islands[3].units)[order[len(order) // 3]] == "practicing"
     assert all(st == "unseen" for _, st in islands[9].units)
-
-
-def test_map_endpoint_is_private_to_the_family(own):
-    from fastapi.testclient import TestClient
-
-    import athena.api as api
-    from athena.store import store
-
-    c = TestClient(api.app)
-    learner = store.get_learner("sita")
-    own(c, learner)
-    r = c.get(f"/api/learners/{learner.id}/map/ne").json()
-    assert len(r["islands"]) == 10 and r["current"] == learner_out_level(learner)
-    assert TestClient(api.app).get(f"/api/learners/{learner.id}/map/ne").status_code == 404
-
-
-def learner_out_level(learner):
-    return stage("ne", learner.units.get("ne", {})).n

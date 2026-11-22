@@ -118,11 +118,23 @@
 
   /* §4: one pulse when a unit's mastery changes */
   --animate-chip-pulse: chip-pulse 400ms var(--ease-out) 1;
+  /* §6.14 quest: the current stop breathes slowly; a locked stop gives a small no-wiggle */
+  --animate-quest-pulse: quest-pulse 2.4s ease-in-out infinite;
+  --animate-quest-shake: quest-shake 400ms var(--ease-out) 1;
 }
 
 @keyframes chip-pulse {
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.08); }
+}
+@keyframes quest-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+@keyframes quest-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
 }
 
 html { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-ui); }

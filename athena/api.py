@@ -487,6 +487,9 @@ def set_placement(learner_id: str, req: PlacementRequest) -> PlacementOut:
     learner.units[req.language] = units
     learner.level[req.language] = p.level
     learner.history[req.language] = []
+    # where the letter game placed the child: their quest starts here (athena/quest.py)
+    from athena.stages import stage
+    learner.settings = {**learner.settings, f"placed_{req.language}": stage(req.language, units).n}
     store.save()
     return PlacementOut(
         level=p.level,
@@ -528,33 +531,38 @@ def delete_learner(learner_id: str) -> Response:
     return Response(status_code=204)
 
 
-class MapUnitOut(BaseModel):
+class UnitStateOut(BaseModel):
     unit: str
     state: str
 
 
-class IslandOut(BaseModel):
+class QuestStopOut(BaseModel):
+    kind: Literal["start", "letters", "stories", "speed"]
     n: int
-    units: list[MapUnitOut]
     done: bool
+    locked: bool
+    units: list[UnitStateOut]
 
 
-class LetterMapOut(BaseModel):
-    current: int  # the island the child is on: their reading level
-    islands: list[IslandOut]
+class QuestOut(BaseModel):
+    current: int  # index of the child's current stop (the last one when everything is done)
+    stops: list[QuestStopOut]
 
 
-@app.get("/api/learners/{learner_id}/map/{language}", response_model=LetterMapOut)
-def get_letter_map(learner_id: str, language: Language) -> LetterMapOut:
-    """The child's Letter Map: the letters of each reading level, and where they are now."""
-    from athena.letter_map import letter_map
+@app.get("/api/learners/{learner_id}/quest/{language}", response_model=QuestOut)
+def get_quest(learner_id: str, language: Language) -> QuestOut:
+    """The child's quest path: from where the letter game placed them, through the letter
+    levels, bigger stories and faster reading. Pure code (athena/quest.py)."""
+    from athena.quest import quest
 
     learner = store.get_learner(learner_id)
     if not learner:
         raise HTTPException(404, "learner not found")
-    islands, current = letter_map(language, learner.units.get(language, {}))
-    return LetterMapOut(current=current, islands=[
-        IslandOut(n=i.n, done=i.done, units=[MapUnitOut(unit=u, state=st) for u, st in i.units]) for i in islands])
+    stops, current = quest(language, learner.units.get(language, {}), learner.settings.get(f"placed_{language}", 1),
+                           learner.level.get(language, 1), learner.sessions)
+    return QuestOut(current=current, stops=[
+        QuestStopOut(kind=s.kind, n=s.n, done=s.done, locked=s.locked,
+                     units=[UnitStateOut(unit=u, state=st) for u, st in s.units]) for s in stops])
 
 
 @app.get("/api/learners/{learner_id}", response_model=LearnerOut)
