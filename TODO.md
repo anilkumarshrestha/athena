@@ -129,7 +129,7 @@ IDs in brackets are audit findings (C = child, A = adult).
 - [x] A8 Clap result: lucide stars, no emoji (`ClapScreen.tsx:144`) [C11]
 - [x] A9 Child copy follows the story language (LevelUpCard, StageBadge) [C12]
 - [x] A10 Bilingual: time-limit screen, ParentGate, "Sounds on", "For grown-ups", "Used today" [C13, A6]
-- [ ] A11 Letter game: tier name, Skip, "(for the child…)", "Starting at level…" → grown-up result step [C6]
+- [x] A11 Letter game: tier name, Skip, "(for the child…)", "Starting at level…" → grown-up result step [C6]
 - [ ] A12 Maths uses the chosen buddy, not always the cat [C14]
 - [ ] A13 Adult pages: `radius-md`, no `rounded-2xl` / `border-b-4` cards [A8]
 

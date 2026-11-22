@@ -6,6 +6,7 @@ import { DotLoader } from '../components/DotLoader'
 import { RiverCrossing } from '../components/RiverCrossing'
 import { UnitChip } from '../components/UnitChip'
 import { sfx } from '../sound'
+import { bi } from '../ui'
 
 type Diagnostic = components['schemas']['DiagnosticOut']
 type Placement = components['schemas']['PlacementOut']
@@ -135,8 +136,9 @@ export function DiagnosticScreen({ learnerId, lang, onDone }: { learnerId: strin
     <main className="mx-auto box-content flex max-w-story flex-col px-4 py-8 md:px-8">
       <header className="mb-4 flex items-center justify-between gap-4">
         <span className="rounded-full bg-paper-sunken px-3 py-1 text-caption text-ink-2">{isNe ? 'नेपाली' : 'English'}</span>
-        <button type="button" onClick={onDone} className="text-body text-ink-3 underline underline-offset-4 hover:text-ink-2">
-          Skip
+        {/* for the grown-up, not the child: quiet, and says who it is for */}
+        <button type="button" onClick={onDone} className="min-h-10 text-small text-ink-3 underline underline-offset-4 hover:text-ink-2">
+          {bi('ठूला मान्छे: छोड्नुहोस्', 'Grown-up: skip')}
         </button>
       </header>
 
@@ -154,8 +156,8 @@ export function DiagnosticScreen({ learnerId, lang, onDone }: { learnerId: strin
 
       {deck && !result && card && tier?.kind === 'listen' && (
         <>
-          <p className="m-0 mb-4 text-body text-ink-3">
-            {isNe ? 'सुन, अनि त्यही अक्षर छान।' : 'Listen, then tap that letter.'} (for the child to play alone)
+          <p className={`m-0 mb-4 ${story} text-child-label text-ink-2`}>
+            {isNe ? 'सुन, अनि त्यही अक्षर छान।' : 'Listen, then tap that letter.'}
           </p>
           <div className="mb-6 flex justify-center">
             <button type="button" onClick={() => say(card.text)} aria-label="Hear it again"
@@ -178,8 +180,9 @@ export function DiagnosticScreen({ learnerId, lang, onDone }: { learnerId: strin
 
       {deck && !result && card && tier?.kind !== 'listen' && (
         <>
+          {/* a grown-up sits with the child for the reading rounds and taps the answer */}
           <p className="m-0 mb-4 text-body text-ink-3">
-            {isNe ? 'बच्चालाई यो पढ्न भन्नुहोस्।' : 'Ask the child to read this aloud.'} ({tier!.name})
+            {bi('बच्चालाई यो ठूलो स्वरमा पढ्न भन्नुहोस्।', 'Ask the child to read this aloud.')}
           </p>
           <div className="mb-8 flex min-h-72 items-center justify-center rounded-2xl border-2 border-b-4 border-line bg-card px-6 py-12">
             <span key={card.id} className={`${story} text-[96px] leading-none font-semibold`}>{card.text}</span>
@@ -204,13 +207,20 @@ export function DiagnosticScreen({ learnerId, lang, onDone }: { learnerId: strin
           <h1 className={`m-0 ${story} text-child-title font-bold`}>
             {isNe ? `${guide.ne} पारि पुग्यो! राम्रो!` : `The ${guide.en} crossed the river! Well done!`}
           </h1>
-          <p className="m-0 text-body text-ink-2">
-            Starting at level {result.level} with {result.mastered} known units. First to practise:
-          </p>
-          <div className="flex flex-wrap gap-3">
-            {result.practicing.map((u) => (
-              <UnitChip key={u} unit={u} state="practicing" size="lg" lang={lang} />
-            ))}
+          {/* the starting point is for the grown-up: set apart, in both languages */}
+          <div className="flex w-full flex-col gap-3 rounded-lg border border-line bg-card p-4 font-ui">
+            <p className="m-0 text-small font-semibold text-ink-3">{bi('ठूला मान्छेका लागि', 'For grown-ups')}</p>
+            <p className="m-0 text-body text-ink-2">
+              {bi(
+                `तह ${result.learner.stage[lang].n} बाट सुरु, ${result.mastered} ${isNe ? 'अक्षर' : 'ध्वनि'} पहिले नै आउँछ। पहिले अभ्यास गर्ने:`,
+                `Starting at Level ${result.learner.stage[lang].n}, already knows ${result.mastered} ${isNe ? 'letters' : 'sounds'}. First to practise:`,
+              )}
+            </p>
+            <div className="flex flex-wrap gap-3">
+              {result.practicing.map((u) => (
+                <UnitChip key={u} unit={u} state="practicing" size="lg" lang={lang} />
+              ))}
+            </div>
           </div>
           <button type="button" onClick={onDone} className={`${chunky} flex-none border-primary-hover bg-primary text-on-primary hover:bg-primary-hover`}>
             {isNe ? 'अगाडि' : 'Continue'}
