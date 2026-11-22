@@ -149,7 +149,7 @@ export function MathsScreen({ learnerId, lang, onBack }: { learnerId: string; la
           {m.cat_answer != null && (
             <div className="mb-5 flex items-center gap-4">
               <div className="size-16 shrink-0 overflow-hidden rounded-full border-4 border-sun bg-paper-sunken">
-                <img src="/api/pictures/ne/बिरालो" alt="" className="size-full object-cover" />
+                <img src={m.buddy_picture ?? '/api/pictures/ne/बिरालो'} alt="" className="size-full object-cover" />
               </div>
               <div className={`rounded-2xl bg-sun-soft px-4 py-3 ${font} text-child-label font-semibold`}>
                 {catSays ?? (
