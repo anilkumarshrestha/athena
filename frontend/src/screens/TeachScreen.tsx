@@ -1,8 +1,9 @@
-import { ArrowLeft, ArrowRight, Eye, Moon, Volume2 } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Eye, Volume2 } from 'lucide-react'
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import type { components } from '../api-types'
 import { api, type Language } from '../api'
 import { DotLoader } from '../components/DotLoader'
+import { TimeUp } from '../components/TimeUp'
 import { WordToken } from '../components/WordToken'
 import { jingle, sfx } from '../sound'
 
@@ -23,7 +24,6 @@ const T = {
     done: 'तिमी राम्रो शिक्षक हौ!',
     again: 'फेरि सिकाऊ',
     first: (b: string) => `पहिले एउटा कथा पढ, अनि ${b}लाई सिकाउन आऊ।`,
-    limit: 'आजलाई यति नै! भोलि फेरि खेलौँ।',
   },
   en: {
     hello: "I'll read this story. Can you catch my mistakes?",
@@ -35,7 +35,6 @@ const T = {
     done: "You're a great teacher!",
     again: 'Teach again',
     first: (b: string) => `Read a story first, then come and teach the ${b}.`,
-    limit: "That's all for today. Let's play again tomorrow!",
   },
 } as const
 
@@ -97,10 +96,7 @@ export function TeachScreen({ learnerId, lang, onBack }: { learnerId: string; la
       </button>
 
       {error === 'daily_limit' ? (
-        <section className="flex flex-col items-center gap-4 rounded-2xl border-2 border-b-4 border-line bg-card p-12 text-center">
-          <Moon size={64} strokeWidth={1.5} className="text-primary" />
-          <p className={`m-0 ${font} text-child-title font-bold`}>{tx.limit}</p>
-        </section>
+        <TimeUp lang={lang} kind="play" />
       ) : error ? (
         <p className={`rounded-2xl border-2 border-line bg-card p-8 ${font} text-child-label text-ink-2`}>
           {error.startsWith('read a story') ? tx.first(buddy) : error}

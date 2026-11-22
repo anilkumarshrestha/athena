@@ -1,8 +1,9 @@
-import { ArrowLeft, ArrowRight, Check, Moon, Sparkles, Volume2, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, Sparkles, Volume2, X } from 'lucide-react'
 import { Fragment, useCallback, useEffect, useState } from 'react'
 import type { components } from '../api-types'
 import { api, type Language } from '../api'
 import { DotLoader } from '../components/DotLoader'
+import { TimeUp } from '../components/TimeUp'
 import { WordToken } from '../components/WordToken'
 import { sfx } from '../sound'
 
@@ -97,11 +98,7 @@ export function MathsScreen({ learnerId, lang, onBack }: { learnerId: string; la
         <ArrowLeft size={32} strokeWidth={1.75} />
       </button>
       {error === 'daily_limit' ? (
-        <section className="flex flex-col items-center gap-4 rounded-2xl border-2 border-b-4 border-line bg-card p-12 text-center">
-          <Moon size={64} strokeWidth={1.5} className="text-primary" />
-          <p className="m-0 font-story-ne text-child-title font-bold">आजलाई यति नै! भोलि फेरि खेलौँ।</p>
-          <p className="m-0 font-story-en text-child-label text-ink-2">That's all for today. Let's play again tomorrow!</p>
-        </section>
+        <TimeUp lang={lang} kind="play" />
       ) : error ? <p className="text-omitted">{error}</p> : null}
       {!m && !error && <div className="flex justify-center p-12"><DotLoader label="Making a problem" /></div>}
 

@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Moon, Square, Volume2 } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Square, Volume2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { components } from '../api-types'
 import { LevelUpCard, StageBadge } from '../components/StageBadge'
@@ -9,6 +9,7 @@ import { EnglishGloss } from '../components/EnglishGloss'
 import { ReteachPanel } from '../components/ReteachPanel'
 import { StoryChoice } from '../components/StoryChoice'
 import { StoryWait } from '../components/StoryWait'
+import { TimeUp } from '../components/TimeUp'
 import { RecordButton, StoryCard } from '../components/StoryCard'
 import { VerifierLog } from '../components/VerifierLog'
 import { UnitChip } from '../components/UnitChip'
@@ -216,11 +217,7 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
       </button>
 
       {error === 'daily_limit' ? (
-        <section className="flex flex-col items-center gap-4 rounded-2xl border-2 border-b-4 border-line bg-card p-12 text-center">
-          <Moon size={64} strokeWidth={1.5} className="text-primary" />
-          <p className="m-0 font-story-ne text-child-title font-bold">आजलाई यति नै! भोलि फेरि पढौँ।</p>
-          <p className="m-0 font-story-en text-child-label text-ink-2">That's all for today. Let's read again tomorrow!</p>
-        </section>
+        <TimeUp lang={lang} />
       ) : error ? (
         <p className="rounded-lg border border-line bg-card p-8 text-child-label text-omitted">{error}</p>
       ) : choices ? (

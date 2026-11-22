@@ -119,16 +119,16 @@ Order = audit backlog §9. Each phase: DESIGN.md first → `/styleguide` → scr
 IDs in brackets are audit findings (C = child, A = adult).
 
 ### UX-A Quick fixes + tap sounds
-- [ ] A1 DESIGN.md: child targets 76px core / 64px other (§4); tap-sound rules (§4 Sound); `useTap` (§6)
-- [ ] A2 `sound.ts`: `tock` sound; `tap()` with 80 ms throttle, 10 ms vibrate, silent while recording/muted
-- [ ] A3 `useTap` hook / child `TapButton`; every child control uses it [C19]
-- [ ] A4 Touch targets: WordToken, Maths hint links, ReteachPanel close, EnglishGloss, Clap hear, LetterPractice, Teach "Show me", LearnerPick pills [C7]
-- [ ] A5 "Read to me" keeps a label on phones [C8]
-- [ ] A6 LevelUpCard gets real `learned` (`StoryScreen.tsx:344`) [C9]
-- [ ] A7 "New star!" draws the real star count (`ChildHome.tsx`, `learner.ts`) [C10]
-- [ ] A8 Clap result: lucide stars, no emoji (`ClapScreen.tsx:144`) [C11]
-- [ ] A9 Child copy follows the story language (LevelUpCard, StageBadge) [C12]
-- [ ] A10 Bilingual: time-limit screen, ParentGate, "Sounds on", "For grown-ups", "Used today" [C13, A6]
+- [x] A1 DESIGN.md: child targets 76px core / 64px other (§4); tap-sound rules (§4 Sound); `useTap` (§6)
+- [x] A2 `sound.ts`: `tock` sound; `tap()` with 80 ms throttle, 10 ms vibrate, silent while recording/muted
+- [x] A3 `useTapSounds`: one listener on child routes, so every control sounds [C19]
+- [x] A4 Touch targets: WordToken, Maths hint links, ReteachPanel close, EnglishGloss, Clap hear, LetterPractice, Teach "Show me", LearnerPick pills [C7]
+- [x] A5 "Read to me" keeps a label on phones [C8]
+- [x] A6 LevelUpCard gets real `learned` (`StoryScreen.tsx:344`) [C9]
+- [x] A7 "New star!" draws the real star count (`ChildHome.tsx`, `learner.ts`) [C10]
+- [x] A8 Clap result: lucide stars, no emoji (`ClapScreen.tsx:144`) [C11]
+- [x] A9 Child copy follows the story language (LevelUpCard, StageBadge) [C12]
+- [x] A10 Bilingual: time-limit screen, ParentGate, "Sounds on", "For grown-ups", "Used today" [C13, A6]
 - [ ] A11 Letter game: tier name, Skip, "(for the child…)", "Starting at level…" → grown-up result step [C6]
 - [ ] A12 Maths uses the chosen buddy, not always the cat [C14]
 - [ ] A13 Adult pages: `radius-md`, no `rounded-2xl` / `border-b-4` cards [A8]

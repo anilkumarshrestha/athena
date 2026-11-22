@@ -7,7 +7,7 @@ import { StageBadge } from '../components/StageBadge'
 import { accentOf, goalOf, learns } from '../learner'
 import { setSoundOn, sfx, soundOn } from '../sound'
 import { UiLangSwitch } from '../components/UiLangSwitch'
-import { uiLang } from '../ui'
+import { bi, uiLang } from '../ui'
 
 // "Who's reading today?" (/app): one big tile per child, found by their picture without
 // reading. A tap opens that child's own home (/child/<id>). Grown-up things (parent and
@@ -42,10 +42,10 @@ export function LearnerPick() {
             className="flex min-h-tap items-center gap-2 rounded-full px-3 text-body text-ink-2 hover:bg-paper-sunken"
           >
             {sound ? <Volume2 size={20} /> : <VolumeX size={20} />}
-            {sound ? 'Sounds on' : 'Sounds off'}
+            {sound ? bi('आवाज खुला', 'Sounds on') : bi('आवाज बन्द', 'Sounds off')}
           </button>
           <a href="/grownups" className="flex min-h-tap items-center gap-2 rounded-full border border-line-strong bg-card px-4 text-body text-ink-2 hover:bg-paper-sunken">
-            <Lock size={16} /> For grown-ups
+            <Lock size={16} /> {bi('ठूला मान्छेका लागि', 'For grown-ups')}
           </a>
         </div>
       </header>

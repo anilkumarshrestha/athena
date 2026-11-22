@@ -181,14 +181,17 @@ export function ParentScreen({ learnerId, onBack }: { learnerId: string; onBack:
       <section className="mb-8 rounded-xl border-2 border-line bg-card p-4">
         <h2 className="m-0 mb-1 flex items-center gap-2 text-h2 font-semibold"><Clock size={20} /> {bi("दैनिक समय", "Daily time")}</h2>
         <p className="m-0 mb-3 text-small text-ink-3">
-          Used today: {d.used_today} min. When the limit is reached, {name.en} sees "see you tomorrow".
+          {bi(
+            `आज ${d.used_today} मिनेट प्रयोग भयो। सीमा पुगेपछि ${name.ne}लाई "भोलि भेटौँ" देखाइन्छ।`,
+            `Used today: ${d.used_today} min. When the limit is reached, ${name.en} sees "see you tomorrow".`,
+          )}
         </p>
         <div className="flex flex-wrap gap-2">
           {LIMITS.map((m) => (
             <button key={m} type="button" aria-pressed={d.daily_minutes === m}
               onClick={() => api.setDailyMinutes(learnerId, m).then(() => setD({ ...d, daily_minutes: m }))}
               className={`min-h-10 rounded-md border px-4 text-body ${d.daily_minutes === m ? 'border-primary bg-primary-soft text-primary' : 'border-line-strong hover:bg-paper-sunken'}`}>
-              {m === 0 ? 'No limit' : `${m} min`}
+              {m === 0 ? bi('सीमा छैन', 'No limit') : bi(`${m} मिनेट`, `${m} min`)}
             </button>
           ))}
         </div>
