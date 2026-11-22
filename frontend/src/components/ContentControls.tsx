@@ -39,7 +39,7 @@ export function ContentControls({ learnerId, initial }: { learnerId: string; ini
   const avoid = c.avoid_themes ?? []
 
   return (
-    <section className="mb-8 rounded-xl border-2 border-line bg-card p-4">
+    <section className="mb-8 rounded-md border border-line bg-card p-4">
       <h2 className="m-0 mb-1 flex items-center gap-2 text-h2 font-semibold"><ShieldCheck size={20} /> {bi("सामग्री", "Content")}</h2>
       <p className="m-0 mb-3 text-small text-ink-3">Every story is already checked for child safety. These choose what is offered.</p>
       <div className="mb-4 grid gap-2 md:grid-cols-3">

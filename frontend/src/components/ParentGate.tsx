@@ -51,7 +51,7 @@ export function ParentGate({ children, onBack }: { children: ReactNode; onBack: 
 
   return (
     <main className="mx-auto box-content max-w-story px-4 py-12 font-ui md:px-8">
-      <section className="flex flex-col items-center gap-4 rounded-2xl border-2 border-b-4 border-line bg-card p-8 text-center">
+      <section className="flex flex-col items-center gap-4 rounded-md border border-line bg-card p-8 text-center">
         <Lock size={40} className="text-ink-2" />
         <h1 className="m-0 text-h2 font-semibold">{bi("ठूला मान्छेका लागि", "For grown-ups")}</h1>
         <p className="m-0 text-body text-ink-2">{bi('अगाडि बढ्न, यी सङ्ख्याहरू अङ्कमा लेख्नुहोस्:', 'To continue, type these numbers as digits:')}</p>
@@ -60,7 +60,7 @@ export function ParentGate({ children, onBack }: { children: ReactNode; onBack: 
           <input value={value} onChange={(e) => setValue(e.target.value.replace(/\D/g, '').slice(0, 4))} inputMode="numeric"
             aria-label="The four numbers as digits" autoFocus placeholder="····"
             className="min-h-14 w-36 rounded-lg border-2 border-line-strong bg-card px-3 text-center font-mono text-stat focus-visible:border-primary" />
-          <button type="submit" className="min-h-14 rounded-lg border-b-4 border-primary-hover bg-primary px-5 text-body font-bold text-on-primary">OK</button>
+          <button type="submit" className="min-h-14 rounded-md bg-primary px-5 text-body font-bold text-on-primary">OK</button>
         </form>
         {miss && <p className="m-0 text-small text-ink-3">{bi('मिलेन। नयाँ अङ्कहरू यी हुन्।', 'Not quite. Here are new numbers.')}</p>}
         <button type="button" onClick={onBack} className="min-h-10 text-body text-ink-3 underline underline-offset-4">{bi('पछाडि', 'Back')}</button>

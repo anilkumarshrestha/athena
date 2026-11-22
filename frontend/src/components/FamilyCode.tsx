@@ -20,7 +20,7 @@ export function FamilyCode() {
   if (!f) return null
   return (
     <section className="mb-8 grid gap-3 md:grid-cols-2">
-      <div className="rounded-xl border-2 border-line bg-card p-4">
+      <div className="rounded-md border border-line bg-card p-4">
         <h2 className="m-0 mb-1 flex items-center gap-2 text-h2 font-semibold"><UserRound size={20} /> {bi("खाता", "Account")}</h2>
         {f.email ? (
           <>
@@ -40,7 +40,7 @@ export function FamilyCode() {
           <p className="m-0 text-small text-ink-3">Google sign-in is not set up on this server. The family code works instead.</p>
         )}
       </div>
-      <div className="rounded-xl border-2 border-line bg-card p-4">
+      <div className="rounded-md border border-line bg-card p-4">
         <h2 className="m-0 mb-1 flex items-center gap-2 text-h2 font-semibold"><KeyRound size={20} /> {bi("परिवार कोड", "Family code")}</h2>
         <p className="m-0 mb-2 font-mono text-stat tabular-nums">{f.code}</p>
         <p className="m-0 text-small text-ink-3">

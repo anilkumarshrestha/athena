@@ -131,7 +131,7 @@ IDs in brackets are audit findings (C = child, A = adult).
 - [x] A10 Bilingual: time-limit screen, ParentGate, "Sounds on", "For grown-ups", "Used today" [C13, A6]
 - [x] A11 Letter game: tier name, Skip, "(for the child…)", "Starting at level…" → grown-up result step [C6]
 - [x] A12 Maths uses the chosen buddy, not always the cat [C14]
-- [ ] A13 Adult pages: `radius-md`, no `rounded-2xl` / `border-b-4` cards [A8]
+- [x] A13 Adult pages: `radius-md`, no `rounded-2xl` / `border-b-4` cards [A8]
 
 ### UX-B Open on the last child; switching behind the gate [C18]
 - [ ] B1 Remember last learner per device (localStorage) + on the family (server)

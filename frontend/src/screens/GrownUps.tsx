@@ -33,7 +33,7 @@ export function GrownUps({ onBack }: { onBack: () => void }) {
       {!learners ? <DotLoader /> : (
         <ul className="m-0 mb-8 grid list-none gap-3 p-0">
           {learners.map((l) => (
-            <li key={l.id} className="flex flex-wrap items-center gap-4 rounded-xl border-2 border-line bg-card p-4">
+            <li key={l.id} className="flex flex-wrap items-center gap-4 rounded-md border border-line bg-card p-4">
               <div className={`size-14 shrink-0 overflow-hidden rounded-full border-4 ${accentOf(l.id).ring}`}>
                 <img src={l.avatar_url} alt="" className="size-full object-cover" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
               </div>

@@ -41,7 +41,7 @@ const pct = (x: number | null | undefined) => (x == null ? '—' : `${Math.round
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl border-2 border-b-4 border-line bg-card p-4">
+    <div className="rounded-md border border-line bg-card p-4">
       <div className="text-caption text-ink-3">{label}</div>
       <div className="font-mono text-stat font-medium tabular-nums">{value}</div>
     </div>
@@ -99,7 +99,7 @@ export function MathsProgress({
           </p>
 
           {m.struggling.length > 0 && (
-            <div className="mb-4 flex gap-3 rounded-xl border-2 border-substituted bg-substituted-soft p-4">
+            <div className="mb-4 flex gap-3 rounded-md border-2 border-substituted bg-substituted-soft p-4">
               <AlertTriangle className="shrink-0 text-substituted" size={24} />
               <p className="m-0 font-semibold">
                 {name.en} is finding {m.struggling.map((o) => OP[o as '+' | '-'].en.toLowerCase()).join(' and ')} hard ·{' '}
@@ -111,7 +111,7 @@ export function MathsProgress({
           {mistakes.length > 0 && (
             <ul className="m-0 mb-4 grid list-none gap-2 p-0 md:grid-cols-2">
               {mistakes.map(([k, n]) => (
-                <li key={k} className="rounded-xl border-2 border-line bg-card p-4">
+                <li key={k} className="rounded-md border border-line bg-card p-4">
                   <p className="m-0 font-story-ne text-body font-semibold">{MISTAKE[k].ne} <span className="font-mono text-ink-3">×{n}</span></p>
                   <p className="m-0 text-small text-ink-2">{MISTAKE[k].en}</p>
                   <p className="m-0 mt-1 text-small">{MISTAKE[k].help}</p>

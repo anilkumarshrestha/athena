@@ -21,7 +21,7 @@ const glyph = unitGlyph // matras on a dotted circle: ◌ै
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl border-2 border-b-4 border-line bg-card p-4">
+    <div className="rounded-md border border-line bg-card p-4">
       <div className="text-caption text-ink-3">{label}</div>
       <div className="font-mono text-stat font-medium tabular-nums">{value}</div>
     </div>
@@ -125,7 +125,7 @@ export function ParentScreen({ learnerId, onBack }: { learnerId: string; onBack:
       )}
 
       {w.struggling.length > 0 && (
-        <section className="mb-8 flex gap-3 rounded-xl border-2 border-substituted bg-substituted-soft p-4">
+        <section className="mb-8 flex gap-3 rounded-md border-2 border-substituted bg-substituted-soft p-4">
           <AlertTriangle className="shrink-0 text-substituted" size={24} />
           <div>
             <p className="m-0 font-semibold">
@@ -161,7 +161,7 @@ export function ParentScreen({ learnerId, onBack }: { learnerId: string; onBack:
           )}
           <div className="mb-8 grid gap-3 md:grid-cols-3">
             {acts.activities.map((a, i) => (
-              <article key={i} className="rounded-xl border-2 border-b-4 border-line bg-card p-4">
+              <article key={i} className="rounded-md border border-line bg-card p-4">
                 <h3 className="m-0 font-story-ne text-h3 font-semibold">{String(a.title_ne)}</h3>
                 <p className="m-0 mb-2 text-small text-ink-3">{String(a.title_en)}</p>
                 <p className="m-0 mb-2 font-story-ne text-body">{String(a.how_ne)}</p>
@@ -178,7 +178,7 @@ export function ParentScreen({ learnerId, onBack }: { learnerId: string; onBack:
       <ContentControls learnerId={learnerId} initial={d.learner.controls} />
 
       {/* Time control */}
-      <section className="mb-8 rounded-xl border-2 border-line bg-card p-4">
+      <section className="mb-8 rounded-md border border-line bg-card p-4">
         <h2 className="m-0 mb-1 flex items-center gap-2 text-h2 font-semibold"><Clock size={20} /> {bi("दैनिक समय", "Daily time")}</h2>
         <p className="m-0 mb-3 text-small text-ink-3">
           {bi(
@@ -204,7 +204,7 @@ export function ParentScreen({ learnerId, onBack }: { learnerId: string; onBack:
           <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
             {history.map((h) => (
               <a key={h.story_id} href={`/parent/${learnerId}/story/${h.story_id}`}
-                className="flex gap-3 rounded-xl border-2 border-b-4 border-line bg-card p-3 hover:bg-paper-sunken">
+                className="flex gap-3 rounded-md border border-line bg-card p-3 hover:bg-paper-sunken">
                 <div className="size-16 shrink-0 overflow-hidden rounded-lg bg-paper-sunken">
                   {h.image_url && <img src={h.image_url} alt="" className="size-full object-cover" />}
                 </div>
