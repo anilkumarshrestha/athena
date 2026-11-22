@@ -59,6 +59,7 @@ let micOpen = false
 export function setMicOpen(open: boolean): void {
   micOpen = open
 }
+export const isMicOpen = (): boolean => micOpen
 
 export const sfx = {
   /** tap a word, tile, letter card */

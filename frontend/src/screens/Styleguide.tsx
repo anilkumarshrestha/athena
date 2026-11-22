@@ -8,6 +8,8 @@ import { StoryWait } from '../components/StoryWait'
 import { UnitChip } from '../components/UnitChip'
 import { VerifierLog } from '../components/VerifierLog'
 import { WordToken, type Outcome } from '../components/WordToken'
+import { SpeakButton } from '../components/SpeakButton'
+import { phraseUrl } from '../speech'
 
 // DESIGN.md §6: every signature component, every state, on dummy data.
 // Screens compose these; if it is not here, it is not in the system yet.
@@ -311,6 +313,16 @@ export function Styleguide() {
             <LevelUpCard before={STAGES[0]} after={STAGES[1]} sizeUp learned={['c:क', 'm:ि']} lang="ne" />
           </Panel>
         </div>
+      </Section>
+
+      <Section id="speak" title="SpeakButton (§6.11)">
+        <Panel label="replays a fixed spoken line (athena/phrases.py); 64px, or 76px as core">
+          <div className="flex items-center gap-4">
+            <SpeakButton urls={[phraseUrl('ne', 'which_story')]} />
+            <SpeakButton urls={[phraseUrl('en', 'which_story')]} size="core" />
+            <span className="font-story-ne text-child-title font-bold">आज कुन कथा?</span>
+          </div>
+        </Panel>
       </Section>
 
       <Section id="storywait" title="StoryWait (§6.9)">

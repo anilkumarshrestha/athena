@@ -485,6 +485,15 @@ a control with a lucide arrow icon (Back, Next) or `data-tap="nav"` plays `tock`
 (the microphone, which has its own start/stop click). `data-tap="choose"` forces `pop` on an arrow button.
 Throttle, haptics and silence while the mic is open live in `tap()` (`sound.ts`).
 
+### 6.11 Spoken instructions (`SpeakButton`, `useSayOnShow`)
+
+Every child instruction is spoken (voice first, picture second, text third), because most
+children under 6 can't read the screen. Lines come only from `athena/phrases.py`, and each is the
+exact text on screen (a test checks). `useSayOnShow(url…)` speaks when a screen or step appears and
+stops when it goes; one voice at a time; never while the mic is open; not muted by the sounds toggle.
+`SpeakButton` (64px, `sky-soft`, `Volume2`, 76px as `core`) sits next to the line to hear it again,
+which is also the way in when a browser blocks sound before the first tap.
+
 ---
 
 ## 7. Screens (composition only)

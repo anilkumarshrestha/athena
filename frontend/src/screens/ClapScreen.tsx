@@ -4,6 +4,7 @@ import type { components } from '../api-types'
 import { api, type Language } from '../api'
 import { DotLoader } from '../components/DotLoader'
 import { sfx, soundOn } from '../sound'
+import { phraseUrl } from '../speech'
 
 type ClapWord = components['schemas']['ClapWordOut']
 
@@ -58,7 +59,7 @@ export function ClapScreen({ learnerId, lang, onBack }: { learnerId: string; lan
     if (i === 0) {
       // show, then ask: "Clap once for each part of the word. Watch!" -> सी · ता -> "Now you!"
       setState('demo')
-      const intro = new Audio(api.phraseUrl(lang, 'clap_intro'))
+      const intro = new Audio(phraseUrl(lang, 'clap_intro'))
       let cancelled = false
       const demo = () => {
         if (cancelled) return
@@ -67,7 +68,7 @@ export function ClapScreen({ learnerId, lang, onBack }: { learnerId: string; lan
         setTimeout(() => {
           if (cancelled) return
           setLit(-1)
-          new Audio(api.phraseUrl(lang, 'your_turn')).play().catch(() => {})
+          new Audio(phraseUrl(lang, 'your_turn')).play().catch(() => {})
           setState('tapping')
         }, 900 + w.beats.length * DEMO_MS + 500)
       }
