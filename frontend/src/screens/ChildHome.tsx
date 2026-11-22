@@ -3,6 +3,8 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { api, type Learner } from '../api'
 import { DotLoader } from '../components/DotLoader'
 import { StageBadge } from '../components/StageBadge'
+import { TodayPath } from '../components/TodayPath'
+import { todayOf } from '../today'
 import { LevelStars } from '../components/LevelStars'
 import { accentOf, buddyEn, buddyNe, gainedStar, goalOf, learns, setLastLearner } from '../learner'
 import { sfx, soundOn } from '../sound'
@@ -93,52 +95,45 @@ export function ChildHome({ learnerId, onSwitch }: { learnerId: string; onSwitch
         </p>
       )}
 
-      {/* reading: the biggest tiles */}
-      <div className="mb-4 grid gap-4 sm:grid-cols-2">
-        {langs.map((x) => (
-          <Tile key={x} href={`/read/${l.id}/${x}`} className={`${a.btn} min-h-36`}>
-            <BookOpen size={36} />
-            <span className={`${x === 'ne' ? 'font-story-ne' : 'font-story-en'} text-child-title font-bold`}>{x === 'ne' ? 'नेपाली' : 'English'}</span>
-            <span className="w-full max-w-64 rounded-lg bg-card px-3 py-2">
-              <StageBadge stage={l.stage[x]} lang={x} variant="full" />
-            </span>
-          </Tile>
-        ))}
+      {/* Today's reading: the one big thing to do (UX_AUDIT §8.2). Free play is below it. */}
+      <div className="mb-8">
+        <TodayPath learnerId={l.id} today={todayOf(l)} />
       </div>
 
-      {l.controls.maths !== false && (
-        <div className="mb-4 grid grid-cols-2 gap-4">
-          {langs.map((x) => (
-            <Tile key={x} href={`/maths/${l.id}/${x}`} className="border-line-strong bg-card text-ink">
-              <Calculator size={30} className="text-primary" />
-              <span className={`${x === 'ne' ? 'font-story-ne' : 'font-story-en'} text-child-label font-bold`}>{x === 'ne' ? 'गणित' : 'Maths'}</span>
-              <LevelStars level={l.maths_level[x] ?? 1} size={16} />
-            </Tile>
-          ))}
-        </div>
-      )}
-
-      <div className="mb-4 grid grid-cols-2 gap-4">
+      {/* free play: every activity, each in the language it's in */}
+      <p className={`m-0 mb-3 ${homeLang(l) === 'en' ? 'font-story-en' : 'font-story-ne'} text-child-label font-semibold text-ink-2`}>
+        {homeLang(l) === 'en' ? 'Play more' : 'अझै खेल'}
+      </p>
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
         {langs.map((x) => (
-          <Tile key={x} href={`/clap/${l.id}/${x}`} className="border-coral-edge bg-coral-soft text-ink">
+          <Tile key={`read-${x}`} href={`/read/${l.id}/${x}`} className={a.btn}>
+            <BookOpen size={30} />
+            <span className={`${x === 'ne' ? 'font-story-ne' : 'font-story-en'} text-child-label font-bold`}>{x === 'ne' ? 'नेपाली' : 'English'}</span>
+            <span className="rounded-full bg-card px-2 py-0.5 text-small text-ink"><StageBadge stage={l.stage[x]} lang={x} className="border-0 px-0 py-0" /></span>
+          </Tile>
+        ))}
+        {l.controls.maths !== false && langs.map((x) => (
+          <Tile key={`maths-${x}`} href={`/maths/${l.id}/${x}`} className="border-line-strong bg-card text-ink">
+            <Calculator size={30} className="text-primary" />
+            <span className={`${x === 'ne' ? 'font-story-ne' : 'font-story-en'} text-child-label font-bold`}>{x === 'ne' ? 'गणित' : 'Maths'}</span>
+            <LevelStars level={l.maths_level[x] ?? 1} size={16} />
+          </Tile>
+        ))}
+        {langs.map((x) => (
+          <Tile key={`clap-${x}`} href={`/clap/${l.id}/${x}`} className="border-coral-edge bg-coral-soft text-ink">
             <Drum size={30} className="text-coral-edge" />
             <span className={`${x === 'ne' ? 'font-story-ne' : 'font-story-en'} text-child-label font-bold`}>{x === 'ne' ? 'शब्दमा ताली' : 'Clap the word'}</span>
           </Tile>
         ))}
+        {l.controls.teach !== false && langs.map((x) => (
+          <Tile key={`teach-${x}`} href={`/teach/${l.id}/${x}`} className="border-sun-edge bg-sun-soft text-ink">
+            <img src={`/api/pictures/ne/${buddyNe(l)}`} alt="" className="size-12 rounded-full object-cover" />
+            <span className={`${x === 'ne' ? 'font-story-ne' : 'font-story-en'} text-body font-bold`}>
+              {x === 'ne' ? `${buddyNe(l)}लाई सिकाऊ` : `Teach the ${buddyEn(l)}`}
+            </span>
+          </Tile>
+        ))}
       </div>
-
-      {l.controls.teach !== false && (
-        <div className="grid grid-cols-2 gap-4">
-          {langs.map((x) => (
-            <Tile key={x} href={`/teach/${l.id}/${x}`} className="border-sun-edge bg-sun-soft text-ink">
-              <img src={`/api/pictures/ne/${buddyNe(l)}`} alt="" className="size-12 rounded-full object-cover" />
-              <span className={`${x === 'ne' ? 'font-story-ne' : 'font-story-en'} text-body font-bold`}>
-                {x === 'ne' ? `${buddyNe(l)}लाई सिकाऊ` : `Teach the ${buddyEn(l)}`}
-              </span>
-            </Tile>
-          ))}
-        </div>
-      )}
     </main>
   )
 }

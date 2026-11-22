@@ -15,6 +15,8 @@ import { GrownUps } from './screens/GrownUps'
 import { Landing, type LandingStep } from './screens/Landing'
 import { Styleguide } from './screens/Styleguide'
 import { TeachScreen } from './screens/TeachScreen'
+import { WarmUpScreen } from './screens/WarmUpScreen'
+import { DoneScreen } from './screens/DoneScreen'
 import { back, go, interceptLinks } from './nav'
 import { useTapSounds } from './hooks/useTapSounds'
 import { lastLearner, sharedDevice } from './learner'
@@ -23,6 +25,8 @@ import { onUiLang, uiLang } from './ui'
 type Route =
   | { name: 'pick' }
   | { name: 'switch' }
+  | { name: 'warmup'; learnerId: string; lang: Language }
+  | { name: 'done'; learnerId: string }
   | { name: 'child'; learnerId: string }
   | { name: 'grownups' }
   | { name: 'styleguide' }
@@ -46,6 +50,10 @@ function parse(path: string): Route {
   if (p === '/start/child') return { name: 'landing', step: 'learner' }
   if (p === '/app') return { name: 'pick' }
   if (p === '/switch') return { name: 'switch' }
+  const wu = p.match(/^\/warmup\/([\w-]+)\/(ne|en)$/)
+  if (wu) return { name: 'warmup', learnerId: wu[1], lang: wu[2] as Language }
+  const dn = p.match(/^\/done\/([\w-]+)$/)
+  if (dn) return { name: 'done', learnerId: dn[1] }
   if (p === '/grownups') return { name: 'grownups' }
   const ch = p.match(/^\/child\/([\w-]+)$/)
   if (ch) return { name: 'child', learnerId: ch[1] }
@@ -70,7 +78,7 @@ function parse(path: string): Route {
 }
 
 // The child surface (DESIGN.md §1): picture-book screens a child uses alone.
-const CHILD_ROUTES = new Set<Route['name']>(['pick', 'child', 'new', 'check', 'story', 'maths', 'teach', 'clap'])
+const CHILD_ROUTES = new Set<Route['name']>(['pick', 'child', 'new', 'check', 'story', 'maths', 'teach', 'clap', 'warmup', 'done'])
 
 // Old links (/#/parent/x) still work: moved to the clean path once, before the first render.
 if (location.hash.startsWith('#/')) history.replaceState(null, '', location.hash.slice(1))
@@ -127,6 +135,9 @@ export default function App() {
   const grownups = () => go('/grownups')
   if (route.name === 'grownups') return <ParentGate onBack={() => go('/app')}><GrownUps onBack={() => go('/app')} /></ParentGate>
   if (route.name === 'child') return <ChildHome key={route.learnerId} learnerId={route.learnerId} onSwitch={() => go('/switch')} />
+  if (route.name === 'warmup')
+    return <WarmUpScreen key={`${route.learnerId}/${route.lang}`} learnerId={route.learnerId} lang={route.lang} onBack={() => go(`/child/${route.learnerId}`)} />
+  if (route.name === 'done') return <DoneScreen key={route.learnerId} learnerId={route.learnerId} onHome={() => go(`/child/${route.learnerId}`)} />
   if (route.name === 'switch') return <ParentGate onBack={() => back('/app')}><LearnerPick mode="switch" /></ParentGate>
   if (route.name === 'parent')
     return <ParentGate onBack={grownups}><ParentScreen learnerId={route.learnerId} onBack={grownups} /></ParentGate>

@@ -33,7 +33,7 @@ const LANGS: Tile<NonNullable<Create['languages']>>[] = [
   { id: 'en', ne: 'अङ्ग्रेजी', en: 'English' },
   { id: 'both', ne: 'दुवै', en: 'Both' },
 ]
-const ANIMALS: Tile<Create['favorite_animal']>[] = [
+export const ANIMALS: Tile<Create['favorite_animal']>[] = [
   { id: 'goat', ne: 'बाख्रा', en: 'Goat', pic: pic('बाख्रा') },
   { id: 'cat', ne: 'बिरालो', en: 'Cat', pic: pic('बिरालो') },
   { id: 'dog', ne: 'कुकुर', en: 'Dog', pic: pic('कुकुर') },

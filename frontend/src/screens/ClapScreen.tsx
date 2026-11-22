@@ -1,10 +1,12 @@
 import { ArrowLeft, Drum, Star, Volume2 } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { components } from '../api-types'
 import { api, type Language } from '../api'
 import { DotLoader } from '../components/DotLoader'
 import { sfx, soundOn } from '../sound'
 import { phraseUrl } from '../speech'
+import { TodayNext } from '../components/TodayPath'
+import { inToday, markDone } from '../today'
 
 type ClapWord = components['schemas']['ClapWordOut']
 
@@ -30,6 +32,7 @@ export function ClapScreen({ learnerId, lang, onBack }: { learnerId: string; lan
   const isNe = lang === 'ne'
   const font = isNe ? 'font-story-ne' : 'font-story-en'
   const w = words?.[i]
+  const today = useMemo(() => inToday(), []) // opened from today's reading
 
   useEffect(() => {
     api.clapRound(learnerId, lang).then(setWords).catch((e) => setError(String(e.message ?? e)))
@@ -111,6 +114,7 @@ export function ClapScreen({ learnerId, lang, onBack }: { learnerId: string; lan
   }
 
   const finish = () => {
+    if (today) markDone(learnerId, 'game') // today's game: done
     setState('done')
     bed.current?.pause()
     sfx.sparkle()
@@ -144,9 +148,13 @@ export function ClapScreen({ learnerId, lang, onBack }: { learnerId: string; lan
           <span className="flex items-center gap-1 text-sun" aria-label={`${stars} stars`}>
             {Array.from({ length: stars }, (_, k) => <Star key={k} size={32} fill="currentColor" strokeWidth={1.75} />)}
           </span>
-          <button type="button" onClick={onBack} className="min-h-tap-core rounded-xl border-b-4 border-primary-hover bg-primary px-8 text-child-label font-bold text-on-primary">
-            {isNe ? 'सकियो' : 'Done'}
-          </button>
+          {today ? (
+            <TodayNext learnerId={learnerId} lang={lang} />
+          ) : (
+            <button type="button" onClick={onBack} className="min-h-tap-core rounded-xl border-b-4 border-primary-hover bg-primary px-8 text-child-label font-bold text-on-primary">
+              {isNe ? 'सकियो' : 'Done'}
+            </button>
+          )}
         </section>
       ) : w ? (
         <article className="flex flex-col items-center gap-6 rounded-2xl border-2 border-b-4 border-line bg-card p-6 text-center">

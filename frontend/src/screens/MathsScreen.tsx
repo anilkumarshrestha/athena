@@ -1,9 +1,11 @@
 import { ArrowLeft, ArrowRight, Check, Sparkles, Volume2, X } from 'lucide-react'
-import { Fragment, useCallback, useEffect, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import type { components } from '../api-types'
 import { api, type Language } from '../api'
 import { DotLoader } from '../components/DotLoader'
 import { TimeUp } from '../components/TimeUp'
+import { TodayNext } from '../components/TodayPath'
+import { inToday, markDone } from '../today'
 import { WordToken } from '../components/WordToken'
 import { sfx } from '../sound'
 import { hush, myAnswerUrl, phraseUrl, say as speak } from '../speech'
@@ -31,6 +33,7 @@ export function MathsScreen({ learnerId, lang, onBack }: { learnerId: string; la
   const [catSays, setCatSays] = useState<string | null>(null) // null: still asking the child
   const [steps, setSteps] = useState(-1) // step-by-step: hops shown so far (-1: closed)
   const isNe = lang === 'ne'
+  const today = useMemo(() => inToday(), []) // opened from today's reading
   const font = isNe ? 'font-story-ne' : 'font-story-en'
 
   const load = useCallback(() => {
@@ -70,6 +73,7 @@ export function MathsScreen({ learnerId, lang, onBack }: { learnerId: string; la
     const r = await api.mathsAnswer(m.id, n)
     setLevelUp(r.level_change === 'up') // a step down is never announced to the child
     if (r.correct) {
+      if (today) markDone(learnerId, 'game') // one problem solved: today's game is done
       setSolved(n)
       sfx.chime()
       speak(phraseUrl(lang, 'maths_well_done'), ...(r.level_change === 'up' ? [phraseUrl(lang, 'maths_bigger')] : []))
@@ -85,6 +89,7 @@ export function MathsScreen({ learnerId, lang, onBack }: { learnerId: string; la
     const total = m.op === '+' ? m.a + m.b : m.a
     if (r.cat_was_right && saysRight) {
       setCatSays(isNe ? 'हो! मैले ठीक भनेँ। धन्यवाद!' : 'Yes! I was right. Thank you!')
+      if (today) markDone(learnerId, 'game')
       setSolved(m.cat_answer!)
       setLevelUp(r.result?.level_change === 'up')
       sfx.chime()
@@ -235,9 +240,14 @@ export function MathsScreen({ learnerId, lang, onBack }: { learnerId: string; la
             )}
           </div>
 
-          {solved !== null && (
+          {solved !== null && today && (
+            <div className="mt-2">
+              <TodayNext learnerId={learnerId} lang={lang} />
+            </div>
+          )}
+          {solved !== null && !today && (
             <div className="mt-2 flex justify-end">
-              <button type="button" onClick={load} className="flex min-h-16 items-center gap-2 rounded-xl border-2 border-b-4 border-primary-hover bg-primary px-6 text-child-label font-bold text-on-primary active:translate-y-1">
+              <button type="button" onClick={load} className="flex min-h-tap-core items-center gap-2 rounded-xl border-2 border-b-4 border-primary-hover bg-primary px-6 text-child-label font-bold text-on-primary active:translate-y-1">
                 {isNe ? 'अर्को' : 'Next'} <ArrowRight size={28} />
               </button>
             </div>

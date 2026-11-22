@@ -1,9 +1,11 @@
 import { ArrowLeft, ArrowRight, Eye, Volume2 } from 'lucide-react'
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { components } from '../api-types'
 import { api, type Language } from '../api'
 import { DotLoader } from '../components/DotLoader'
 import { TimeUp } from '../components/TimeUp'
+import { TodayNext } from '../components/TodayPath'
+import { inToday, markDone } from '../today'
 import { SpeakButton } from '../components/SpeakButton'
 import { hush, learnerPhraseUrl, phraseUrl, say as speak, useSayOnShow } from '../speech'
 import { WordToken } from '../components/WordToken'
@@ -50,6 +52,7 @@ export function TeachScreen({ learnerId, lang, onBack }: { learnerId: string; la
   const [playing, setPlaying] = useState(false)
   const audio = useRef<HTMLAudioElement | null>(null)
   const tx = T[lang]
+  const today = useMemo(() => inToday(), []) // opened from today's reading
   const buddy = lang === 'ne' ? (t?.buddy_ne ?? 'साथी') : (t?.buddy_en ?? 'buddy')
   const font = lang === 'ne' ? 'font-story-ne' : 'font-story-en'
 
@@ -94,6 +97,7 @@ export function TeachScreen({ learnerId, lang, onBack }: { learnerId: string; la
       sfx.chime()
       setTimeout(() => play(api.teachWordAudioUrl(t.id, index)), 300) // the word, said properly
       if (r.left === 0) {
+        if (today) markDone(learnerId, 'game') // today's game: done
         setTimeout(() => jingle('cat'), 1400) // all the cat's mistakes caught
         setTimeout(() => speak(phraseUrl(lang, 'teach_done')), 2600)
       }
@@ -177,7 +181,12 @@ export function TeachScreen({ learnerId, lang, onBack }: { learnerId: string; la
             </p>
           )}
 
-          {done && (
+          {done && today && (
+            <div className="mt-5">
+              <TodayNext learnerId={learnerId} lang={lang} />
+            </div>
+          )}
+          {done && !today && (
             <div className="mt-5 flex justify-end">
               <button type="button" onClick={load}
                 className="flex min-h-tap-core items-center gap-2 rounded-xl border-2 border-b-4 border-primary-hover bg-primary px-6 text-child-label font-bold text-on-primary active:translate-y-1">

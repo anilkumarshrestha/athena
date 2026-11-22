@@ -10,6 +10,8 @@ import { VerifierLog } from '../components/VerifierLog'
 import { WordToken, type Outcome } from '../components/WordToken'
 import { SpeakButton } from '../components/SpeakButton'
 import { phraseUrl } from '../speech'
+import { TodayPath } from '../components/TodayPath'
+import type { Step } from '../today'
 
 // DESIGN.md §6: every signature component, every state, on dummy data.
 // Screens compose these; if it is not here, it is not in the system yet.
@@ -323,6 +325,16 @@ export function Styleguide() {
             <span className="font-story-ne text-child-title font-bold">आज कुन कथा?</span>
           </div>
         </Panel>
+      </Section>
+
+      <Section id="today" title="TodayPath + StepDots (§6.12)">
+        <div className="grid gap-4 md:grid-cols-3">
+          {([[], ['warmup'], ['warmup', 'story', 'game']] as Step[][]).map((done) => (
+            <Panel key={done.length} label={`${done.length} of 3 done`}>
+              <TodayPath learnerId="sita" today={{ date: '', lang: 'ne', game: 'clap', done, learned: [], words: 0 }} />
+            </Panel>
+          ))}
+        </div>
       </Section>
 
       <Section id="storywait" title="StoryWait (§6.9)">

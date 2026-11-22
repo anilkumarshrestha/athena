@@ -52,6 +52,10 @@ CHILD: dict[str, dict[str, str]] = {
         "teach_hello": "म यो कथा पढ्छु। मेरो गल्ती समात्न सक्छौ?",
         "teach_not_this": "यो त मैले ठीक पढेँ जस्तो लाग्छ। फेरि सुन!",
         "teach_done": "तिमी राम्रो शिक्षक हौ!",
+        # today's reading: warm-up -> story -> one game -> done for today (UX-D)
+        "today_go": "आजको पढाइ!",
+        "warm_up": "तयार हुऔँ! अक्षर छोएर सुन।",
+        "done_today": "आज राम्रो पढ्यौ। भोलि भेटौँ!",
     },
     "en": {
         "clap_intro": "Clap once for each part of the word. Watch!",
@@ -86,6 +90,9 @@ CHILD: dict[str, dict[str, str]] = {
         "teach_hello": "I'll read this story. Can you catch my mistakes?",
         "teach_not_this": "I think I read that one right. Listen again!",
         "teach_done": "You're a great teacher!",
+        "today_go": "Today's reading!",
+        "warm_up": "Warm up! Tap a sound to hear it.",
+        "done_today": "Great reading today. See you tomorrow!",
     },
 }
 
@@ -111,17 +118,19 @@ def my_answer(lang: str, n: int) -> str:
 NUMBERED = {"level_up": (1, 10, lambda lang, n: level_up(lang, n)), "my_answer": (0, 40, my_answer)}
 
 
-def for_learner(lang: str, key: str, name: str, buddy: str) -> str | None:
-    """Lines with the child's own name or reading buddy, filled from their profile (never from
-    the request). None for an unknown key."""
+def for_learner(lang: str, key: str, name: str, buddy: str, animal: str = "") -> str | None:
+    """Lines with the child's own name, reading buddy or favourite animal, filled from their
+    profile (never from the request). None for an unknown key."""
     lines = {
         "ne": {
             "greet": f"नमस्ते {name}! पढ्न तयार?",
             "teach_first": f"पहिले एउटा कथा पढ, अनि {buddy}लाई सिकाउन आऊ।",
+            "tomorrow": f"भोलि {animal}को कथा!",
         },
         "en": {
             "greet": f"Hi {name}! Ready to read?",
             "teach_first": f"Read a story first, then come and teach the {buddy}.",
+            "tomorrow": f"Tomorrow: a story about your {animal}!",
         },
     }
     return lines.get(lang, {}).get(key)

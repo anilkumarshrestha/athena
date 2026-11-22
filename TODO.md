@@ -152,10 +152,10 @@ IDs in brackets are audit findings (C = child, A = adult).
 - [ ] C6 Native-speaker review of new Nepali phrases → `eval/human_review.md`
 
 ### UX-D Today path + DoneForToday [P4, P5]
-- [ ] D1 DESIGN.md §6: `TodayPath`, `DoneForToday`; build on `/styleguide`
-- [ ] D2 Session plan in code: warm-up → story → questions (after UX-G) → one game picked from today's needs
-- [ ] D3 Child home: Today as the single primary action; free play below [C3]
-- [ ] D4 DoneForToday after the last step: words read, new letters, goodbye, tomorrow's preview; no autoplay [C4]
+- [x] D1 DESIGN.md §6.12-6.13: `TodayPath`/`StepDots`, done for today; on `/styleguide`
+- [x] D2 Day plan (`today.ts`): warm-up → story → one game; language alternates by day, game rotates through the ones left on (questions join with UX-G). Per device; "today's needs" picking can come later
+- [x] D3 Child home: Today as the single primary action; free play below in one grid (fixes the half-width tiles) [C3]
+- [x] D4 Done for today (`/done/<id>`): words read, new letters, spoken goodbye + tomorrow's story about their favourite animal; Home only, no autoplay [C4]
 - [ ] D5 Tapping the buddy on home: sound + wiggle
 
 ### UX-E Letter Map [P2]

@@ -494,6 +494,23 @@ stops when it goes; one voice at a time; never while the mic is open; not muted 
 `SpeakButton` (64px, `sky-soft`, `Volume2`, 76px as `core`) sits next to the line to hear it again,
 which is also the way in when a browser blocks sound before the first tap.
 
+### 6.12 `TodayPath` and `StepDots`
+
+The child's one primary action on their home: today's reading as a three-stop path, warm-up →
+story → one game (code picks the game, rotating through the ones the parent left on). A big
+`primary` tile with "Today's reading!" and the `StepDots`; done = `leaf` fill with a tick,
+now = card with a `sun` ring, ahead = dashed outline (shape, not colour alone). Tapping it goes to
+the next stop. Each step opened from the path ends with `TodayNext` (dots + "Next") instead of
+looping into more of the same. Progress is per child per day on the device (`frontend/src/today.ts`).
+Free play ("Play more") sits below in one grid.
+
+### 6.13 Done for today (`DoneScreen`)
+
+The calm end of the path (peak-end): the child's picture, "Great reading today. See you
+tomorrow!" (spoken), words read and new letters as `lg` `UnitChip`s, and a dashed card with
+tomorrow's story about their favourite animal (spoken), as something to look forward to. Never a
+streak or "you'll lose it". One way on: Home. No autoplay into more.
+
 ---
 
 ## 7. Screens (composition only)

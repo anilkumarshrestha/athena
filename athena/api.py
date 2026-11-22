@@ -34,7 +34,7 @@ from athena.mastery import Change, UnitState, allowed, apply_session, practice_t
 from athena.progression import MAX_PRACTICING, next_level, next_units, should_introduce
 from athena.models import Language
 from athena.ratelimit import RateLimit
-from athena.profile import (SETTINGS, ActivityId, AgeId, AnimalId, AvatarId, BuddyId, FoodId, GenderId, GoalId,
+from athena.profile import (ANIMALS, SETTINGS, ActivityId, AgeId, AnimalId, AvatarId, BuddyId, FoodId, GenderId, GoalId,
                             LanguagesId, SettingId, StartId, avatar_of, avatar_url, buddy, personal_themes)
 from athena.store import Learner, Story, new_learner, store
 from athena.verifier.nepali import DecomposeError, decompose, normalize
@@ -1001,8 +1001,10 @@ def learner_phrase_audio(learner_id: str, language: Language, key: str) -> Respo
     if not learner:
         raise HTTPException(404, "learner not found")
     ne_buddy, en_buddy = buddy(learner.profile)
+    en_animal, ne_animals, _ = ANIMALS.get(learner.profile.get("favorite_animal", ""), ANIMALS["goat"])
     text = phrases.for_learner(language, key, learner.name.get(language) or learner.name.get("en", ""),
-                               ne_buddy if language == "ne" else en_buddy)
+                               ne_buddy if language == "ne" else en_buddy,
+                               ne_animals[0] if language == "ne" else en_animal)
     if text is None:
         raise HTTPException(404, "no such phrase")
     return _spoken(language, text, cache="private")

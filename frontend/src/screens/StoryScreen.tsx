@@ -19,6 +19,9 @@ import { useNarration } from '../hooks/useNarration'
 import { useRecorder } from '../hooks/useRecorder'
 import { jingle, sfx, soundOn } from '../sound'
 import { levelUpUrl, phraseUrl, say } from '../speech'
+import { inToday, markDone, read as readToday, routeOf } from '../today'
+import { TodayNext } from '../components/TodayPath'
+import { go } from '../nav'
 
 const POLL_MS = 1500
 
@@ -151,6 +154,19 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
     return () => clearTimeout(t)
   }, [live.next, recorder.state])
 
+  // Opened from today's reading: the first reading of this story finishes that step, and "Next"
+  // goes on along the path instead of to another story (UX_AUDIT §8.2).
+  const today = useMemo(() => inToday(), [])
+  const finish = (c: CloseResult, words: number) => {
+    setClosed(c)
+    if (today) markDone(learnerId, 'story', { learned: c.changes.filter((x) => x.after === 'mastered').map((x) => x.unit), words })
+  }
+  const next = () => {
+    const t = today && closed ? readToday(learnerId) : null
+    if (t) go(routeOf(learnerId, t))
+    else choose()
+  }
+
   const onRecord = async () => {
     if (!story) return
     if (recorder.state !== 'recording') {
@@ -198,7 +214,7 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
       // First reading of a story updates mastery once; later re-reads are practice only.
       if (!closed) {
         const c = await api.closeSession(story.id)
-        setClosed(c)
+        finish(c, r.words_correct)
         const gained = c.changes.some((x) => x.after === 'mastered' || x.before === 'unseen')
         if (gained) setTimeout(sfx.sparkle, 900)
         // after the praise, the buddy says what moved forward: the level, bigger stories, new letters
@@ -245,7 +261,7 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
       ) : story?.outcome === 'letters' ? (
         closed ? (
           <div className="flex justify-center">
-            <button type="button" onClick={choose} className="flex min-h-tap-core items-center gap-2 rounded-xl border-2 border-b-4 border-primary-hover bg-primary px-8 text-child-label font-bold text-on-primary">
+            <button type="button" onClick={next} className="flex min-h-tap-core items-center gap-2 rounded-xl border-2 border-b-4 border-primary-hover bg-primary px-8 text-child-label font-bold text-on-primary">
               {lang === 'ne' ? 'अर्को' : 'Next'} <ArrowRight size={28} />
             </button>
           </div>
@@ -254,7 +270,7 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
             learnerId={learnerId}
             lang={lang}
             cards={(story.letters ?? []) as { unit: string; example: string; practising: boolean }[]}
-            onClosed={setClosed}
+            onClosed={(c) => finish(c, 0)}
           />
         )
       ) : (
@@ -323,7 +339,7 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
               {story && recorder.state !== 'recording' && !checking ? (
                 <button
                   type="button"
-                  onClick={choose}
+                  onClick={next}
                   className="flex min-h-tap-core items-center gap-1 justify-self-end rounded-lg px-2 text-child-label font-semibold text-primary transition-colors duration-150 hover:bg-primary-soft"
                 >
                   {lang === 'ne' ? 'अर्को' : 'Next'}
@@ -341,6 +357,12 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
         <p aria-live="polite" className={`mx-auto mt-6 max-w-story text-center ${lang === 'ne' ? 'font-story-ne' : 'font-story-en'} text-child-title font-bold text-ink`}>
           {PRAISE[lang][praise]}
         </p>
+      )}
+
+      {closed && today && (
+        <div className="mx-auto mt-4 max-w-story">
+          <TodayNext learnerId={learnerId} lang={lang} />
+        </div>
       )}
 
       {closed && (
