@@ -134,12 +134,14 @@ IDs in brackets are audit findings (C = child, A = adult).
 - [x] A13 Adult pages: `radius-md`, no `rounded-2xl` / `border-b-4` cards [A8]
 
 ### UX-B Open on the last child; switching behind the gate [C18]
-- [ ] B1 Remember last learner per device (localStorage) + on the family (server)
-- [ ] B2 `/` and `/app` open the last child's home; resume today's unfinished story
-- [ ] B3 One-child families never see the picker
-- [ ] B4 `ChildSwitcher` avatar (top-left, 76px) → ParentGate → picker + grown-up menu; remove "For grown-ups" / "Sounds on" from child screens
-- [ ] B5 Grown-up setting "Shared device: ask who's reading each time"
-- [ ] B6 Spoken greeting by name on open
+- [x] B1 Remember last learner per device (localStorage `athena.lastLearner`). Server copy dropped: a cleared browser just shows the picker once
+- [x] B2 `/` and `/app` open the last child's home
+- [ ] B2b Resume today's unfinished story instead of a new choice (needs a "current story" lookup)
+- [x] B3 One-child families never see the picker
+- [x] B4 Child's avatar (top-left, 76px) → `/switch` → ParentGate → picker; sound toggle moved to grown-ups; "For grown-ups" is a quiet text link
+- [x] B5 Grown-up setting "Shared device: ask who's reading each time" (per device, in For grown-ups → This device)
+- [ ] B6 Spoken greeting by name on open → moved to UX-C (needs the spoken-phrase work)
+- [ ] B7 Update the 3-minute tour (README, deck slide 13): switching from Leo to Sita now goes through the grown-up gate
 
 ### UX-C Spoken guidance for pre-readers [P3] (replaces "Item 6" above)
 - [ ] C1 Fixed child phrases ne + en in one table; TTS cached like praise (`athena/api.py:961-973`)

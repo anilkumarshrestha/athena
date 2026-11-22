@@ -17,10 +17,12 @@ import { Styleguide } from './screens/Styleguide'
 import { TeachScreen } from './screens/TeachScreen'
 import { back, go, interceptLinks } from './nav'
 import { useTapSounds } from './hooks/useTapSounds'
+import { lastLearner, sharedDevice } from './learner'
 import { onUiLang, uiLang } from './ui'
 
 type Route =
   | { name: 'pick' }
+  | { name: 'switch' }
   | { name: 'child'; learnerId: string }
   | { name: 'grownups' }
   | { name: 'styleguide' }
@@ -43,6 +45,7 @@ function parse(path: string): Route {
   if (p === '/start') return { name: 'landing', step: 'account' }
   if (p === '/start/child') return { name: 'landing', step: 'learner' }
   if (p === '/app') return { name: 'pick' }
+  if (p === '/switch') return { name: 'switch' }
   if (p === '/grownups') return { name: 'grownups' }
   const ch = p.match(/^\/child\/([\w-]+)$/)
   if (ch) return { name: 'child', learnerId: ch[1] }
@@ -71,6 +74,10 @@ const CHILD_ROUTES = new Set<Route['name']>(['pick', 'child', 'new', 'check', 's
 
 // Old links (/#/parent/x) still work: moved to the clean path once, before the first render.
 if (location.hash.startsWith('#/')) history.replaceState(null, '', location.hash.slice(1))
+
+// Opening the app on a device that already has a child: straight in, no landing page
+// (UX_AUDIT §8.1). /app then opens the last child's home.
+if (location.pathname === '/' && lastLearner() && !sharedDevice()) history.replaceState(null, '', '/app')
 
 export default function App() {
   const [route, setRoute] = useState<Route>(() => parse(location.pathname))
@@ -119,7 +126,8 @@ export default function App() {
     return <ParentGate onBack={() => go('/grownups')}><StoryReview learnerId={route.learnerId} storyId={route.storyId} onBack={() => go(`/parent/${route.learnerId}`)} /></ParentGate>
   const grownups = () => go('/grownups')
   if (route.name === 'grownups') return <ParentGate onBack={() => go('/app')}><GrownUps onBack={() => go('/app')} /></ParentGate>
-  if (route.name === 'child') return <ChildHome key={route.learnerId} learnerId={route.learnerId} onBack={() => go('/app')} />
+  if (route.name === 'child') return <ChildHome key={route.learnerId} learnerId={route.learnerId} onSwitch={() => go('/switch')} />
+  if (route.name === 'switch') return <ParentGate onBack={() => back('/app')}><LearnerPick mode="switch" /></ParentGate>
   if (route.name === 'parent')
     return <ParentGate onBack={grownups}><ParentScreen learnerId={route.learnerId} onBack={grownups} /></ParentGate>
   if (route.name === 'mastery')
@@ -140,5 +148,5 @@ export default function App() {
       />
     )
   }
-  return <LearnerPick />
+  return <LearnerPick mode="open" />
 }

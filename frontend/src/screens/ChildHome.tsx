@@ -1,12 +1,12 @@
-import { ArrowLeft, BookOpen, Calculator, Drum } from 'lucide-react'
+import { BookOpen, Calculator, Drum } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { api, type Learner } from '../api'
 import { DotLoader } from '../components/DotLoader'
 import { StageBadge } from '../components/StageBadge'
 import { LevelStars } from '../components/LevelStars'
-import { accentOf, buddyEn, buddyNe, gainedStar, goalOf, learns } from '../learner'
+import { accentOf, buddyEn, buddyNe, gainedStar, goalOf, learns, setLastLearner } from '../learner'
 import { sfx } from '../sound'
-import { uiLang } from '../ui'
+import { bi, uiLang } from '../ui'
 
 // One child's home (/child/<id>): only their things. Big picture tiles for each activity in
 // the languages they learn, with their stars; today's goal; a star gained since last time is
@@ -21,7 +21,7 @@ function Tile({ href, children, className = '' }: { href: string; children: Reac
   )
 }
 
-export function ChildHome({ learnerId, onBack }: { learnerId: string; onBack: () => void }) {
+export function ChildHome({ learnerId, onSwitch }: { learnerId: string; onSwitch: () => void }) {
   const [l, setL] = useState<Learner | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [newStar, setNewStar] = useState<{ lang: 'ne' | 'en'; stars: number } | null>(null)
@@ -32,6 +32,7 @@ export function ChildHome({ learnerId, onBack }: { learnerId: string; onBack: ()
       .learner(learnerId)
       .then((x) => {
         setL(x)
+        setLastLearner(x.id) // this device opens on this child next time
         const star = gainedStar(x)
         if (star) {
           setNewStar(star)
@@ -51,12 +52,12 @@ export function ChildHome({ learnerId, onBack }: { learnerId: string; onBack: ()
   return (
     <main className="mx-auto box-content max-w-story px-4 pb-16 pt-4 md:px-8">
       <header className="mb-6 flex items-center gap-3">
-        <button type="button" onClick={onBack} aria-label="Who's reading?" className="flex size-tap-core shrink-0 items-center justify-center rounded-full text-ink-2 hover:bg-paper-sunken">
-          <ArrowLeft size={32} strokeWidth={1.75} />
-        </button>
-        <div className={`size-20 shrink-0 overflow-hidden rounded-full border-4 bg-card ${a.ring}`}>
+        {/* The child's own picture, top-left (UX_AUDIT §8.1). Changing who reads goes through the
+            grown-up gate, so siblings don't read on each other's profile. */}
+        <button type="button" onClick={onSwitch} aria-label={bi('अर्को पढ्ने (ठूला मान्छे)', 'Change reader (grown-ups)')}
+          className={`size-tap-core shrink-0 overflow-hidden rounded-full border-4 bg-card ${a.ring}`}>
           <img src={l.avatar_url} alt="" className="size-full object-cover" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
-        </div>
+        </button>
         <div className="min-w-0 flex-1">
           <div className={`${uiLang() === 'en' || l.profile.languages === 'en' ? 'font-story-en' : 'font-story-ne'} text-child-title font-bold leading-tight`}>
             {uiLang() === 'en' || l.profile.languages === 'en' ? l.name.en : l.name.ne}

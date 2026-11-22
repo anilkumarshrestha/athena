@@ -1,11 +1,12 @@
-import { ArrowLeft, ChartColumn, GraduationCap } from 'lucide-react'
+import { ArrowLeft, ChartColumn, Check, GraduationCap, Tablet, Users, Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api, type Learner } from '../api'
 import { DotLoader } from '../components/DotLoader'
 import { FamilyCode } from '../components/FamilyCode'
 import { StageBadge } from '../components/StageBadge'
 import { knownCount } from '../components/LevelStars'
-import { accentOf, learns } from '../learner'
+import { accentOf, learns, setSharedDevice, sharedDevice } from '../learner'
+import { setSoundOn, soundOn } from '../sound'
 import { bi } from '../ui'
 import { UiLangSwitch } from '../components/UiLangSwitch'
 
@@ -23,7 +24,7 @@ export function GrownUps({ onBack }: { onBack: () => void }) {
     <main className="mx-auto max-w-[960px] px-4 py-8 font-ui md:px-8">
       <div className="mb-6 flex items-center justify-between gap-3">
         <button type="button" onClick={onBack} className="flex items-center gap-2 text-body text-ink-2 hover:text-ink">
-          <ArrowLeft size={20} strokeWidth={1.75} /> Who's reading?
+          <ArrowLeft size={20} strokeWidth={1.75} /> {bi('पछाडि', 'Back')}
         </button>
         <UiLangSwitch />
       </div>
@@ -65,6 +66,40 @@ export function GrownUps({ onBack }: { onBack: () => void }) {
       )}
 
       <FamilyCode />
+      <DeviceSettings />
     </main>
+  )
+}
+
+// Settings that belong to this phone or tablet, not to a child.
+function DeviceSettings() {
+  const [sound, setSound] = useState(soundOn())
+  const [shared, setShared] = useState(sharedDevice())
+  const row = 'flex min-h-11 items-center gap-3 rounded-md border px-3 text-body'
+  const on = 'border-primary bg-primary-soft text-primary'
+  const off = 'border-line-strong text-ink-2 hover:bg-paper-sunken'
+  return (
+    <section className="rounded-md border border-line bg-card p-4">
+      <h2 className="m-0 mb-3 flex items-center gap-2 text-h2 font-semibold"><Tablet size={20} /> {bi('यो उपकरण', 'This device')}</h2>
+      <div className="flex flex-col gap-2">
+        <button type="button" aria-pressed={sound} className={`${row} ${sound ? on : off}`}
+          onClick={() => (setSoundOn(!sound), setSound(!sound))}>
+          {sound ? <Volume2 size={18} /> : <VolumeX size={18} />}
+          {sound ? bi('आवाज खुला', 'Sounds on') : bi('आवाज बन्द', 'Sounds off')}
+          <span className="text-small text-ink-3">{bi('(थिच्दाको आवाज; बोली सधैँ सुनिन्छ)', '(tap sounds; speech always plays)')}</span>
+        </button>
+        <button type="button" aria-pressed={shared} className={`${row} ${shared ? on : off}`}
+          onClick={() => (setSharedDevice(!shared), setShared(!shared))}>
+          {shared ? <Check size={18} /> : <Users size={18} />}
+          {bi('साझा उपकरण: हरेक पटक को पढ्दै छ भनेर सोध्ने', "Shared device: ask who's reading each time")}
+        </button>
+        <p className="m-0 text-small text-ink-3">
+          {bi(
+            'बन्द हुँदा, यो उपकरण अन्तिम पटक पढेको बच्चामै खुल्छ। बच्चा बदल्न उसको चित्र थिच्नुहोस्।',
+            "When off, this device opens on the child who read last. To change child, tap their picture.",
+          )}
+        </p>
+      </div>
+    </section>
   )
 }

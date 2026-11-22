@@ -1,52 +1,55 @@
-import { Lock, Volume2, VolumeX } from 'lucide-react'
+import { ArrowLeft, Lock } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api, type Learner } from '../api'
 import { DotLoader } from '../components/DotLoader'
 import { JoinFamily } from '../components/FamilyCode'
 import { StageBadge } from '../components/StageBadge'
-import { accentOf, goalOf, learns } from '../learner'
-import { setSoundOn, sfx, soundOn } from '../sound'
+import { accentOf, goalOf, learns, openOn } from '../learner'
+import { back, go } from '../nav'
 import { UiLangSwitch } from '../components/UiLangSwitch'
 import { bi, uiLang } from '../ui'
 
-// "Who's reading today?" (/app): one big tile per child, found by their picture without
-// reading. A tap opens that child's own home (/child/<id>). Grown-up things (parent and
-// teacher views, family code, account) live behind one "For grown-ups" button.
+// "Who's reading today?": one big tile per child, found by their picture without reading.
+// mode "open" (/app): opening the app goes straight to the last child on this device (or the
+//   only child); the picker shows only on a new device or a shared one (UX_AUDIT §8.1).
+// mode "switch" (/switch, behind the grown-up gate): a grown-up changes who is reading.
+// Grown-up things (parent and teacher views, sound, shared device) live behind "For grown-ups".
 
-export function LearnerPick() {
+export function LearnerPick({ mode = 'open' }: { mode?: 'open' | 'switch' }) {
   const [learners, setLearners] = useState<Learner[] | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [sound, setSound] = useState(soundOn())
 
   useEffect(() => {
-    api.learners().then(setLearners).catch((e) => setError(String(e.message ?? e)))
-  }, [])
+    api
+      .learners()
+      .then((ls) => {
+        const id = mode === 'open' ? openOn(ls) : null
+        if (id) go(`/child/${id}`, true) // replace: Back doesn't bounce through the picker
+        else setLearners(ls)
+      })
+      .catch((e) => setError(String(e.message ?? e)))
+  }, [mode])
 
   return (
     <main className="mx-auto box-content max-w-[960px] px-4 py-10 md:px-8">
       <header className="mb-8 flex flex-wrap items-center gap-3">
+        {mode === 'switch' && (
+          <button type="button" onClick={() => back('/app')} aria-label={bi('पछाडि', 'Back')}
+            className="flex size-tap-core shrink-0 items-center justify-center rounded-full text-ink-2 hover:bg-paper-sunken">
+            <ArrowLeft size={32} strokeWidth={1.75} />
+          </button>
+        )}
         <svg viewBox="0 0 32 32" className="size-10" aria-hidden>
           <path d="M8 25 16 6l8 19M11.5 18h9" fill="none" className="stroke-crimson" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
         <span className="text-child-title font-semibold">Athena</span>
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <UiLangSwitch />
-          <button
-            type="button"
-            aria-pressed={sound}
-            onClick={() => {
-              setSoundOn(!sound)
-              setSound(!sound)
-              if (!sound) sfx.pop()
-            }}
-            className="flex min-h-tap items-center gap-2 rounded-full px-3 text-body text-ink-2 hover:bg-paper-sunken"
-          >
-            {sound ? <Volume2 size={20} /> : <VolumeX size={20} />}
-            {sound ? bi('आवाज खुला', 'Sounds on') : bi('आवाज बन्द', 'Sounds off')}
-          </button>
-          <a href="/grownups" className="flex min-h-tap items-center gap-2 rounded-full border border-line-strong bg-card px-4 text-body text-ink-2 hover:bg-paper-sunken">
-            <Lock size={16} /> {bi('ठूला मान्छेका लागि', 'For grown-ups')}
-          </a>
+          {mode === 'switch' && (
+            <a href="/grownups" className="flex min-h-tap items-center gap-2 rounded-full border border-line-strong bg-card px-4 text-body text-ink-2 hover:bg-paper-sunken">
+              <Lock size={16} /> {bi('ठूला मान्छेका लागि', 'For grown-ups')}
+            </a>
+          )}
         </div>
       </header>
 
@@ -110,8 +113,14 @@ export function LearnerPick() {
           )}
         </a>
       </div>
-      <div className="mt-10 flex justify-center">
+      <div className="mt-10 flex flex-col items-center gap-4">
         <JoinFamily />
+        {/* a quiet text link for grown-ups (NN/g): not a button a child is drawn to */}
+        {mode === 'open' && (
+          <a href="/grownups" className="flex min-h-10 items-center gap-1 text-small text-ink-3 underline underline-offset-4 hover:text-ink-2">
+            <Lock size={14} /> {bi('ठूला मान्छेका लागि', 'For grown-ups')}
+          </a>
+        )}
       </div>
     </main>
   )

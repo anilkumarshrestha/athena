@@ -23,6 +23,41 @@ export const buddyEn = (l: Learner) => l.profile.buddy ?? 'cat'
 export const goalOf = (l: Learner) => Number(l.profile.daily_goal ?? 10)
 export const learns = (l: Learner, lang: 'ne' | 'en') => (l.profile.languages ?? 'both') === 'both' || l.profile.languages === lang
 
+// Opening the app (UX_AUDIT §8.1): this device remembers the last child and opens on them, so
+// siblings don't read on each other's profile. Changing child goes through the grown-up gate.
+// A classroom tablet can opt out ("shared device": ask who's reading every time).
+const LAST_KEY = 'athena.lastLearner'
+const SHARED_KEY = 'athena.sharedDevice'
+
+function readKey(key: string): string | null {
+  try {
+    return localStorage.getItem(key)
+  } catch {
+    return null // storage blocked: behave like a new device
+  }
+}
+function writeKey(key: string, value: string | null): void {
+  try {
+    if (value === null) localStorage.removeItem(key)
+    else localStorage.setItem(key, value)
+  } catch {
+    /* private mode: forgotten after this visit */
+  }
+}
+
+export const lastLearner = (): string | null => readKey(LAST_KEY)
+export const setLastLearner = (id: string | null): void => writeKey(LAST_KEY, id)
+export const sharedDevice = (): boolean => readKey(SHARED_KEY) === 'on'
+export const setSharedDevice = (on: boolean): void => writeKey(SHARED_KEY, on ? 'on' : null)
+
+/** Where "open the app" goes: a child's home, or null for the picker. */
+export function openOn(learners: Learner[]): string | null {
+  if (sharedDevice()) return null
+  const last = lastLearner()
+  if (last && learners.some((l) => l.id === last)) return last
+  return learners.length === 1 ? learners[0].id : null
+}
+
 // Maths stars last seen on this device, per child and language: a gained star is celebrated once.
 // Only maths shows stars on the child home; bigger stories are celebrated by LevelUpCard.
 const STARS_KEY = 'athena.stars.v2'
