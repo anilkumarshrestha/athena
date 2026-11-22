@@ -528,6 +528,35 @@ def delete_learner(learner_id: str) -> Response:
     return Response(status_code=204)
 
 
+class MapUnitOut(BaseModel):
+    unit: str
+    state: str
+
+
+class IslandOut(BaseModel):
+    n: int
+    units: list[MapUnitOut]
+    done: bool
+
+
+class LetterMapOut(BaseModel):
+    current: int  # the island the child is on: their reading level
+    islands: list[IslandOut]
+
+
+@app.get("/api/learners/{learner_id}/map/{language}", response_model=LetterMapOut)
+def get_letter_map(learner_id: str, language: Language) -> LetterMapOut:
+    """The child's Letter Map: the letters of each reading level, and where they are now."""
+    from athena.letter_map import letter_map
+
+    learner = store.get_learner(learner_id)
+    if not learner:
+        raise HTTPException(404, "learner not found")
+    islands, current = letter_map(language, learner.units.get(language, {}))
+    return LetterMapOut(current=current, islands=[
+        IslandOut(n=i.n, done=i.done, units=[MapUnitOut(unit=u, state=st) for u, st in i.units]) for i in islands])
+
+
 @app.get("/api/learners/{learner_id}", response_model=LearnerOut)
 def get_learner(learner_id: str) -> LearnerOut:
     learner = store.get_learner(learner_id)

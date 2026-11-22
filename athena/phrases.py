@@ -56,6 +56,8 @@ CHILD: dict[str, dict[str, str]] = {
         "today_go": "आजको पढाइ!",
         "warm_up": "तयार हुऔँ! अक्षर छोएर सुन।",
         "done_today": "आज राम्रो पढ्यौ। भोलि भेटौँ!",
+        # the Letter Map (UX-E)
+        "map_title": "मेरा अक्षरहरू! एउटा छोएर सुन।",
     },
     "en": {
         "clap_intro": "Clap once for each part of the word. Watch!",
@@ -93,6 +95,7 @@ CHILD: dict[str, dict[str, str]] = {
         "today_go": "Today's reading!",
         "warm_up": "Warm up! Tap a sound to hear it.",
         "done_today": "Great reading today. See you tomorrow!",
+        "map_title": "My letters! Tap one to hear it.",
     },
 }
 

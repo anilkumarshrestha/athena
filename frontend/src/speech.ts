@@ -14,7 +14,7 @@ export type PhraseKey =
   | 'limit_read' | 'limit_play' | 'clap_intro' | 'your_turn'
   | 'maths_well_done' | 'maths_bigger' | 'maths_am_i_right' | 'maths_cat_right' | 'maths_cat_wrong' | 'maths_count_see'
   | 'teach_hello' | 'teach_not_this' | 'teach_done'
-  | 'today_go' | 'warm_up' | 'done_today'
+  | 'today_go' | 'warm_up' | 'done_today' | 'map_title'
 
 export const phraseUrl = (lang: Language, key: PhraseKey) => `/api/phrase/${lang}/${key}`
 export const levelUpUrl = (lang: Language, n: number) => `/api/phrase/${lang}/level_up?n=${n}`

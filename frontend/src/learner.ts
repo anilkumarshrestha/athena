@@ -21,6 +21,8 @@ const BUDDY_NE: Record<string, string> = { cat: 'बिरालो', dog: 'क�
 export const buddyNe = (l: Learner) => BUDDY_NE[l.profile.buddy ?? 'cat'] ?? 'बिरालो'
 export const buddyEn = (l: Learner) => l.profile.buddy ?? 'cat'
 export const goalOf = (l: Learner) => Number(l.profile.daily_goal ?? 10)
+/** Level numbers are for ages 9+ (and grown-ups); younger children see the path, not the number. */
+export const showsLevelNumbers = (l: Learner) => Number(l.profile.age ?? 10) >= 9
 export const learns = (l: Learner, lang: 'ne' | 'en') => (l.profile.languages ?? 'both') === 'both' || l.profile.languages === lang
 
 // Opening the app (UX_AUDIT §8.1): this device remembers the last child and opens on them, so

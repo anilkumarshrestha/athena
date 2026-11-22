@@ -37,6 +37,7 @@ export const api = {
   wordHelp: (storyId: string, index: number) =>
     fetch(`/api/stories/${storyId}/words/${index}`).then(json<components['schemas']['WordHelpOut']>),
   letterAudioUrl: (lang: Language, unit: string) => `/api/letters/${lang}/${encodeURIComponent(unit)}/audio`,
+  letterMap: (id: string, lang: Language) => fetch(`/api/learners/${id}/map/${lang}`).then(json<LetterMap>),
   closeLetters: (learnerId: string, language: Language, results: Record<string, boolean>) =>
     fetch(`/api/learners/${learnerId}/letters/close`, {
       method: 'POST',
@@ -171,3 +172,9 @@ export const api = {
     return fetch('/api/session/read', { method: 'POST', body: form }).then(json<ReadResult>)
   },
 }
+
+// The Letter Map (athena/letter_map.py, GET /api/learners/{id}/map/{lang}): ten islands, one per
+// reading level, each with its letters in teaching order.
+export type MapUnit = { unit: string; state: 'mastered' | 'practicing' | 'unseen' | 'excluded' }
+export type Island = { n: number; units: MapUnit[]; done: boolean }
+export type LetterMap = { current: number; islands: Island[] }

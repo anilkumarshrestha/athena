@@ -11,6 +11,7 @@ import { WordToken, type Outcome } from '../components/WordToken'
 import { SpeakButton } from '../components/SpeakButton'
 import { phraseUrl } from '../speech'
 import { TodayPath } from '../components/TodayPath'
+import { LetterMap } from '../components/LetterMap'
 import type { Step } from '../today'
 
 // DESIGN.md §6: every signature component, every state, on dummy data.
@@ -335,6 +336,27 @@ export function Styleguide() {
             </Panel>
           ))}
         </div>
+      </Section>
+
+      <Section id="lettermap" title="LetterMap (§6.14)">
+        <Panel label="3 islands done, on island 4 (numbers shown: age 9+)">
+          <LetterMap
+            lang="ne"
+            avatarUrl="/avatars/fox.jpg"
+            numbers
+            map={{
+              current: 4,
+              islands: [1, 2, 3, 4, 5].map((n) => ({
+                n,
+                done: n < 4,
+                units: ['c:क', 'c:ख', 'm:ि', 'c:ग'].map((unit, k) => ({
+                  unit,
+                  state: n < 4 ? 'mastered' : n === 4 ? (k < 2 ? 'mastered' : 'practicing') : 'unseen',
+                })),
+              })),
+            }}
+          />
+        </Panel>
       </Section>
 
       <Section id="storywait" title="StoryWait (§6.9)">

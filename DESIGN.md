@@ -511,6 +511,16 @@ tomorrow!" (spoken), words read and new letters as `lg` `UnitChip`s, and a dashe
 tomorrow's story about their favourite animal (spoken), as something to look forward to. Never a
 streak or "you'll lose it". One way on: Home. No autoplay into more.
 
+### 6.14 `LetterMap` and `MapStrip`
+
+What a reading level contains. Ten islands, one per level, each holding that level's letters
+(the teaching order cut at the same thresholds as the level, `athena/letter_map.py`) as `lg`
+`UnitChip`s, tap to hear. Islands zig-zag down the page joined by a short line (`leaf` behind the
+child, dotted ahead). Done = `leaf-soft` with a tick; now = `sun` ring and the child's picture;
+ahead = dashed outline, "coming next", never a lock. Level numbers show only for ages 9+ (younger
+children follow the path). `MapStrip` on the child home: ten dots (filled / sun / dashed) and
+"My letters", one tap from the full map.
+
 ---
 
 ## 7. Screens (composition only)

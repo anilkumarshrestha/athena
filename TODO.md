@@ -159,9 +159,10 @@ IDs in brackets are audit findings (C = child, A = adult).
 - [ ] D5 Tapping the buddy on home: sound + wiggle
 
 ### UX-E Letter Map [P2]
-- [ ] E1 API: map data (groups from `progression.SEQUENCE` + `athena/skills.py` + mastery); tests
-- [ ] E2 `LetterMap` on `/styleguide`: islands, animal on current, next = dashed (not locks), tap letter → "क, कागको क"
-- [ ] E3 Strip on child home; full map screen; level number shown to ages 9+ only [C5]
+- [x] E1 `athena/letter_map.py` + `GET /api/learners/{id}/map/{lang}`: ten islands = ten reading levels, laid out by the child's own progress (mastered, practising, then teaching order); tests
+- [x] E2 `LetterMap` (DESIGN §6.14, on `/styleguide`): zig-zag islands, child's picture on the current one, ahead = dashed (no locks), tap a letter to hear it
+- [x] E3 `MapStrip` per language on the child home → `/map/<id>/<lang>`; level numbers only for ages 9+ [C5]
+- [ ] E4 Story result and level-up card still show "Level N" to under-9s: show the map strip there instead
 
 ### UX-F Parent plan, growth, weekly days [P1, P4]
 - [ ] F1 Profile: plan (days/week, time anchor, goal, minutes); move `daily_goal` out of child onboarding [A3]

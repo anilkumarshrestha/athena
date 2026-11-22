@@ -4,9 +4,10 @@ import { api, type Learner } from '../api'
 import { DotLoader } from '../components/DotLoader'
 import { StageBadge } from '../components/StageBadge'
 import { TodayPath } from '../components/TodayPath'
+import { MapStrip } from '../components/LetterMap'
 import { todayOf } from '../today'
 import { LevelStars } from '../components/LevelStars'
-import { accentOf, buddyEn, buddyNe, gainedStar, goalOf, learns, setLastLearner } from '../learner'
+import { accentOf, buddyEn, buddyNe, gainedStar, goalOf, learns, setLastLearner, showsLevelNumbers } from '../learner'
 import { sfx, soundOn } from '../sound'
 import { learnerPhraseUrl, say } from '../speech'
 import { bi, uiLang } from '../ui'
@@ -100,6 +101,11 @@ export function ChildHome({ learnerId, onSwitch }: { learnerId: string; onSwitch
         <TodayPath learnerId={l.id} today={todayOf(l)} />
       </div>
 
+      {/* where they are: the Letter Map, one strip per language (UX_AUDIT §5) */}
+      <div className="mb-8 flex flex-col gap-3">
+        {langs.map((x) => <MapStrip key={x} learnerId={l.id} lang={x} numbers={showsLevelNumbers(l)} />)}
+      </div>
+
       {/* free play: every activity, each in the language it's in */}
       <p className={`m-0 mb-3 ${homeLang(l) === 'en' ? 'font-story-en' : 'font-story-ne'} text-child-label font-semibold text-ink-2`}>
         {homeLang(l) === 'en' ? 'Play more' : 'अझै खेल'}
@@ -109,7 +115,7 @@ export function ChildHome({ learnerId, onSwitch }: { learnerId: string; onSwitch
           <Tile key={`read-${x}`} href={`/read/${l.id}/${x}`} className={a.btn}>
             <BookOpen size={30} />
             <span className={`${x === 'ne' ? 'font-story-ne' : 'font-story-en'} text-child-label font-bold`}>{x === 'ne' ? 'नेपाली' : 'English'}</span>
-            <span className="rounded-full bg-card px-2 py-0.5 text-small text-ink"><StageBadge stage={l.stage[x]} lang={x} className="border-0 px-0 py-0" /></span>
+            {showsLevelNumbers(l) && <span className="rounded-full bg-card px-2 py-0.5 text-small text-ink"><StageBadge stage={l.stage[x]} lang={x} className="border-0 px-0 py-0" /></span>}
           </Tile>
         ))}
         {l.controls.maths !== false && langs.map((x) => (
