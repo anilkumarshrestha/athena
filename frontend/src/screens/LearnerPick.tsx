@@ -39,12 +39,12 @@ export function LearnerPick() {
               setSound(!sound)
               if (!sound) sfx.pop()
             }}
-            className="flex min-h-10 items-center gap-2 rounded-full px-3 text-body text-ink-2 hover:bg-paper-sunken"
+            className="flex min-h-tap items-center gap-2 rounded-full px-3 text-body text-ink-2 hover:bg-paper-sunken"
           >
             {sound ? <Volume2 size={20} /> : <VolumeX size={20} />}
             {sound ? 'Sounds on' : 'Sounds off'}
           </button>
-          <a href="/grownups" className="flex min-h-10 items-center gap-2 rounded-full border border-line-strong bg-card px-4 text-body text-ink-2 hover:bg-paper-sunken">
+          <a href="/grownups" className="flex min-h-tap items-center gap-2 rounded-full border border-line-strong bg-card px-4 text-body text-ink-2 hover:bg-paper-sunken">
             <Lock size={16} /> For grown-ups
           </a>
         </div>

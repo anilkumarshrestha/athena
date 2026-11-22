@@ -44,7 +44,8 @@ export function WordToken({
         OUTCOME[outcome],
         active ? 'bg-primary-soft rounded-sm' : '',
         selected ? 'rounded-sm bg-primary-soft ring-2 ring-primary' : '',
-        onTap ? 'cursor-pointer' : '',
+        // tap target ≥ 64px tall (DESIGN.md §4) without moving the lines: an invisible hit area
+        onTap ? 'relative cursor-pointer before:absolute before:inset-x-0 before:-inset-y-3' : '',
       ].join(' ')}
     >
       {text}

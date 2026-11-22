@@ -14,6 +14,9 @@ type Maths = components['schemas']['MathsOut']
 
 const NE = '०१२३४५६७८९'
 const num = (n: number, lang: Language) => (lang === 'ne' ? String(n).replace(/\d/g, (d) => NE[+d]) : String(n))
+// "Count together" / "Step by step": real buttons a small finger can hit (DESIGN.md §4), not text links
+const HINT =
+  'flex min-h-tap items-center rounded-xl border-2 border-b-4 border-sky-edge bg-sky-soft px-4 text-ink active:translate-y-1'
 
 export function MathsScreen({ learnerId, lang, onBack }: { learnerId: string; lang: Language; onBack: () => void }) {
   const [m, setM] = useState<Maths | null>(null)
@@ -90,7 +93,7 @@ export function MathsScreen({ learnerId, lang, onBack }: { learnerId: string; la
 
   return (
     <main className="mx-auto box-content max-w-story px-4 pb-16 pt-4 md:px-8">
-      <button type="button" onClick={onBack} aria-label="Back" className="mb-4 flex size-16 items-center justify-center rounded-full text-ink-2 hover:bg-paper-sunken">
+      <button type="button" onClick={onBack} aria-label="Back" className="mb-4 flex size-tap-core items-center justify-center rounded-full text-ink-2 hover:bg-paper-sunken">
         <ArrowLeft size={32} strokeWidth={1.75} />
       </button>
       {error === 'daily_limit' ? (
@@ -118,7 +121,7 @@ export function MathsScreen({ learnerId, lang, onBack }: { learnerId: string; la
               ))}
             </div>
             <button type="button" aria-label="Read it to me" onClick={() => new Audio(api.mathsAudioUrl(m.id)).play().catch(() => {})}
-              className="flex size-16 shrink-0 items-center justify-center rounded-xl border-2 border-b-4 border-sky-edge bg-sky-soft text-ink active:translate-y-1">
+              className="flex size-tap-core shrink-0 items-center justify-center rounded-xl border-2 border-b-4 border-sky-edge bg-sky-soft text-ink active:translate-y-1">
               <Volume2 size={28} />
             </button>
           </div>
@@ -180,7 +183,7 @@ export function MathsScreen({ learnerId, lang, onBack }: { learnerId: string; la
               const missed = tried.includes(n)
               return (
                 <button key={n} type="button" disabled={missed || solved !== null} onClick={() => answer(n)}
-                  className={`flex min-h-20 items-center justify-center rounded-2xl border-2 border-b-4 font-mono text-[44px] font-bold transition-colors duration-150 active:translate-y-1 ${
+                  className={`flex min-h-tap-core items-center justify-center rounded-2xl border-2 border-b-4 font-mono text-[44px] font-bold transition-colors duration-150 active:translate-y-1 ${
                     right ? 'border-leaf-edge bg-leaf text-on-primary' : missed ? 'border-line bg-paper-sunken text-ink-4' : 'border-line bg-card text-ink hover:bg-paper-sunken'
                   }`}>
                   {num(n, lang)}
@@ -213,10 +216,10 @@ export function MathsScreen({ learnerId, lang, onBack }: { learnerId: string; la
             )}
             {solved === null && tried.length > 0 && (
               <span className="flex flex-wrap items-center justify-center gap-4">
-                <button type="button" onClick={() => countTogether(pictures)} className="text-ink-2 underline underline-offset-4">
+                <button type="button" onClick={() => countTogether(pictures)} className={HINT}>
                   {isNe ? 'सँगै गनौँ!' : "Let's count together!"}
                 </button>
-                <button type="button" onClick={stepByStep} className="text-ink-2 underline underline-offset-4">
+                <button type="button" onClick={stepByStep} className={HINT}>
                   {isNe ? 'एक-एक गरेर' : 'Step by step'}
                 </button>
               </span>

@@ -189,7 +189,7 @@ export function AddLearner({ onDone, onBack }: { onDone: (learnerId: string, lan
     <main className="mx-auto box-content max-w-story px-4 pb-16 pt-4 md:px-8">
       {/* back + progress */}
       <div className="mb-6 flex items-center gap-3">
-        <button type="button" onClick={back} aria-label="Back" className="flex size-12 shrink-0 items-center justify-center rounded-full text-ink-2 hover:bg-paper-sunken">
+        <button type="button" onClick={back} aria-label="Back" className="flex size-tap-core shrink-0 items-center justify-center rounded-full text-ink-2 hover:bg-paper-sunken">
           <ArrowLeft size={28} strokeWidth={1.75} />
         </button>
         <div className="h-4 flex-1 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuemin={0} aria-valuemax={STEPS.length - 1} aria-valuenow={i}>
@@ -241,7 +241,7 @@ export function AddLearner({ onDone, onBack }: { onDone: (learnerId: string, lan
             const on = chosen === t.id
             return (
               <button key={t.id} type="button" role="radio" aria-checked={on} onClick={() => pick(t.id)}
-                className={`relative flex min-h-20 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-b-4 p-3 text-center transition-colors duration-150 active:translate-y-1 ${
+                className={`relative flex min-h-tap-core flex-col items-center justify-center gap-2 rounded-2xl border-2 border-b-4 p-3 text-center transition-colors duration-150 active:translate-y-1 ${
                   on ? 'border-primary bg-primary-soft' : 'border-line-strong bg-card hover:bg-paper-sunken'}`}>
                 {on && <Check size={22} className="absolute right-2 top-2 text-primary" />}
                 {t.pic && (
@@ -258,7 +258,7 @@ export function AddLearner({ onDone, onBack }: { onDone: (learnerId: string, lan
       )}
       {tiles && chosen && (
         <div className="mt-4 flex justify-end">
-          <button type="button" onClick={next} className="flex min-h-14 items-center gap-2 rounded-xl px-4 text-child-label font-semibold text-primary">
+          <button type="button" onClick={next} className="flex min-h-tap-core items-center gap-2 rounded-xl px-4 text-child-label font-semibold text-primary">
             {bi("अगाडि", "Next")} <ArrowRight size={24} />
           </button>
         </div>

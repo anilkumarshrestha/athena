@@ -50,7 +50,7 @@ export function ChildHome({ learnerId, onBack }: { learnerId: string; onBack: ()
   return (
     <main className="mx-auto box-content max-w-story px-4 pb-16 pt-4 md:px-8">
       <header className="mb-6 flex items-center gap-3">
-        <button type="button" onClick={onBack} aria-label="Who's reading?" className="flex size-16 shrink-0 items-center justify-center rounded-full text-ink-2 hover:bg-paper-sunken">
+        <button type="button" onClick={onBack} aria-label="Who's reading?" className="flex size-tap-core shrink-0 items-center justify-center rounded-full text-ink-2 hover:bg-paper-sunken">
           <ArrowLeft size={32} strokeWidth={1.75} />
         </button>
         <div className={`size-20 shrink-0 overflow-hidden rounded-full border-4 bg-card ${a.ring}`}>

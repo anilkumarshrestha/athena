@@ -125,7 +125,7 @@ export function ClapScreen({ learnerId, lang, onBack }: { learnerId: string; lan
 
   return (
     <main className="mx-auto box-content max-w-story px-4 pb-16 pt-4 md:px-8">
-      <button type="button" onClick={onBack} aria-label="Back" className="mb-4 flex size-16 items-center justify-center rounded-full text-ink-2 hover:bg-paper-sunken">
+      <button type="button" onClick={onBack} aria-label="Back" className="mb-4 flex size-tap-core items-center justify-center rounded-full text-ink-2 hover:bg-paper-sunken">
         <ArrowLeft size={32} strokeWidth={1.75} />
       </button>
       {error && <p className="text-omitted">{error}</p>}
@@ -157,7 +157,7 @@ export function ClapScreen({ learnerId, lang, onBack }: { learnerId: string; lan
             ) : (
               <span>{w.word}</span>
             )}
-            <button type="button" onClick={say} aria-label="Hear it" className="flex size-12 items-center justify-center rounded-full border-2 border-sky-edge bg-sky-soft text-ink">
+            <button type="button" onClick={say} aria-label="Hear it" className="flex size-tap items-center justify-center rounded-full border-2 border-sky-edge bg-sky-soft text-ink">
               <Volume2 size={22} />
             </button>
           </div>

@@ -10,7 +10,7 @@ type Card = { unit: string; example: string; practising: boolean }
 // and the results feed the same mastery rule as a story, so the child grows into stories.
 
 const chunky =
-  'flex min-h-16 items-center justify-center gap-2 rounded-xl border-2 border-b-4 px-5 text-child-label font-bold transition-colors duration-150 active:translate-y-1 active:border-b-2'
+  'flex min-h-tap-core items-center justify-center gap-2 rounded-xl border-2 border-b-4 px-5 text-child-label font-bold transition-colors duration-150 active:translate-y-1 active:border-b-2'
 
 export function LetterPractice({
   learnerId,
@@ -54,7 +54,7 @@ export function LetterPractice({
             }`}
           >
             <span className={`${story} text-[72px] leading-none font-semibold`}>{unitGlyph(c.unit)}</span>
-            <button type="button" onClick={() => play(c.unit)} className="flex min-h-12 items-center gap-2 rounded-lg px-3 text-ink-2 hover:bg-paper-sunken">
+            <button type="button" onClick={() => play(c.unit)} className="flex min-h-tap items-center gap-2 rounded-lg px-3 text-ink-2 hover:bg-paper-sunken">
               <Volume2 size={22} /> <span className={`${story} text-child-label`}>{c.example}</span>
             </button>
             <button
@@ -63,7 +63,7 @@ export function LetterPractice({
               onClick={() => {
                 setSaid((s) => ({ ...s, [c.unit]: !s[c.unit] }))
               }}
-              className={`flex size-12 items-center justify-center rounded-full border-2 ${
+              className={`flex size-tap items-center justify-center rounded-full border-2 ${
                 said[c.unit] ? 'border-correct bg-correct text-on-primary' : 'border-line-strong text-ink-4'
               }`}
               aria-label="Child said it"

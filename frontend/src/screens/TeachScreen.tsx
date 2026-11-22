@@ -92,7 +92,7 @@ export function TeachScreen({ learnerId, lang, onBack }: { learnerId: string; la
 
   return (
     <main className="mx-auto box-content max-w-story px-4 pb-16 pt-4 md:px-8">
-      <button type="button" onClick={onBack} aria-label="Back" className="mb-4 flex size-16 items-center justify-center rounded-full text-ink-2 hover:bg-paper-sunken">
+      <button type="button" onClick={onBack} aria-label="Back" className="mb-4 flex size-tap-core items-center justify-center rounded-full text-ink-2 hover:bg-paper-sunken">
         <ArrowLeft size={32} strokeWidth={1.75} />
       </button>
 
@@ -143,7 +143,7 @@ export function TeachScreen({ learnerId, lang, onBack }: { learnerId: string; la
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <button type="button" onClick={() => play(api.teachAudioUrl(t.id))} disabled={playing}
-              className="flex min-h-16 items-center gap-2 rounded-xl border-2 border-b-4 border-sky-edge bg-sky-soft px-5 text-child-label font-bold text-ink active:translate-y-1 disabled:opacity-60">
+              className="flex min-h-tap-core items-center gap-2 rounded-xl border-2 border-b-4 border-sky-edge bg-sky-soft px-5 text-child-label font-bold text-ink active:translate-y-1 disabled:opacity-60">
               <Volume2 size={28} /> <span className={font}>{tx.read(buddy)}</span>
             </button>
             <span className={`${font} font-mono text-child-label tabular-nums text-ink-2`}>{tx.found(found.length, t.mistakes)}</span>
@@ -151,7 +151,7 @@ export function TeachScreen({ learnerId, lang, onBack }: { learnerId: string; la
 
           {!done && misses >= 2 && shown.length === 0 && (
             <button type="button" onClick={() => setShown([-1])}
-              className="mt-4 flex min-h-14 items-center gap-2 rounded-xl border-2 border-line-strong bg-card px-4 text-child-label text-ink-2">
+              className="mt-4 flex min-h-tap items-center gap-2 rounded-xl border-2 border-line-strong bg-card px-4 text-child-label text-ink-2">
               <Eye size={24} /> <span className={font}>{tx.showMe}</span>
             </button>
           )}
@@ -165,7 +165,7 @@ export function TeachScreen({ learnerId, lang, onBack }: { learnerId: string; la
           {done && (
             <div className="mt-5 flex justify-end">
               <button type="button" onClick={load}
-                className="flex min-h-16 items-center gap-2 rounded-xl border-2 border-b-4 border-primary-hover bg-primary px-6 text-child-label font-bold text-on-primary active:translate-y-1">
+                className="flex min-h-tap-core items-center gap-2 rounded-xl border-2 border-b-4 border-primary-hover bg-primary px-6 text-child-label font-bold text-on-primary active:translate-y-1">
                 <span className={font}>{tx.again}</span> <ArrowRight size={28} />
               </button>
             </div>

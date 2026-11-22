@@ -20,7 +20,7 @@ export function EnglishGloss({ load }: { load: () => Promise<Gloss> }) {
   return (
     <section className="mt-4 font-ui">
       <button type="button" onClick={toggle} aria-expanded={open}
-        className="flex min-h-10 items-center gap-2 rounded-full border border-line-strong bg-card px-4 text-small text-ink-2 hover:bg-paper-sunken">
+        className="flex min-h-tap items-center gap-2 rounded-full border border-line-strong bg-card px-4 text-small text-ink-2 hover:bg-paper-sunken">
         <Languages size={16} /> {open ? 'Hide English' : 'Show in English'} <span className="text-ink-3">· for grown-ups</span>
       </button>
       {open && (

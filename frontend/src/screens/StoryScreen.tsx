@@ -210,7 +210,7 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
         type="button"
         onClick={onBack}
         aria-label="Back"
-        className="mb-4 flex size-16 items-center justify-center rounded-full text-ink-2 transition-colors duration-150 hover:bg-paper-sunken"
+        className="mb-4 flex size-tap-core items-center justify-center rounded-full text-ink-2 transition-colors duration-150 hover:bg-paper-sunken"
       >
         <ArrowLeft size={32} strokeWidth={1.75} />
       </button>
@@ -237,7 +237,7 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
       ) : story?.outcome === 'letters' ? (
         closed ? (
           <div className="flex justify-center">
-            <button type="button" onClick={choose} className="flex min-h-16 items-center gap-2 rounded-xl border-2 border-b-4 border-primary-hover bg-primary px-8 text-child-label font-bold text-on-primary">
+            <button type="button" onClick={choose} className="flex min-h-tap-core items-center gap-2 rounded-xl border-2 border-b-4 border-primary-hover bg-primary px-8 text-child-label font-bold text-on-primary">
               {lang === 'ne' ? 'अर्को' : 'Next'} <ArrowRight size={28} />
             </button>
           </div>
@@ -301,7 +301,8 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
                   className="flex min-h-16 min-w-16 items-center justify-center gap-2 justify-self-start rounded-xl border-2 border-b-4 border-sky-edge bg-sky-soft px-3 text-child-label font-bold text-ink active:translate-y-1"
                 >
                   {narration.playing ? <Square size={26} fill="currentColor" /> : <Volume2 size={28} strokeWidth={2} />}
-                  <span className={`hidden sm:inline ${lang === 'ne' ? 'font-story-ne' : 'font-story-en'}`}>{lang === 'ne' ? 'सुनाऊ' : 'Read to me'}</span>
+                  {/* the label stays on phones too (icon over word): never an icon alone for a key action */}
+                  <span className={lang === 'ne' ? 'font-story-ne' : 'font-story-en'}>{lang === 'ne' ? 'सुनाऊ' : 'Read to me'}</span>
                 </button>
               ) : (
                 <span />
@@ -315,7 +316,7 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
                 <button
                   type="button"
                   onClick={choose}
-                  className="flex min-h-16 items-center gap-1 justify-self-end rounded-lg px-2 text-child-label font-semibold text-primary transition-colors duration-150 hover:bg-primary-soft"
+                  className="flex min-h-tap-core items-center gap-1 justify-self-end rounded-lg px-2 text-child-label font-semibold text-primary transition-colors duration-150 hover:bg-primary-soft"
                 >
                   {lang === 'ne' ? 'अर्को' : 'Next'}
                   <ArrowRight size={32} strokeWidth={1.75} />

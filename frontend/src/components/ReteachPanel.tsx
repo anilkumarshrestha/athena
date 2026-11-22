@@ -14,7 +14,7 @@ type WordHelp = components['schemas']['WordHelpOut']
 // card keeps learning the child. Never "wrong": a miss just offers another way.
 
 const chunky =
-  'flex min-h-14 items-center justify-center gap-2 rounded-xl border-2 border-b-4 px-4 text-child-label font-bold transition-colors duration-150 active:translate-y-1 active:border-b-2'
+  'flex min-h-tap-core items-center justify-center gap-2 rounded-xl border-2 border-b-4 px-4 text-child-label font-bold transition-colors duration-150 active:translate-y-1 active:border-b-2'
 
 export function ReteachPanel({
   storyId,
@@ -112,7 +112,7 @@ export function ReteachPanel({
 
   return (
     <div className="relative">
-      <button type="button" onClick={onClose} aria-label="Close" className="absolute -right-2 -top-2 flex size-10 items-center justify-center rounded-full text-ink-3 hover:bg-paper-sunken">
+      <button type="button" onClick={onClose} aria-label="Close" className="absolute -right-4 -top-4 flex size-tap items-center justify-center rounded-full text-ink-3 hover:bg-paper-sunken">
         <X size={22} strokeWidth={2} />
       </button>
 
@@ -145,7 +145,7 @@ export function ReteachPanel({
             <div className="flex flex-wrap justify-center gap-3">
               {help.anchors.map((a, k) => (
                 <button key={a.glyph} type="button" onClick={() => sayAnchor(k)}
-                  className={`${story} flex min-h-14 items-center gap-3 rounded-xl border-2 border-b-4 border-sun-edge bg-sun-soft px-4 text-child-label active:translate-y-1`}>
+                  className={`${story} flex min-h-tap items-center gap-3 rounded-xl border-2 border-b-4 border-sun-edge bg-sun-soft px-4 text-child-label active:translate-y-1`}>
                   <span className="text-story-md font-bold">{a.glyph}</span>
                   <span aria-hidden className="text-ink-3">→</span>
                   {a.picture_url && <img src={a.picture_url} alt="" className="size-10 rounded-lg object-cover" />}
