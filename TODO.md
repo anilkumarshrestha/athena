@@ -140,15 +140,15 @@ IDs in brackets are audit findings (C = child, A = adult).
 - [x] B3 One-child families never see the picker
 - [x] B4 Child's avatar (top-left, 76px) → `/switch` → ParentGate → picker; sound toggle moved to grown-ups; "For grown-ups" is a quiet text link
 - [x] B5 Grown-up setting "Shared device: ask who's reading each time" (per device, in For grown-ups → This device)
-- [ ] B6 Spoken greeting by name on open → moved to UX-C (needs the spoken-phrase work)
+- [x] B6 Spoken greeting by name on open (done in UX-C: once per app opening)
 - [ ] B7 Update the 3-minute tour (README, deck slide 13): switching from Leo to Sita now goes through the grown-up gate
 
 ### UX-C Spoken guidance for pre-readers [P3] (replaces "Item 6" above)
-- [ ] C1 Fixed child phrases ne + en in one table; TTS cached like praise (`athena/api.py:961-973`)
-- [ ] C2 `SpeakButton` component on `/styleguide`
-- [ ] C3 Auto-speak: onboarding questions, "Who's reading", "Which story", LevelUpCard, time-limit, Teach + Maths bubbles [C1, C2, C13]
-- [ ] C4 Speaker icon on home tiles
-- [ ] C5 Visible "sound off" state [C16]
+- [x] C1 Fixed child phrases ne + en in `athena/phrases.py`; `/api/phrase/{lang}/{key}` (+ numbered level_up, my_answer), `/api/learners/{id}/phrase/...` (name, buddy); test keeps lines = on-screen text
+- [x] C2 `SpeakButton` + `useSayOnShow` (`speech.ts`), DESIGN §6.11, on `/styleguide`
+- [x] C3 Auto-speak: onboarding questions, "Who's reading", "Which story", listen-and-tap, level-up lines after praise, time-limit, Teach + Maths (problem read aloud, buddy's answer) [C1, C2, C13]
+- [ ] C4 Speaker icon on home tiles → decided against for now: each activity speaks its own first line on arrival; revisit with the Today path (UX-D)
+- [x] C5 Visible "tap sounds off" icon on the child home [C16]
 - [ ] C6 Native-speaker review of new Nepali phrases → `eval/human_review.md`
 
 ### UX-D Today path + DoneForToday [P4, P5]

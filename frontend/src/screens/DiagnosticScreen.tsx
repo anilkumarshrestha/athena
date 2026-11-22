@@ -7,6 +7,8 @@ import { RiverCrossing } from '../components/RiverCrossing'
 import { UnitChip } from '../components/UnitChip'
 import { sfx } from '../sound'
 import { bi } from '../ui'
+import { SpeakButton } from '../components/SpeakButton'
+import { hush, phraseUrl, say as speak } from '../speech'
 
 type Diagnostic = components['schemas']['DiagnosticOut']
 type Placement = components['schemas']['PlacementOut']
@@ -79,12 +81,25 @@ export function DiagnosticScreen({ learnerId, lang, onDone }: { learnerId: strin
     a.play().catch(() => {})
   }, [lang])
 
-  // Listen cards speak themselves when they appear.
+  // Listen cards speak themselves when they appear. The very first one is preceded by the
+  // spoken instruction ("Listen, then tap that letter."); its timer starts after that.
+  const firstListen = tierIdx === 0 && cardIdx === 0 && tier?.kind === 'listen'
   useEffect(() => {
     shownAt.current = performance.now()
     setTapped(null)
-    if (tier?.kind === 'listen' && card) say(card.text)
-  }, [tier?.kind, card, say])
+    if (tier?.kind !== 'listen' || !card) return
+    if (!firstListen) return say(card.text)
+    let live = true
+    speak(phraseUrl(lang, 'listen_tap')).then(() => {
+      if (!live) return
+      shownAt.current = performance.now()
+      say(card.text)
+    })
+    return () => {
+      live = false
+      hush()
+    }
+  }, [tier?.kind, card, say, firstListen, lang])
 
   const answer = (ok: boolean) => {
     if (!deck || !tier || !card) return
@@ -156,9 +171,12 @@ export function DiagnosticScreen({ learnerId, lang, onDone }: { learnerId: strin
 
       {deck && !result && card && tier?.kind === 'listen' && (
         <>
-          <p className={`m-0 mb-4 ${story} text-child-label text-ink-2`}>
-            {isNe ? 'सुन, अनि त्यही अक्षर छान।' : 'Listen, then tap that letter.'}
-          </p>
+          <div className="mb-4 flex items-center gap-3">
+            <p className={`m-0 flex-1 ${story} text-child-label text-ink-2`}>
+              {isNe ? 'सुन, अनि त्यही अक्षर छान।' : 'Listen, then tap that letter.'}
+            </p>
+            <SpeakButton urls={[phraseUrl(lang, 'listen_tap')]} />
+          </div>
           <div className="mb-6 flex justify-center">
             <button type="button" onClick={() => say(card.text)} aria-label="Hear it again"
               className="flex size-24 items-center justify-center rounded-full border-2 border-b-4 border-primary-hover bg-primary text-on-primary active:translate-y-1">

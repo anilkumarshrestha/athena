@@ -1,11 +1,12 @@
-import { BookOpen, Calculator, Drum } from 'lucide-react'
+import { BookOpen, Calculator, Drum, VolumeX } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { api, type Learner } from '../api'
 import { DotLoader } from '../components/DotLoader'
 import { StageBadge } from '../components/StageBadge'
 import { LevelStars } from '../components/LevelStars'
 import { accentOf, buddyEn, buddyNe, gainedStar, goalOf, learns, setLastLearner } from '../learner'
-import { sfx } from '../sound'
+import { sfx, soundOn } from '../sound'
+import { learnerPhraseUrl, say } from '../speech'
 import { bi, uiLang } from '../ui'
 
 // One child's home (/child/<id>): only their things. Big picture tiles for each activity in
@@ -21,6 +22,9 @@ function Tile({ href, children, className = '' }: { href: string; children: Reac
   )
 }
 
+const greeted = new Set<string>() // per page load: a fresh opening of the app greets again
+const homeLang = (l: Learner) => (uiLang() === 'en' || l.profile.languages === 'en' ? 'en' : 'ne')
+
 export function ChildHome({ learnerId, onSwitch }: { learnerId: string; onSwitch: () => void }) {
   const [l, setL] = useState<Learner | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -33,6 +37,12 @@ export function ChildHome({ learnerId, onSwitch }: { learnerId: string; onSwitch
       .then((x) => {
         setL(x)
         setLastLearner(x.id) // this device opens on this child next time
+        // "Hi Sita! Ready to read?": once per opening of the app, so a child who can't read knows
+        // from the voice (and their picture) that this is their own home
+        if (!greeted.has(x.id)) {
+          greeted.add(x.id)
+          say(learnerPhraseUrl(x.id, homeLang(x), 'greet'))
+        }
         const star = gainedStar(x)
         if (star) {
           setNewStar(star)
@@ -59,8 +69,12 @@ export function ChildHome({ learnerId, onSwitch }: { learnerId: string; onSwitch
           <img src={l.avatar_url} alt="" className="size-full object-cover" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
         </button>
         <div className="min-w-0 flex-1">
-          <div className={`${uiLang() === 'en' || l.profile.languages === 'en' ? 'font-story-en' : 'font-story-ne'} text-child-title font-bold leading-tight`}>
-            {uiLang() === 'en' || l.profile.languages === 'en' ? l.name.en : l.name.ne}
+          <div className="flex items-center gap-2">
+            <div className={`${homeLang(l) === 'en' ? 'font-story-en' : 'font-story-ne'} text-child-title font-bold leading-tight`}>
+              {homeLang(l) === 'en' ? l.name.en : l.name.ne}
+            </div>
+            {/* tap sounds are off on this device (speech still plays): say so, not just silence */}
+            {!soundOn() && <VolumeX size={20} className="text-ink-3" aria-label={bi('थिच्दाको आवाज बन्द', 'Tap sounds off')} />}
           </div>
           <div className="flex items-center gap-2" aria-label="Today's reading goal">
             <div className="h-3 flex-1 overflow-hidden rounded-full bg-line">
