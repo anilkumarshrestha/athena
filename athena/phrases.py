@@ -94,9 +94,21 @@ NE_DIGITS = "०१२३४५६७८९"
 
 def level_up(lang: str, n: int) -> str:
     """'You reached Level 5!' (LevelUpCard). n is 1-10, so the set of lines stays fixed."""
-    if lang == "ne":
-        return f"तह {''.join(NE_DIGITS[int(d)] for d in str(n))} पुग्यौ!"
-    return f"You reached Level {n}!"
+    return f"तह {_num(lang, n)} पुग्यौ!" if lang == "ne" else f"You reached Level {n}!"
+
+
+def _num(lang: str, n: int) -> str:
+    return "".join(NE_DIGITS[int(d)] for d in str(n)) if lang == "ne" else str(n)
+
+
+def my_answer(lang: str, n: int) -> str:
+    """The buddy answers a maths problem first (MathsScreen): 'My answer: 7. Am I right?'"""
+    return f"मेरो उत्तर: {_num(lang, n)}। ठीक हो?" if lang == "ne" else f"My answer: {n}. Am I right?"
+
+
+# Lines with a number: key -> (lowest n, highest n, line). A fixed, small set.
+# my_answer: numbers up to 20, and the buddy's mistakes (teach.cat_answer) reach a+b = 40.
+NUMBERED = {"level_up": (1, 10, lambda lang, n: level_up(lang, n)), "my_answer": (0, 40, my_answer)}
 
 
 def for_learner(lang: str, key: str, name: str, buddy: str) -> str | None:

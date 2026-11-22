@@ -4,6 +4,8 @@ import type { components } from '../api-types'
 import { api, type Language } from '../api'
 import { DotLoader } from '../components/DotLoader'
 import { TimeUp } from '../components/TimeUp'
+import { SpeakButton } from '../components/SpeakButton'
+import { hush, learnerPhraseUrl, phraseUrl, say as speak, useSayOnShow } from '../speech'
 import { WordToken } from '../components/WordToken'
 import { jingle, sfx } from '../sound'
 
@@ -58,12 +60,21 @@ export function TeachScreen({ learnerId, lang, onBack }: { learnerId: string; la
     setShown([])
     setMisses(0)
     setSay('')
-    api.teachStart(learnerId, lang).then(setT).catch((e) => setError(String(e.message ?? e)))
+    api
+      .teachStart(learnerId, lang)
+      .then((x) => {
+        setT(x)
+        speak(phraseUrl(lang, 'teach_hello')) // the buddy asks out loud
+      })
+      .catch((e) => setError(String(e.message ?? e)))
   }, [learnerId, lang])
   useEffect(load, [load])
-  useEffect(() => () => audio.current?.pause(), [])
+  useEffect(() => () => (audio.current?.pause(), hush()), [])
+  // "Read a story first, then come and teach the dog." (with this child's own buddy)
+  useSayOnShow(error?.startsWith('read a story') && learnerPhraseUrl(learnerId, lang, 'teach_first'))
 
   const play = (url: string) => {
+    hush() // the buddy's reading replaces any instruction still playing
     audio.current?.pause()
     const a = new Audio(url)
     audio.current = a
@@ -82,10 +93,14 @@ export function TeachScreen({ learnerId, lang, onBack }: { learnerId: string; la
       setSay(tx.thanks(r.word ?? ''))
       sfx.chime()
       setTimeout(() => play(api.teachWordAudioUrl(t.id, index)), 300) // the word, said properly
-      if (r.left === 0) setTimeout(() => jingle('cat'), 1400) // all the cat's mistakes caught
+      if (r.left === 0) {
+        setTimeout(() => jingle('cat'), 1400) // all the cat's mistakes caught
+        setTimeout(() => speak(phraseUrl(lang, 'teach_done')), 2600)
+      }
     } else {
       setMisses((m) => m + 1)
-      setSay(tx.notThis) // gentle, silent: no "wrong" sound
+      setSay(tx.notThis) // gentle: no "wrong" sound, just the buddy's voice
+      speak(phraseUrl(lang, 'teach_not_this'))
     }
   }
 
@@ -110,9 +125,13 @@ export function TeachScreen({ learnerId, lang, onBack }: { learnerId: string; la
             <div className="size-20 shrink-0 overflow-hidden rounded-full border-4 border-sun bg-paper-sunken">
               {t.cat_picture && <img src={t.cat_picture} alt="" className="size-full object-cover" />}
             </div>
-            <p aria-live="polite" className={`m-0 rounded-2xl bg-sun-soft px-4 py-3 ${font} text-child-label font-semibold`}>
+            <p aria-live="polite" className={`m-0 min-w-0 flex-1 rounded-2xl bg-sun-soft px-4 py-3 ${font} text-child-label font-semibold`}>
               {done ? tx.done : say || tx.hello}
             </p>
+            {/* hear the buddy's line again (the "thank you" line is the word itself, replayed by tapping it) */}
+            {(done || say === tx.notThis || !say) && (
+              <SpeakButton urls={[phraseUrl(lang, done ? 'teach_done' : say ? 'teach_not_this' : 'teach_hello')]} />
+            )}
           </div>
 
           <div className={`${font} story-spacing mb-5 text-story-md`}>

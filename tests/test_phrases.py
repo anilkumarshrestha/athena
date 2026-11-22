@@ -45,6 +45,9 @@ def test_phrase_endpoint_speaks_only_table_lines(monkeypatch):
     assert spoken[-1] == ("en", "You reached Level 4!")
     assert c.get("/api/phrase/en/level_up?n=11").status_code == 422
     assert c.get("/api/phrase/en/level_up").status_code == 422
+    assert c.get("/api/phrase/ne/my_answer?n=7").status_code == 200
+    assert spoken[-1] == ("ne", "मेरो उत्तर: ७। ठीक हो?")
+    assert c.get("/api/phrase/en/my_answer?n=41").status_code == 422
 
 
 def test_learner_phrase_uses_their_name_and_buddy_only_in_their_family(monkeypatch, own):

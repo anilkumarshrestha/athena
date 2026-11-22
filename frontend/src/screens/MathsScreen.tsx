@@ -6,6 +6,7 @@ import { DotLoader } from '../components/DotLoader'
 import { TimeUp } from '../components/TimeUp'
 import { WordToken } from '../components/WordToken'
 import { sfx } from '../sound'
+import { hush, myAnswerUrl, phraseUrl, say as speak } from '../speech'
 
 type Maths = components['schemas']['MathsOut']
 
@@ -40,9 +41,17 @@ export function MathsScreen({ learnerId, lang, onBack }: { learnerId: string; la
     setError(null)
     setCatSays(null)
     setSteps(-1)
-    api.mathsStart(learnerId, lang).then(setM).catch((e) => setError(String(e.message ?? e)))
+    api
+      .mathsStart(learnerId, lang)
+      .then((x) => {
+        setM(x)
+        // the problem is read aloud; if the buddy answers first, it says its answer and asks
+        speak(api.mathsAudioUrl(x.id), ...(x.cat_answer != null ? [myAnswerUrl(lang, x.cat_answer)] : []))
+      })
+      .catch((e) => setError(String(e.message ?? e)))
   }, [learnerId, lang])
   useEffect(load, [load])
+  useEffect(() => hush, [])
 
   // Step by step: start at the first number, hop one at a time (+1 or −1), b hops, to "?".
   const stepByStep = () => {
@@ -63,6 +72,7 @@ export function MathsScreen({ learnerId, lang, onBack }: { learnerId: string; la
     if (r.correct) {
       setSolved(n)
       sfx.chime()
+      speak(phraseUrl(lang, 'maths_well_done'), ...(r.level_change === 'up' ? [phraseUrl(lang, 'maths_bigger')] : []))
     } else {
       setTried((t) => [...t, n]) // silent: no "wrong" sound
       if (r.answer != null) countTogether(m.op === '+' ? m.a + m.b : m.a)
@@ -78,11 +88,13 @@ export function MathsScreen({ learnerId, lang, onBack }: { learnerId: string; la
       setSolved(m.cat_answer!)
       setLevelUp(r.result?.level_change === 'up')
       sfx.chime()
+      speak(phraseUrl(lang, 'maths_cat_right'), ...(r.result?.level_change === 'up' ? [phraseUrl(lang, 'maths_bigger')] : []))
     } else if (!r.cat_was_right && !saysRight) {
       setCatSays(isNe ? 'हो, मैले गल्ती गरेँ! अब तिमी देखाऊ।' : 'Oh, I made a mistake! Now you show me.')
-      sfx.pop()
+      speak(phraseUrl(lang, 'maths_cat_wrong'))
     } else {
       setCatSays(isNe ? 'सँगै गनेर हेरौँ।' : "Let's count together and see.")
+      speak(phraseUrl(lang, 'maths_count_see'))
       countTogether(total) // checking together, never "wrong"
     }
   }
@@ -117,7 +129,7 @@ export function MathsScreen({ learnerId, lang, onBack }: { learnerId: string; la
                 </p>
               ))}
             </div>
-            <button type="button" aria-label="Read it to me" onClick={() => new Audio(api.mathsAudioUrl(m.id)).play().catch(() => {})}
+            <button type="button" aria-label="Read it to me" onClick={() => speak(api.mathsAudioUrl(m.id))}
               className="flex size-tap-core shrink-0 items-center justify-center rounded-xl border-2 border-b-4 border-sky-edge bg-sky-soft text-ink active:translate-y-1">
               <Volume2 size={28} />
             </button>

@@ -19,7 +19,7 @@ import hashlib  # noqa: E402
 from athena import tts  # noqa: E402
 from athena.api import PHRASES, PRAISE  # noqa: E402
 from athena.diagnostic import _EN_SET1, _EN_SET2, _NE_T1, _NE_T2  # noqa: E402
-from athena.phrases import level_up  # noqa: E402
+from athena.phrases import NUMBERED  # noqa: E402
 
 
 def main() -> None:
@@ -27,7 +27,8 @@ def main() -> None:
     phrases += [("en", tts.letter_phrase("en", x)) for x in _EN_SET1 + _EN_SET2]
     phrases += [(lang, text) for lang, tiers in PRAISE.items() for text in tiers.values()]
     phrases += [(lang, text) for lang, keys in PHRASES.items() for text in keys.values()]
-    phrases += [(lang, level_up(lang, n)) for lang in ("ne", "en") for n in range(1, 11)]
+    phrases += [(lang, line(lang, n)) for lo, hi, line in NUMBERED.values()
+                for lang in ("ne", "en") for n in range(lo, hi + 1)]
     tts.SHIPPED.mkdir(parents=True, exist_ok=True)
     for lang, text in dict.fromkeys(phrases):
         key = hashlib.sha256(f"v2:{lang}:{text}".encode()).hexdigest()[:24]

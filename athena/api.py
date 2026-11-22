@@ -979,11 +979,12 @@ def _spoken(language: str, text: str, cache: str = "public") -> Response:
 @app.get("/api/phrase/{language}/{key}")
 def phrase_audio(language: Language, key: str, n: int | None = None) -> Response:
     """A fixed instruction, spoken. Only lines from the fixed table (no open voice service);
-    `level_up` takes the level n (1-10)."""
-    if key == "level_up":
-        if n is None or not 1 <= n <= 10:
-            raise HTTPException(422, "level_up needs n between 1 and 10")
-        return _spoken(language, phrases.level_up(language, n))
+    numbered lines take n in a small range (level_up 1-10, my_answer 0-40)."""
+    if key in phrases.NUMBERED:
+        lo, hi, line = phrases.NUMBERED[key]
+        if n is None or not lo <= n <= hi:
+            raise HTTPException(422, f"{key} needs n between {lo} and {hi}")
+        return _spoken(language, line(language, n))
     if key not in PHRASES[language]:
         raise HTTPException(404, "no such phrase")
     return _spoken(language, PHRASES[language][key])
