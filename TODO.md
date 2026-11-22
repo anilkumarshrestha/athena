@@ -112,3 +112,79 @@ Live tracker. PLAN.md is the plan; this is the state. Update on every commit.
 
 - [ ] Finmann technique
 - [ ] onboarding screens like duolingo abc
+
+## UX build (from docs/UX_AUDIT.md, started 2026-11-22)
+Order = audit backlog §9. Each phase: DESIGN.md first → `/styleguide` → screens; then `npm run build` +
+`npm run lint` (frontend), `pytest` (backend), walk-through at 360px with sound on, `graphify update .`, one commit.
+IDs in brackets are audit findings (C = child, A = adult).
+
+### UX-A Quick fixes + tap sounds
+- [ ] A1 DESIGN.md: child targets 76px core / 64px other (§4); tap-sound rules (§4 Sound); `useTap` (§6)
+- [ ] A2 `sound.ts`: `tock` sound; `tap()` with 80 ms throttle, 10 ms vibrate, silent while recording/muted
+- [ ] A3 `useTap` hook / child `TapButton`; every child control uses it [C19]
+- [ ] A4 Touch targets: WordToken, Maths hint links, ReteachPanel close, EnglishGloss, Clap hear, LetterPractice, Teach "Show me", LearnerPick pills [C7]
+- [ ] A5 "Read to me" keeps a label on phones [C8]
+- [ ] A6 LevelUpCard gets real `learned` (`StoryScreen.tsx:344`) [C9]
+- [ ] A7 "New star!" draws the real star count (`ChildHome.tsx`, `learner.ts`) [C10]
+- [ ] A8 Clap result: lucide stars, no emoji (`ClapScreen.tsx:144`) [C11]
+- [ ] A9 Child copy follows the story language (LevelUpCard, StageBadge) [C12]
+- [ ] A10 Bilingual: time-limit screen, ParentGate, "Sounds on", "For grown-ups", "Used today" [C13, A6]
+- [ ] A11 Letter game: tier name, Skip, "(for the child…)", "Starting at level…" → grown-up result step [C6]
+- [ ] A12 Maths uses the chosen buddy, not always the cat [C14]
+- [ ] A13 Adult pages: `radius-md`, no `rounded-2xl` / `border-b-4` cards [A8]
+
+### UX-B Open on the last child; switching behind the gate [C18]
+- [ ] B1 Remember last learner per device (localStorage) + on the family (server)
+- [ ] B2 `/` and `/app` open the last child's home; resume today's unfinished story
+- [ ] B3 One-child families never see the picker
+- [ ] B4 `ChildSwitcher` avatar (top-left, 76px) → ParentGate → picker + grown-up menu; remove "For grown-ups" / "Sounds on" from child screens
+- [ ] B5 Grown-up setting "Shared device: ask who's reading each time"
+- [ ] B6 Spoken greeting by name on open
+
+### UX-C Spoken guidance for pre-readers [P3] (replaces "Item 6" above)
+- [ ] C1 Fixed child phrases ne + en in one table; TTS cached like praise (`athena/api.py:961-973`)
+- [ ] C2 `SpeakButton` component on `/styleguide`
+- [ ] C3 Auto-speak: onboarding questions, "Who's reading", "Which story", LevelUpCard, time-limit, Teach + Maths bubbles [C1, C2, C13]
+- [ ] C4 Speaker icon on home tiles
+- [ ] C5 Visible "sound off" state [C16]
+- [ ] C6 Native-speaker review of new Nepali phrases → `eval/human_review.md`
+
+### UX-D Today path + DoneForToday [P4, P5]
+- [ ] D1 DESIGN.md §6: `TodayPath`, `DoneForToday`; build on `/styleguide`
+- [ ] D2 Session plan in code: warm-up → story → questions (after UX-G) → one game picked from today's needs
+- [ ] D3 Child home: Today as the single primary action; free play below [C3]
+- [ ] D4 DoneForToday after the last step: words read, new letters, goodbye, tomorrow's preview; no autoplay [C4]
+- [ ] D5 Tapping the buddy on home: sound + wiggle
+
+### UX-E Letter Map [P2]
+- [ ] E1 API: map data (groups from `progression.SEQUENCE` + `athena/skills.py` + mastery); tests
+- [ ] E2 `LetterMap` on `/styleguide`: islands, animal on current, next = dashed (not locks), tap letter → "क, कागको क"
+- [ ] E3 Strip on child home; full map screen; level number shown to ages 9+ only [C5]
+
+### UX-F Parent plan, growth, weekly days [P1, P4]
+- [ ] F1 Profile: plan (days/week, time anchor, goal, minutes); move `daily_goal` out of child onboarding [A3]
+- [ ] F2 Onboarding: grown-up plan step at the end; goal auto-written from placement + age
+- [ ] F3 Plan editable in parent view
+- [ ] F4 Per-session progress snapshot (level, mastered count, WCPM, comprehension); tests [A1]
+- [ ] F5 `GrowthCard` (start → now, level line, benchmark band "a guide"), `WeekDays` ("4 of 5 planned days", no reset), `AskYourChild`
+- [ ] F6 Parent view order: plan + growth → one thing → this week → struggles → rest folded [A4, A5]
+- [ ] F7 .ics calendar export
+- [ ] F8 2-weekly letter-game check-in inside the Today path [C15]
+
+### UX-G Checking understanding [P7, C17]
+- [ ] G1 Writer returns 1–3 questions (by age) with answer + 2 wrong options (structured output)
+- [ ] G2 Code checks: answer in story, wrong options not in story, all have pictures (`concrete_noun`, `/api/pictures`); tests
+- [ ] G3 Flash-Lite answerability check; "who" fallback from the main character
+- [ ] G4 `QuestionCard` on `/styleguide`: spoken question, 3 picture tiles / order cards, look-back highlight on a miss
+- [ ] G5 Read-aloud-then-ask when decoding was poor; store first-try results per session
+- [ ] G6 Story size needs comprehension too (`athena/progression.py`); parent "understood x of y"
+- [ ] G7 Eval: answerability rate, wrong-option validity, native review
+
+### UX later
+- [ ] Spoken retell ("Tell the cat what happened")
+- [ ] Weekly email / web push to the parent (never the child)
+- [ ] Class heatmap for teachers [A9]; printable pack
+- [ ] Pilot per age band (4–5 and 9–10 alone, 6–8 in pairs)
+
+## Before the Grand Finale (4th December)
+- [ ] Move deploy instance region to SG
