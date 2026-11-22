@@ -6,7 +6,7 @@ import { StageBadge } from '../components/StageBadge'
 import { LevelStars } from '../components/LevelStars'
 import { accentOf, buddyEn, buddyNe, gainedStar, goalOf, learns } from '../learner'
 import { sfx } from '../sound'
-import { bi, uiLang } from '../ui'
+import { uiLang } from '../ui'
 
 // One child's home (/child/<id>): only their things. Big picture tiles for each activity in
 // the languages they learn, with their stars; today's goal; a star gained since last time is
@@ -24,7 +24,7 @@ function Tile({ href, children, className = '' }: { href: string; children: Reac
 export function ChildHome({ learnerId, onBack }: { learnerId: string; onBack: () => void }) {
   const [l, setL] = useState<Learner | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [newStar, setNewStar] = useState(false)
+  const [newStar, setNewStar] = useState<{ lang: 'ne' | 'en'; stars: number } | null>(null)
 
   useEffect(() => {
     api.warm(learnerId).catch(() => {}) // a story ready in each language before the child taps
@@ -32,8 +32,9 @@ export function ChildHome({ learnerId, onBack }: { learnerId: string; onBack: ()
       .learner(learnerId)
       .then((x) => {
         setL(x)
-        if (gainedStar(x)) {
-          setNewStar(true)
+        const star = gainedStar(x)
+        if (star) {
+          setNewStar(star)
           setTimeout(sfx.sparkle, 400)
         }
       })
@@ -72,8 +73,8 @@ export function ChildHome({ learnerId, onBack }: { learnerId: string; onBack: ()
       </header>
 
       {newStar && (
-        <p className="m-0 mb-4 flex items-center justify-center gap-2 rounded-2xl bg-sun-soft px-4 py-3 text-child-label font-bold">
-          <LevelStars level={1} size={20} /> {bi("नयाँ तारा!", "New star!")}
+        <p className={`m-0 mb-4 flex items-center justify-center gap-2 rounded-2xl bg-sun-soft px-4 py-3 ${newStar.lang === 'ne' ? 'font-story-ne' : 'font-story-en'} text-child-label font-bold`}>
+          <LevelStars level={newStar.stars} size={20} /> {newStar.lang === 'ne' ? 'गणितमा नयाँ तारा!' : 'A new maths star!'}
         </p>
       )}
 

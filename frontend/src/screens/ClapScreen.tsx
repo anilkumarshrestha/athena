@@ -1,4 +1,4 @@
-import { ArrowLeft, Drum, Volume2 } from 'lucide-react'
+import { ArrowLeft, Drum, Star, Volume2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { components } from '../api-types'
 import { api, type Language } from '../api'
@@ -140,8 +140,10 @@ export function ClapScreen({ learnerId, lang, onBack }: { learnerId: string; lan
         <section className="flex flex-col items-center gap-4 rounded-2xl border-2 border-b-4 border-line bg-card p-10 text-center">
           <Drum size={56} className="text-primary" />
           <p className={`m-0 ${font} text-child-title font-bold`}>{isNe ? 'धेरै राम्रो ताली!' : 'Great clapping!'}</p>
-          <p className="m-0 text-child-label">{'⭐'.repeat(stars)}</p>
-          <button type="button" onClick={onBack} className="min-h-16 rounded-xl border-b-4 border-primary-hover bg-primary px-8 text-child-label font-bold text-on-primary">
+          <span className="flex items-center gap-1 text-sun" aria-label={`${stars} stars`}>
+            {Array.from({ length: stars }, (_, k) => <Star key={k} size={32} fill="currentColor" strokeWidth={1.75} />)}
+          </span>
+          <button type="button" onClick={onBack} className="min-h-tap-core rounded-xl border-b-4 border-primary-hover bg-primary px-8 text-child-label font-bold text-on-primary">
             {isNe ? 'सकियो' : 'Done'}
           </button>
         </section>

@@ -298,7 +298,7 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
                   type="button"
                   onClick={narration.playing ? narration.stop : narration.play}
                   aria-label={narration.playing ? 'Stop reading to me' : 'Read to me'}
-                  className="flex min-h-16 min-w-16 items-center justify-center gap-2 justify-self-start rounded-xl border-2 border-b-4 border-sky-edge bg-sky-soft px-3 text-child-label font-bold text-ink active:translate-y-1"
+                  className="flex min-h-tap-core min-w-tap-core flex-col items-center justify-center gap-0.5 justify-self-start rounded-xl border-2 border-b-4 border-sky-edge bg-sky-soft px-3 py-1 text-child-label font-bold leading-tight text-ink active:translate-y-1 sm:flex-row sm:gap-2"
                 >
                   {narration.playing ? <Square size={26} fill="currentColor" /> : <Volume2 size={28} strokeWidth={2} />}
                   {/* the label stays on phones too (icon over word): never an icon alone for a key action */}
@@ -341,7 +341,7 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
             before={closed.stage_before}
             after={closed.stage_after}
             sizeUp={closed.level_after > closed.level_before}
-            learned={[]}
+            learned={closed.changes.filter((c) => c.after === 'mastered').map((c) => c.unit)}
             lang={lang}
           />
           {/* progress after every reading: how close the next stage is */}

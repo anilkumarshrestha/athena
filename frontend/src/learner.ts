@@ -23,19 +23,24 @@ export const buddyEn = (l: Learner) => l.profile.buddy ?? 'cat'
 export const goalOf = (l: Learner) => Number(l.profile.daily_goal ?? 10)
 export const learns = (l: Learner, lang: 'ne' | 'en') => (l.profile.languages ?? 'both') === 'both' || l.profile.languages === lang
 
-// Stars last seen on this device, per child: a gained star is celebrated once.
-const STARS_KEY = 'athena.stars'
-const starTotal = (l: Learner) => (l.level.ne ?? 1) + (l.level.en ?? 1) + (l.maths_level.ne ?? 1) + (l.maths_level.en ?? 1)
+// Maths stars last seen on this device, per child and language: a gained star is celebrated once.
+// Only maths shows stars on the child home; bigger stories are celebrated by LevelUpCard.
+const STARS_KEY = 'athena.stars.v2'
 
-/** True once when this child has more stars than last time on this device. */
-export function gainedStar(l: Learner): boolean {
+/** Once, when a maths tile has more stars than last time on this device: which one, and how many now. */
+export function gainedStar(l: Learner): { lang: 'ne' | 'en'; stars: number } | null {
   try {
     const seen = JSON.parse(localStorage.getItem(STARS_KEY) ?? '{}') as Record<string, number>
-    const before = seen[l.id]
-    seen[l.id] = starTotal(l)
+    let gained: { lang: 'ne' | 'en'; stars: number } | null = null
+    for (const lang of ['ne', 'en'] as const) {
+      const key = `${l.id}/${lang}`
+      const now = l.maths_level[lang] ?? 1
+      if (seen[key] !== undefined && now > seen[key] && learns(l, lang)) gained ??= { lang, stars: now }
+      seen[key] = now
+    }
     localStorage.setItem(STARS_KEY, JSON.stringify(seen))
-    return before !== undefined && seen[l.id] > before
+    return gained
   } catch {
-    return false // storage blocked: no celebration, nothing else changes
+    return null // storage blocked: no celebration, nothing else changes
   }
 }

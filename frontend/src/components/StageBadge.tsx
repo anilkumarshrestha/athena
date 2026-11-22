@@ -1,12 +1,14 @@
 import { BookOpen } from 'lucide-react'
 import type { components } from '../api-types'
-import { bi } from '../ui'
 import { neNum } from './LevelStars'
 import { UnitChip } from './UnitChip'
 
 export type Stage = components['schemas']['StageOut']
 
 // DESIGN.md §6.7: reading level 1-10 (athena/stages.py) with progress to the next level.
+// Child-facing words follow the language being learned (one language per child screen, UX_AUDIT §7).
+
+const say = (lang: 'ne' | 'en', ne: string, en: string) => (lang === 'ne' ? ne : en)
 
 /** The level number in a round `leaf` badge. */
 export function LevelNumber({ n, size = 'sm' }: { n: number; size?: 'sm' | 'lg' }) {
@@ -23,9 +25,9 @@ function nextLabel(stage: Stage, lang: 'ne' | 'en'): string {
   const left = stage.next_at - stage.mastered
   const unit = (lang === 'ne' ? 'letter' : 'sound') + (left === 1 ? '' : 's')
   const ne = lang === 'ne' ? 'अक्षर' : 'ध्वनि'
-  if (left <= 0) return bi(`सबै ${ne} सिकियो`, `All ${lang === 'ne' ? 'letters' : 'sounds'} learned`)
-  if (!stage.next_name) return bi(`सबै सिक्न ${neNum(left)} ${ne} बाँकी`, `${left} more ${unit} to learn them all`)
-  return bi(`तह ${neNum(stage.n + 1)} सम्म ${neNum(left)} ${ne} बाँकी`, `${left} more ${unit} to ${stage.next_name}`)
+  if (left <= 0) return say(lang, `सबै ${ne} सिकियो`, `All ${lang === 'ne' ? 'letters' : 'sounds'} learned`)
+  if (!stage.next_name) return say(lang, `सबै सिक्न ${neNum(left)} ${ne} बाँकी`, `${left} more ${unit} to learn them all`)
+  return say(lang, `तह ${neNum(stage.n + 1)} सम्म ${neNum(left)} ${ne} बाँकी`, `${left} more ${unit} to Level ${stage.n + 1}`)
 }
 
 export function StageBadge({
@@ -47,7 +49,7 @@ export function StageBadge({
         aria-label={label}
         className={`inline-flex items-center gap-1 rounded-full border border-line bg-card px-2 py-0.5 font-semibold text-ink ${className}`}
       >
-        {stage.name}
+        {say(lang, `तह ${neNum(stage.n)}`, `Level ${stage.n}`)}
       </span>
     )
   }
@@ -56,7 +58,7 @@ export function StageBadge({
   return (
     <span role="img" aria-label={label} className={`flex w-full flex-col gap-1.5 ${className}`}>
       <span className="flex items-center justify-center gap-2 text-child-label font-bold text-ink">
-        {bi('तह', 'Level')}
+        {say(lang, 'तह', 'Level')}
         <LevelNumber n={stage.n} size="lg" />
       </span>
       <span className="block h-3 w-full overflow-hidden rounded-full bg-line">
@@ -87,18 +89,18 @@ export function LevelUpCard({
     <div className="mb-4 flex flex-col gap-3 rounded-lg border border-sun-edge bg-sun-soft px-4 py-3">
       {levelUp && (
         <p className="m-0 flex items-center gap-3 text-child-label font-bold text-ink">
-          <LevelNumber n={after.n} size="lg" /> {bi(`तह ${neNum(after.n)} पुग्यौ!`, `You reached ${after.name}!`)}
+          <LevelNumber n={after.n} size="lg" /> {say(lang, `तह ${neNum(after.n)} पुग्यौ!`, `You reached Level ${after.n}!`)}
         </p>
       )}
       {sizeUp && (
         <p className="m-0 flex items-center gap-3 text-child-label font-bold text-ink">
           <BookOpen size={32} strokeWidth={1.75} className="shrink-0 text-primary" aria-hidden />
-          {bi('अब अलि ठूला कथा!', 'Bigger stories now!')}
+          {say(lang, 'अब अलि ठूला कथा!', 'Bigger stories now!')}
         </p>
       )}
       {learned.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-child-label font-bold text-ink">{bi('नयाँ सिकेका', 'New letters learned')}</span>
+          <span className="text-child-label font-bold text-ink">{say(lang, 'नयाँ सिकेका अक्षर', 'New sounds learned')}</span>
           {learned.map((u) => (
             <UnitChip key={u} unit={u} state="mastered" size="lg" lang={lang} changed="promoted" />
           ))}
