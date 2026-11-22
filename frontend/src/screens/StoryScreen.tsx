@@ -18,6 +18,7 @@ import { useLiveFollow } from '../hooks/useLiveFollow'
 import { useNarration } from '../hooks/useNarration'
 import { useRecorder } from '../hooks/useRecorder'
 import { jingle, sfx, soundOn } from '../sound'
+import { levelUpUrl, phraseUrl, say } from '../speech'
 
 const POLL_MS = 1500
 
@@ -189,14 +190,24 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
       const tier = acc >= 0.9 ? 'great' : acc >= 0.6 ? 'good' : 'try'
       setPraise(tier)
       if (!instant) sfx.chime()
-      setTimeout(() => new Audio(api.praiseUrl(lang, tier)).play().catch(() => {}), instant ? 0 : 350) // chime, then praise
+      const praised = new Promise<void>((done) =>
+        setTimeout(() => say(api.praiseUrl(lang, tier)).then(done), instant ? 0 : 350), // chime, then praise
+      )
       if (tier === 'great')
         jingleTimer.current = setTimeout(() => (celebration.current = jingle('story_done', 0.5)), 2600) // after the praise
       // First reading of a story updates mastery once; later re-reads are practice only.
       if (!closed) {
         const c = await api.closeSession(story.id)
         setClosed(c)
-        if (c.changes.some((x) => x.after === 'mastered' || x.before === 'unseen')) setTimeout(sfx.sparkle, 900)
+        const gained = c.changes.some((x) => x.after === 'mastered' || x.before === 'unseen')
+        if (gained) setTimeout(sfx.sparkle, 900)
+        // after the praise, the buddy says what moved forward: the level, bigger stories, new letters
+        const lines = [
+          c.stage_after.n > c.stage_before.n && levelUpUrl(lang, c.stage_after.n),
+          c.level_after > c.level_before && phraseUrl(lang, 'bigger_stories'),
+          gained && phraseUrl(lang, 'new_letters'),
+        ].filter((u): u is string => !!u)
+        if (lines.length) praised.then(() => say(...lines)) // say() stays quiet if the mic reopened
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))

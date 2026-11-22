@@ -2,8 +2,10 @@ import { ArrowLeft, ArrowRight, Bike, Check, Music, Palette, PartyPopper } from 
 import { useState, type ReactNode } from 'react'
 import type { components } from '../api-types'
 import { api } from '../api'
+import { SpeakButton } from '../components/SpeakButton'
 import { sfx } from '../sound'
-import { bi } from '../ui'
+import { phraseUrl, useSayOnShow, type PhraseKey } from '../speech'
+import { bi, uiLang } from '../ui'
 
 type Create = components['schemas']['LearnerCreate']
 
@@ -146,6 +148,9 @@ export function AddLearner({ onDone, onBack }: { onDone: (learnerId: string, lan
   const tiles = TILES[step.key]
   const buddyPic = BUDDIES.find((b) => b.id === a.buddy)?.pic ?? pic('बिरालो')
   const nameOk = /^[A-Za-z][A-Za-z ]*$/.test(a.nameEn.trim()) && /^[ऀ-ॿ ]+$/.test(a.nameNe.trim())
+  // the buddy asks out loud, in the interface language (a pre-reader can't read the bubble)
+  const question = phraseUrl(uiLang() === 'en' ? 'en' : 'ne', `ob_${step.key}` as PhraseKey)
+  useSayOnShow(question)
 
   const next = () => setI((n) => Math.min(n + 1, STEPS.length - 1))
   const back = () => (i === 0 ? onBack() : setI(i - 1))
@@ -202,10 +207,11 @@ export function AddLearner({ onDone, onBack }: { onDone: (learnerId: string, lan
         <div className="size-20 shrink-0 overflow-hidden rounded-full border-4 border-sun bg-paper-sunken">
           <img src={buddyPic} alt="" className="size-full object-cover" />
         </div>
-        <div className="rounded-2xl bg-sun-soft px-5 py-3">
+        <div className="min-w-0 flex-1 rounded-2xl bg-sun-soft px-5 py-3">
           <p className="m-0 font-story-ne text-child-label font-bold">{step.key === 'done' && a.nameNe ? `${a.nameNe}, ${step.ne}` : step.ne}</p>
           <p className="m-0 text-body text-ink-2">{step.en}</p>
         </div>
+        <SpeakButton urls={[question]} />
       </div>
       {NOTE[step.key] && <p className="m-0 mb-6 text-small text-ink-3">{NOTE[step.key]}</p>}
 

@@ -3,7 +3,9 @@ import { useEffect, useState } from 'react'
 import { api, type Learner } from '../api'
 import { DotLoader } from '../components/DotLoader'
 import { JoinFamily } from '../components/FamilyCode'
+import { SpeakButton } from '../components/SpeakButton'
 import { StageBadge } from '../components/StageBadge'
+import { phraseUrl, useSayOnShow } from '../speech'
 import { accentOf, goalOf, learns, openOn } from '../learner'
 import { back, go } from '../nav'
 import { UiLangSwitch } from '../components/UiLangSwitch'
@@ -30,6 +32,9 @@ export function LearnerPick({ mode = 'open' }: { mode?: 'open' | 'switch' }) {
       .catch((e) => setError(String(e.message ?? e)))
   }, [mode])
 
+  const who = phraseUrl(uiLang() === 'en' ? 'en' : 'ne', 'who_reading')
+  useSayOnShow(learners && learners.length > 0 && who) // only when the picker really shows
+
   return (
     <main className="mx-auto box-content max-w-[960px] px-4 py-10 md:px-8">
       <header className="mb-8 flex flex-wrap items-center gap-3">
@@ -53,9 +58,12 @@ export function LearnerPick({ mode = 'open' }: { mode?: 'open' | 'switch' }) {
         </div>
       </header>
 
-      <h1 className="m-0 mb-6 font-story-ne text-child-title font-bold">
-        {uiLang() === 'en' ? <span className="font-story-en">Who's reading today?</span> : <>आज को पढ्छ? <span className="font-story-en text-child-label font-semibold text-ink-3">· Who's reading today?</span></>}
-      </h1>
+      <div className="mb-6 flex items-center gap-3">
+        <h1 className="m-0 font-story-ne text-child-title font-bold">
+          {uiLang() === 'en' ? <span className="font-story-en">Who's reading today?</span> : <>आज को पढ्छ? <span className="font-story-en text-child-label font-semibold text-ink-3">· Who's reading today?</span></>}
+        </h1>
+        <SpeakButton urls={[who]} />
+      </div>
 
       {error && <p className="text-omitted">{error}</p>}
       {!learners && !error && <DotLoader />}

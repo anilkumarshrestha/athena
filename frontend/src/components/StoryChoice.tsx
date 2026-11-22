@@ -1,6 +1,8 @@
 import { Sparkles } from 'lucide-react'
 import type { components } from '../api-types'
 import type { Language } from '../api'
+import { phraseUrl, useSayOnShow } from '../speech'
+import { SpeakButton } from './SpeakButton'
 
 type Choice = components['schemas']['ChoiceOut']
 
@@ -8,11 +10,16 @@ type Choice = components['schemas']['ChoiceOut']
 // picks by picture; the small label is for the adult. The prepared one opens instantly.
 export function StoryChoice({ lang, choices, onPick }: { lang: Language; choices: Choice[]; onPick: (theme: string) => void }) {
   const isNe = lang === 'ne'
+  const line = phraseUrl(lang, 'which_story')
+  useSayOnShow(line)
   return (
     <section className="mx-auto w-full max-w-story">
-      <h1 className={`m-0 mb-6 text-center ${isNe ? 'font-story-ne' : 'font-story-en'} text-child-title font-bold`}>
-        {isNe ? 'आज कुन कथा?' : 'Which story today?'}
-      </h1>
+      <div className="mb-6 flex items-center justify-center gap-3">
+        <h1 className={`m-0 ${isNe ? 'font-story-ne' : 'font-story-en'} text-child-title font-bold`}>
+          {isNe ? 'आज कुन कथा?' : 'Which story today?'}
+        </h1>
+        <SpeakButton urls={[line]} />
+      </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {choices.map((c) => (
           <button
