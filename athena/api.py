@@ -26,7 +26,7 @@ from athena.agents.planner import plan
 from athena.assess import stt
 from athena.assess.align import assess, discount_hesitant, fold, tokens
 from athena.assess.parts import word_parts
-from athena import tts
+from athena import phrases, tts
 from athena.config import settings
 from athena.generate import generate
 from athena.lexicon import verifier_for
@@ -966,18 +966,45 @@ PRAISE = {
 }
 
 
-# Fixed spoken instructions for children who cannot read them yet (shipped: scripts/warm_sounds.py).
-PHRASES = {
-    "ne": {"clap_intro": "शब्दको हरेक टुक्रामा एक पटक ताली बजाऊ। हेर!", "your_turn": "अब तिम्रो पालो!"},
-    "en": {"clap_intro": "Clap once for each part of the word. Watch!", "your_turn": "Now you!"},
-}
+# Fixed spoken instructions for children who cannot read them yet (athena/phrases.py;
+# shipped by scripts/warm_sounds.py).
+PHRASES = phrases.CHILD
+
+
+def _spoken(language: str, text: str, cache: str = "public") -> Response:
+    return Response(tts.speak_word(language, text), media_type="audio/wav",
+                    headers={"Cache-Control": f"{cache}, max-age=604800"})
 
 
 @app.get("/api/phrase/{language}/{key}")
-def phrase_audio(language: Language, key: Literal["clap_intro", "your_turn"]) -> Response:
-    """A fixed instruction, spoken. Fixed phrases only (no open voice service)."""
-    return Response(tts.speak_word(language, PHRASES[language][key]), media_type="audio/wav",
-                    headers={"Cache-Control": "public, max-age=604800"})
+def phrase_audio(language: Language, key: str, n: int | None = None) -> Response:
+    """A fixed instruction, spoken. Only lines from the fixed table (no open voice service);
+    `level_up` takes the level n (1-10)."""
+    if key == "level_up":
+        if n is None or not 1 <= n <= 10:
+            raise HTTPException(422, "level_up needs n between 1 and 10")
+        return _spoken(language, phrases.level_up(language, n))
+    if key not in PHRASES[language]:
+        raise HTTPException(404, "no such phrase")
+    return _spoken(language, PHRASES[language][key])
+
+
+learner_phrase_limit = RateLimit(per_ip=20, global_=100)  # each new name is one TTS call
+
+
+@app.get("/api/learners/{learner_id}/phrase/{language}/{key}", dependencies=[Depends(learner_phrase_limit)])
+def learner_phrase_audio(learner_id: str, language: Language, key: str) -> Response:
+    """A fixed line with this child's own name or reading buddy ("Hi Sita! Ready to read?"),
+    filled from their profile, never from the request. Private: it holds the child's name."""
+    learner = store.get_learner(learner_id)
+    if not learner:
+        raise HTTPException(404, "learner not found")
+    ne_buddy, en_buddy = buddy(learner.profile)
+    text = phrases.for_learner(language, key, learner.name.get(language) or learner.name.get("en", ""),
+                               ne_buddy if language == "ne" else en_buddy)
+    if text is None:
+        raise HTTPException(404, "no such phrase")
+    return _spoken(language, text, cache="private")
 
 
 @app.get("/api/praise/{language}/{tier}")

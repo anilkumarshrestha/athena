@@ -1,0 +1,115 @@
+"""Fixed spoken instructions for children who can't read them yet (UX_AUDIT §7, P3).
+
+Every child instruction is spoken; text is the third channel after voice and picture. Only
+these fixed lines are ever sent to TTS (no open voice service). Each line is the exact text the
+screen shows, so tests/test_phrases.py checks that it still appears in frontend/src.
+Child forms: तिमी (पढ, छान, सुन). Shipped as audio by scripts/warm_sounds.py.
+"""
+
+from typing import Literal
+
+Lang = Literal["ne", "en"]
+
+# key -> the line, per language. Keys are the API surface (/api/phrase/{lang}/{key}).
+CHILD: dict[str, dict[str, str]] = {
+    "ne": {
+        # clap the word
+        "clap_intro": "शब्दको हरेक टुक्रामा एक पटक ताली बजाऊ। हेर!",
+        "your_turn": "अब तिम्रो पालो!",
+        # onboarding: the buddy asks, one question per screen (AddLearner STEPS)
+        "ob_hello": "नमस्ते! म तिम्रो पढ्ने साथी। सँगै पढौँ!",
+        "ob_name": "तिम्रो नाम के हो?",
+        "ob_avatar": "तिम्रो चित्र छान!",
+        "ob_gender": "तिमी छोरा कि छोरी?",
+        "ob_age": "तिमी कति वर्षको भयौ?",
+        "ob_languages": "कुन भाषा पढ्न सिक्ने?",
+        "ob_animal": "तिमीलाई कुन जनावर मन पर्छ?",
+        "ob_food": "कुन खाना मन पर्छ?",
+        "ob_activity": "के गर्न मन पर्छ?",
+        "ob_setting": "तिमी कहाँ बस्छौ?",
+        "ob_buddy": "तिम्रो पढ्ने साथी छान!",
+        "ob_goal": "दिनमा कति बेर पढ्ने?",
+        "ob_done": "सबै तयार! अब तिमीले कुन अक्षर चिन्छौ, हेरौँ।",
+        # finding your way
+        "who_reading": "आज को पढ्छ?",
+        "which_story": "आज कुन कथा?",
+        "listen_tap": "सुन, अनि त्यही अक्षर छान।",
+        # after a reading
+        "bigger_stories": "अब अलि ठूला कथा!",
+        "new_letters": "नयाँ अक्षर! पढ्न सक्छौ।",
+        "practise_these": "अझ अभ्यास गरौँ:",
+        # the parent's daily limit (TimeUp)
+        "limit_read": "आजलाई यति नै! भोलि फेरि पढौँ।",
+        "limit_play": "आजलाई यति नै! भोलि फेरि खेलौँ।",
+        # maths: the buddy's lines and feedback
+        "maths_well_done": "धेरै राम्रो!",
+        "maths_bigger": "अब ठूला अङ्क!",
+        "maths_am_i_right": "ठीक हो?",
+        "maths_cat_right": "हो! मैले ठीक भनेँ। धन्यवाद!",
+        "maths_cat_wrong": "हो, मैले गल्ती गरेँ! अब तिमी देखाऊ।",
+        "maths_count_see": "सँगै गनेर हेरौँ।",
+        # teach the buddy
+        "teach_hello": "म यो कथा पढ्छु। मेरो गल्ती समात्न सक्छौ?",
+        "teach_not_this": "यो त मैले ठीक पढेँ जस्तो लाग्छ। फेरि सुन!",
+        "teach_done": "तिमी राम्रो शिक्षक हौ!",
+    },
+    "en": {
+        "clap_intro": "Clap once for each part of the word. Watch!",
+        "your_turn": "Now you!",
+        "ob_hello": "Hi! I'm your reading buddy. Let's read together!",
+        "ob_name": "What's your name?",
+        "ob_avatar": "Pick your picture!",
+        "ob_gender": "Are you a boy or a girl?",
+        "ob_age": "How old are you?",
+        "ob_languages": "Which language will you learn to read?",
+        "ob_animal": "Which animal do you like best?",
+        "ob_food": "Which food do you like best?",
+        "ob_activity": "What do you love doing?",
+        "ob_setting": "Where do you live?",
+        "ob_buddy": "Pick your reading buddy!",
+        "ob_goal": "How long will you read each day?",
+        "ob_done": "All set! Now let's see which letters you know.",
+        "who_reading": "Who's reading today?",
+        "which_story": "Which story today?",
+        "listen_tap": "Listen, then tap that letter.",
+        "bigger_stories": "Bigger stories now!",
+        "new_letters": "New letters you can read!",
+        "practise_these": "Let's practise these:",
+        "limit_read": "That's all for today. Let's read again tomorrow!",
+        "limit_play": "That's all for today. Let's play again tomorrow!",
+        "maths_well_done": "Well done!",
+        "maths_bigger": "Bigger numbers next!",
+        "maths_am_i_right": "Am I right?",
+        "maths_cat_right": "Yes! I was right. Thank you!",
+        "maths_cat_wrong": "Oh, I made a mistake! Now you show me.",
+        "maths_count_see": "Let's count together and see.",
+        "teach_hello": "I'll read this story. Can you catch my mistakes?",
+        "teach_not_this": "I think I read that one right. Listen again!",
+        "teach_done": "You're a great teacher!",
+    },
+}
+
+NE_DIGITS = "०१२३४५६७८९"
+
+
+def level_up(lang: str, n: int) -> str:
+    """'You reached Level 5!' (LevelUpCard). n is 1-10, so the set of lines stays fixed."""
+    if lang == "ne":
+        return f"तह {''.join(NE_DIGITS[int(d)] for d in str(n))} पुग्यौ!"
+    return f"You reached Level {n}!"
+
+
+def for_learner(lang: str, key: str, name: str, buddy: str) -> str | None:
+    """Lines with the child's own name or reading buddy, filled from their profile (never from
+    the request). None for an unknown key."""
+    lines = {
+        "ne": {
+            "greet": f"नमस्ते {name}! पढ्न तयार?",
+            "teach_first": f"पहिले एउटा कथा पढ, अनि {buddy}लाई सिकाउन आऊ।",
+        },
+        "en": {
+            "greet": f"Hi {name}! Ready to read?",
+            "teach_first": f"Read a story first, then come and teach the {buddy}.",
+        },
+    }
+    return lines.get(lang, {}).get(key)
