@@ -107,7 +107,7 @@ export function StoryCard({
         )}
       </div>
 
-      <div className="relative flex items-center justify-center px-8 pb-8">{footer}</div>
+      <div className="relative flex items-center justify-center px-4 pb-8 sm:px-8">{footer}</div>
 
       {wordPopover && selectedWord !== null && (
         <WordPopover card={card} word={selectedWord} onDismiss={onDismiss}>
@@ -220,7 +220,7 @@ export function RecordButton({
       disabled={disabled || state === 'checking'}
       aria-label={label}
       data-tap="none" // its own start/stop click (sound.ts)
-      className="flex size-24 items-center justify-center rounded-full border-b-4 border-leaf-edge bg-leaf text-on-primary transition-colors duration-150 hover:bg-leaf-edge active:translate-y-1 active:border-b-0 disabled:border-ink-3 disabled:bg-ink-4"
+      className="flex size-tap-core items-center justify-center rounded-full border-b-4 border-leaf-edge sm:size-24 bg-leaf text-on-primary transition-colors duration-150 hover:bg-leaf-edge active:translate-y-1 active:border-b-0 disabled:border-ink-3 disabled:bg-ink-4"
       // §4: slow 1.6s ring pulse while listening
       style={state === 'recording' ? { animation: 'ring-pulse 1.6s ease-in-out infinite' } : undefined}
     >
