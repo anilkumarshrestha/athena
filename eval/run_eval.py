@@ -51,6 +51,27 @@ def cost_usd(r: GenerationResult, prices: dict) -> float | None:
     return total
 
 
+def _mixed_script(r: GenerationResult) -> bool:
+    """Latin letters in a Nepali story, or non-English letters in an English one ("Leoसंग")."""
+    text = " ".join([r.title, *r.sentences])
+    if r.plan.language == "ne":
+        return any("a" <= c.lower() <= "z" for c in text)
+    return any(c.isalpha() and not c.isascii() for c in text)
+
+
+def quality(rs: list[GenerationResult]) -> dict:
+    """Pilot 2026-11-23 metrics: does the story make sense, is it about its theme, one script."""
+    written = [r for r in rs if r.outcome in ("first_pass", "regenerated", "pruned") and r.safety.get("sense")]
+    themed = [r for r in rs if r.plan.key_words]
+    return {
+        "coherent_rate": (sum(r.safety["sense"][-1]["ok"] for r in written) / len(written)) if written else None,
+        "sense_rewrites_mean": statistics.mean(sum(not s["ok"] for s in r.safety.get("sense", [])) for r in rs),
+        "theme_word_rate": (sum(any(k in " ".join(r.sentences) for k in r.plan.key_words) for r in themed) / len(themed))
+        if themed else None,
+        "mixed_script": sum(_mixed_script(r) for r in rs),
+    }
+
+
 def summarize(rows: list[tuple[str, GenerationResult]], prices: dict) -> dict:
     out = {}
     for lang in ("ne", "en"):
@@ -77,6 +98,7 @@ def summarize(rows: list[tuple[str, GenerationResult]], prices: dict) -> dict:
             },
             "cost_usd_per_story": statistics.mean(costs) if all(c is not None for c in costs) else None,
             "models": sorted({a.usage.model for r in rs for a in r.attempts}),
+            **quality(rs),
         }
     return out
 

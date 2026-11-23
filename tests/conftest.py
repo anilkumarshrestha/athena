@@ -20,6 +20,15 @@ def _fresh_rate_limits():
 
 
 @pytest.fixture(autouse=True)
+def _sense_judge_says_yes(monkeypatch):
+    """No model calls in tests: the coherence judge passes unless a test says otherwise."""
+    from athena import coherence
+
+    monkeypatch.setattr(coherence, "_model_judge", lambda *a, **k: (True, ""))
+    yield
+
+
+@pytest.fixture(autouse=True)
 def _no_writes_to_real_state(monkeypatch):
     """API tests run against the app's store: never write it to the real state/ directory."""
     from athena.store import store

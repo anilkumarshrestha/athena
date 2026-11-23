@@ -107,6 +107,8 @@ def template_story(
     focus = [w for w in key_words if readable(w)]
     # Anchor on one animal and one family member so sentences share characters.
     for pool in (list(ANIMAL_ADJ), CHILDREN + ADULTS):
+        if any(w in pool for w in focus):
+            continue  # the theme already brings this character: no second animal (or person)
         options = [w for w in pool if readable(w) and w not in focus]
         if options:
             focus.append(rng.choice(options))
@@ -116,7 +118,9 @@ def template_story(
 
     groups = []
     for group in _candidates():
-        ok = [s for s in group if verifier.verify(s).ok]
+        # one subject through the story: only sentences about its characters, never one unrelated
+        # fact per pattern ("मुसा सानो छ। भात मीठो छ।": random words, pilot 2026-11-23)
+        ok = [s for s in group if verifier.verify(s).ok and score(s) > 0]
         if ok:
             rng.shuffle(ok)
             ok.sort(key=score, reverse=True)  # focus words first, random among equals

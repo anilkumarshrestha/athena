@@ -12,7 +12,7 @@ from athena.agents.picture import EN_NOUNS
 from athena.lexicon import ne_seed
 from athena.mastery import UnitState, practice_targets
 
-MIN_STORY_WORDS = 15
+MIN_STORY_WORDS = 25  # was 15; at 15-25 words stories came out as random words (pilot 2026-11-23)
 MAX_CARDS = 6
 _NOUN_CATEGORIES = {"animals", "food", "objects", "family", "body", "nature", "places"}
 

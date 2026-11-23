@@ -15,7 +15,7 @@ from pathlib import Path
 
 from athena.agents import adk_writer, writer
 from athena.config import settings
-from athena import safety
+from athena import coherence, safety
 from athena.fallback import template_story
 from athena.lexicon import decodable_words, verifier_for
 from athena.models import Attempt, GenerationResult, StoryDraft, StoryPlan, ViolationOut
@@ -36,6 +36,8 @@ def _violations(result) -> list[ViolationOut]:
 
 
 MIN_CALL_MS = 5_000
+JUDGE_S = 6.0  # the sense check never holds a story longer than this (it fails open)
+SENSE = "the story does not make sense"
 
 
 def generate(
@@ -44,10 +46,31 @@ def generate(
     budget_s: float | None = None,
     check_safety: bool = True,
     engine: str | None = None,
+    check_sense: bool = True,
 ) -> GenerationResult:
     """budget_s: total time for model attempts. Past it, go straight to the verified fallback."""
     t0 = time.perf_counter()
     mastery = frozenset(plan.mastery)
+    sense_log: list[dict] = []
+
+    def makes_sense(title: str, sentences: list[str]) -> tuple[bool, str]:
+        """The coherence judge (athena/coherence.py), bounded by JUDGE_S and the budget; fails open."""
+        if not check_sense:
+            return True, ""
+        wait = JUDGE_S
+        if budget_s is not None:
+            wait = max(1.0, min(wait, budget_s - (time.perf_counter() - t0)))
+        try:
+            ok, why = _calls.submit(coherence.check, plan.language, title, sentences, plan.theme).result(timeout=wait)
+        except FutureTimeout:
+            ok, why = True, "judge timed out"
+        sense_log.append({"ok": ok, "reason": why})
+        return ok, why
+
+    def has_key_word(sentences: list[str]) -> bool:
+        text = " ".join(sentences)
+        return not plan.key_words or any(k in text for k in plan.key_words)
+
     names = frozenset(plan.learner_name.split()) | frozenset(plan.learner_name.lower().split())
     verifier = verifier_for(plan.language, mastery, names)
     limits = LEVELS[plan.level]
@@ -94,6 +117,8 @@ def generate(
         if checks:
             last = checks[-1]
             draft = accepted or StoryDraft(title=last["title"], sentences=last["sentences"], scene=plan.theme)
+        if accepted and not makes_sense(accepted.title, accepted.sentences)[0]:
+            accepted = None  # verified but nonsense: the fallbacks below decide
         if accepted:
             final_check = verifier.verify("\n".join([accepted.title, *accepted.sentences]))
             outcome = "first_pass" if len(checks) == 1 else "regenerated"
@@ -152,29 +177,39 @@ def generate(
             )
         )
         if result.ok and not shape:
-            outcome = "first_pass" if n == 1 else "regenerated"
-            title, sentences, units = draft.title, draft.sentences, result.units_used
-            break
+            sense, why = makes_sense(draft.title, draft.sentences)
+            if sense:
+                outcome = "first_pass" if n == 1 else "regenerated"
+                title, sentences, units = draft.title, draft.sentences, result.units_used
+                break
+            # every word is readable but it doesn't add up: the reason goes back to the writer
+            v = ViolationOut(word="", word_index=-1, unit=None,
+                             reason=f"{SENSE}: {why}. Rewrite the WHOLE story so the sentences connect; keep every word readable")
+            banned[SENSE] = v
+            attempts[-1].violations.append(v)
 
     if outcome is None:
         # draft is the last usable one, or None if every attempt failed outright
         kept = [s for s in draft.sentences if verifier.verify(s).ok and shape_ok([s])] if draft else []
-        title = draft.title if draft and verifier.verify(draft.title).ok and shape_ok([draft.title]) else plan.learner_name
-        if len(kept) >= MIN_PRUNED_SENTENCES:
+        title = draft.title if draft and verifier.verify(draft.title).ok and shape_ok([draft.title]) else ""
+        # a pruned story must still be about its theme and still make sense, or it is not shipped
+        if len(kept) >= MIN_PRUNED_SENTENCES and has_key_word(kept) and makes_sense(title or plan.learner_name, kept)[0]:
             outcome, sentences = "pruned", kept
+            title = title or (plan.key_words[0] if plan.key_words else plan.learner_name)
         else:
             readable = decodable_words(plan.language, mastery)
             t_title, extra = template_story(plan.language, verifier, readable, plan.key_words, random.Random(), plan.learner_name)
-            extra = [x for x in extra if x not in kept and shape_ok([x])]
+            # the template alone (one subject), not topped up with the draft's failed sentences
+            extra = [x for x in extra if shape_ok([x])]
             if t_title and not shape_ok([t_title]):
                 t_title = ""
-            if len(kept) + len(extra) >= MIN_PRUNED_SENTENCES:
-                outcome, sentences = "template", (kept + extra)[: limits.sentences[1]]
-                if title == plan.learner_name and t_title:
-                    title = t_title
+            if len(extra) >= MIN_PRUNED_SENTENCES:
+                outcome, sentences = "template", extra[: limits.sentences[1]]
+                title = t_title or title or plan.learner_name
             else:
                 short = [w for w in plan.word_bank if shape_ok([w])]
                 outcome, sentences = "wordlist", [" ".join(short[:12])]
+                title = title or plan.learner_name
         units = verifier.verify("\n".join([title, *sentences])).units_used
 
     final = verifier.verify("\n".join([title, *sentences]))
@@ -221,7 +256,7 @@ def generate(
         first_pass_violations=len(attempts[0].violations) if attempts else 0,
         final_violation_count=len(final.violations),
         total_latency_ms=int((time.perf_counter() - t0) * 1000),
-        safety=safety_info,
+        safety={**safety_info, "sense": sense_log} if sense_log else safety_info,
     )
     if log:
         LOG.parent.mkdir(exist_ok=True)
