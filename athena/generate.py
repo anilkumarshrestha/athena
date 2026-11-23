@@ -9,7 +9,7 @@ Fallbacks are themselves verified, so final_violation_count is always 0:
 import json
 import random
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from concurrent.futures import TimeoutError as FutureTimeout
 from pathlib import Path
 
@@ -31,11 +31,42 @@ LOG = Path(__file__).resolve().parent.parent / "logs" / "generation.jsonl"
 _calls = ThreadPoolExecutor(max_workers=8, thread_name_prefix="writer")
 
 
+def _hedged_write(plan: StoryPlan, feedback, timeout_ms: int | None, hedges: list[int]):
+    """writer.write, with a second call if the first is slow. Raises FutureTimeout past the
+    budget, or the last WriterFailed if every call failed."""
+    deadline = None if timeout_ms is None else time.perf_counter() + timeout_ms / 1000
+    left = lambda: None if deadline is None else max(0.0, deadline - time.perf_counter())  # noqa: E731
+    first = _calls.submit(writer.write, plan, feedback, timeout_ms)
+    try:
+        return first.result(timeout=HEDGE_S if deadline is None else min(HEDGE_S, left()))
+    except FutureTimeout:
+        pass  # slow: hedge below (a fast failure is raised as usual)
+    remaining = left()
+    if remaining is not None and remaining < 1.0:
+        raise FutureTimeout
+    hedges.append(1)
+    second = _calls.submit(writer.write, plan, feedback, None if remaining is None else int(remaining * 1000))
+    pending, failed = {first, second}, None
+    while pending:
+        done, pending = wait(pending, timeout=left(), return_when=FIRST_COMPLETED)
+        if not done:
+            raise FutureTimeout
+        for f in done:
+            try:
+                return f.result()
+            except writer.WriterFailed as e:
+                failed = e
+    raise failed
+
+
 def _violations(result) -> list[ViolationOut]:
     return [ViolationOut(word=v.word, word_index=v.word_index, unit=v.unit, reason=v.reason) for v in result.violations]
 
 
 MIN_CALL_MS = 5_000
+# A writer call usually answers in ~2.5 s, but now and then one stalls for 10-70 s (seen: Vertex
+# 504s, 2026-11-23). Past HEDGE_S, a second identical call starts; the first usable draft wins.
+HEDGE_S = 6.0
 JUDGE_S = 4.0  # the review never holds a story longer than this (sense fails open; safety re-checks)
 SENSE = "the story does not make sense"
 
@@ -52,6 +83,7 @@ def generate(
     t0 = time.perf_counter()
     mastery = frozenset(plan.mastery)
     sense_log: list[dict] = []
+    hedges: list[int] = []  # slow writer calls that got a second, parallel call
     reviews: dict[tuple, review.Review] = {}  # one review (safety + sense) per text, reused below
 
     def makes_sense(title: str, sentences: list[str]) -> tuple[bool, str]:
@@ -139,9 +171,8 @@ def generate(
                 break  # out of time: verified fallback below
             timeout_ms = remaining_ms
         try:
-            fut = _calls.submit(writer.write, plan, list(banned.values()) or None, timeout_ms)
             try:
-                draft, prompt, usage, latency = fut.result(timeout=timeout_ms / 1000 if timeout_ms else None)
+                draft, prompt, usage, latency = _hedged_write(plan, list(banned.values()) or None, timeout_ms, hedges)
             except FutureTimeout:
                 raise writer.WriterFailed(
                     "time budget exceeded", writer.build_prompt(plan), writer.Usage(), timeout_ms or 0
@@ -262,7 +293,7 @@ def generate(
         first_pass_violations=len(attempts[0].violations) if attempts else 0,
         final_violation_count=len(final.violations),
         total_latency_ms=int((time.perf_counter() - t0) * 1000),
-        safety={**safety_info, "sense": sense_log} if sense_log else safety_info,
+        safety={**safety_info, **({"sense": sense_log} if sense_log else {}), **({"hedged": len(hedges)} if hedges else {})},
     )
     if log:
         LOG.parent.mkdir(exist_ok=True)

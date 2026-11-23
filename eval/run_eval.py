@@ -71,6 +71,7 @@ def quality(rs: list[GenerationResult]) -> dict:
         "mixed_script": sum(_mixed_script(r) for r in rs),
         "review_ms_p50": pct([x["ms"] for r in rs for x in r.safety.get("sense", []) if "ms" in x], 0.5),
         "safety_replaced": sum(bool(r.safety.get("replaced")) for r in rs),
+        "hedged_calls": sum(r.safety.get("hedged", 0) for r in rs),
     }
 
 

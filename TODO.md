@@ -180,7 +180,7 @@ Findings: too easy for class 2-3; English and Nepali mixed ("Leoसंग"); pic
 - [x] P7 Gender everywhere (pilot: a girl was called "him"): English story + maths prompts get she/her or he/him from the recorded gender (or the name when the pronoun isn't readable yet); the review checks pronouns and verbs about the child; parent notes get the gender. Live: 6 English stories, 0 wrong pronouns
 - [x] P8 No daily cap: "Read more" starts another round of the path (the parent's limit is the only limit); a week strip of days read (from server reading times, never a streak to lose) on the home and the done screen
 - [x] P9 One daily time: onboarding's "how long each day" (15/30/60/no limit, chosen by the grown-up) is the time limit (it was a separate goal, so the grown-ups page showed "no limit"); parents can pick 15/30/60 or type 5-240
-- [ ] P6b Slow tail (seen again: Vertex 504s made stories take 39-71 s): single writer calls sometimes take 10-24 s (p95 16-29 s). Hedged request: start a second writer call when the first passes ~6 s, take whichever answers first
+- [x] P6b Slow tail: hedged writer calls (a second call after 6 s; first usable draft wins). Eval: worst writer call 26.7 s -> 11.7 s; medians move with the model's own speed (this run's median call was slower: 2.9 s vs 2.1 s)
 - [ ] P5 Measure: eval before/after (fallback, coherent, theme word, mixed script); native review of size 4-6 Nepali; second pilot with the same children
 
 ### UX-E2 Quest home (user feedback on UX-E: locks, follow progress, quest look, less crowding)
