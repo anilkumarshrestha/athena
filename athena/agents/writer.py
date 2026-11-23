@@ -16,6 +16,13 @@ _NE_LETTERS = "क ख ग घ ङ च छ ज झ ञ ट ठ ड ढ ण त �
 _NE_SIGNS = "ा ि ी ु ू े ै ो ौ ं ँ ः ्".split()
 
 
+def name_endings(language: str, name: str) -> str:
+    """The case-ending hint, only for Nepali (in English it taught the model to write "Leoसँग")."""
+    if language != "ne":
+        return " Use it exactly as written, in English letters only."
+    return f" Attach Nepali case endings directly: {name}ले, {name}को, {name}लाई, {name}मा, {name}सँग"
+
+
 def _units_line(plan: StoryPlan) -> str:
     if plan.language == "ne":
         letters = [u[2:] for u in plan.mastery if u.startswith("c:")]
@@ -97,7 +104,8 @@ Nepali grammar and idiom (a native speaker will read this):
         key_line += f"{plan.learner_name}'s recent stories (write something different, new events and title): {'; '.join(plan.recent_titles)}\n"
     prompt = f"""You write decodable reading stories for a {lang} beginner reader aged 4-10 in Nepal.
 
-Child's name: {plan.learner_name} (always allowed; spell it EXACTLY like this. In Nepali you may attach case endings: {plan.learner_name}ले, {plan.learner_name}को, {plan.learner_name}लाई, {plan.learner_name}मा, {plan.learner_name}सँग)
+Child's name: {plan.learner_name} (always allowed; spell it EXACTLY like this.{name_endings(plan.language, plan.learner_name)})
+Write ONLY in {lang}, in its own script: never mix Nepali and English letters, not even in names.
 Theme: {plan.theme}
 Focus units to practise often: {", ".join(u.split(":", 1)[1] for u in plan.target_units)}
 {key_line}

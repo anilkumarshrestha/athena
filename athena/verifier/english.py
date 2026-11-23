@@ -67,6 +67,15 @@ def tokenize(text: str) -> list[str]:
     return _WORD.findall(text.lower().replace("’", "'"))
 
 
+_SPACE_SPLIT = re.compile(r"\s+")
+
+
+def foreign_words(text: str) -> list[str]:
+    """Words with letters that are not English (Devanagari, accents): "Leoसंग" in an English story.
+    The word tokenizer above would silently drop them, so they are caught here (pilot 2026-11-23)."""
+    return [w for w in _SPACE_SPLIT.split(text) if any(c.isalpha() and not c.isascii() for c in w)]
+
+
 class EnglishVerifier:
     language = "en"
 
@@ -84,6 +93,8 @@ class EnglishVerifier:
         violations: list[Violation] = []
         used: set[str] = set()
         words = tokenize(text)
+        # one script per story: Nepali letters (or any non-English letter) never pass in English
+        violations.extend(Violation(w, -1, None, "not English letters: write only in English") for w in foreign_words(text))
         for idx, word in enumerate(words):
             if word in self.allowed_words or (word.endswith("'s") and word[:-2] in self.allowed_words):
                 continue  # names, and possessive names (Sita's)

@@ -16,7 +16,7 @@ from google.genai import types
 from pydantic import BaseModel
 
 from athena.agents.picture import concrete_noun
-from athena.agents.writer import _units_line
+from athena.agents.writer import _units_line, name_endings
 from athena.config import genai_client, settings
 from athena.lexicon import decodable_words, verifier_for
 from athena.models import StoryPlan
@@ -112,7 +112,7 @@ def _meaning(language: str, sentences: list[str]) -> str:
     return m.meaning
 
 
-NE_CASE = ("सँग", "सित", "लाई", "ले", "को", "का", "की", "मा")
+NE_CASE = ("सँग", "संग", "सित", "लाई", "ले", "को", "का", "की", "मा")
 
 
 def _near(a: str, b: str) -> bool:
@@ -156,6 +156,12 @@ def _check(p: Problem, sentences: list[str], verifier, name: str = "") -> list[s
     return problems
 
 
+def _name_rule(plan: StoryPlan) -> str:
+    """How to write the child's name: Nepali case endings only in Nepali (pilot: "Leoसंग")."""
+    rule = "spell it exactly;" + name_endings(plan.language, plan.learner_name)
+    return rule + ". Write ONLY in this language's script, never mixing Nepali and English letters"
+
+
 def _gender_line(plan: StoryPlan) -> str:
     n = plan.learner_name
     return {
@@ -173,7 +179,7 @@ def _prompt(p: Problem, plan: StoryPlan, feedback: list[str]) -> str:
         else "then some go AWAY (eaten, given away by the child, run off): the amount gets SMALLER"
     )
     text = f"""Write a tiny maths word problem in {lang} for a child aged 4-10 in Nepal.
-Child's name: {plan.learner_name} (spell it exactly; attach case endings: {plan.learner_name}ले, {plan.learner_name}सँग, {plan.learner_name}का). Thing being counted: {p.noun}.
+Child's name: {plan.learner_name} ({_name_rule(plan)}). Thing being counted: {p.noun}.
 {_gender_line(plan) if p.language == "ne" else ""}
 Use exactly these numbers, in this order, and no other numbers: first {a}, then {b}.
 Story: {plan.learner_name} (or someone in the family) has {a} {p.noun}, {action}: {b}.
