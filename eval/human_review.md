@@ -92,3 +92,14 @@ child's gender from the name and guessed wrong.
 gets an explicit rule with examples (boy: गयो, भयो, खायो; girl: गइन्, भइन्, खाइन्); unspecified ->
 present tense for the child ("राम खुसी छ"). Demo learners set (Sita girl, Ram boy). Live check: 3 Ram
 stories, all masculine (लियो, गयो, धोयो, बोलायो, दियो).
+
+## 6 — UI lines for the daily path (2026-11-23)
+
+```
+अझै पढौँ                 Read more (another round of the path)
+यो हप्ता N दिन पढ्यौ!     You read on N days this week!
+आज राम्रो पढ्यौ!          Great reading today!
+आ सो मं बु बि शु श         day initials, week starting Sunday
+```
+
+**Verdict:** approved by the native reviewer as written. No changes.
