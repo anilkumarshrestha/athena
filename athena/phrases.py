@@ -3,7 +3,7 @@
 Every child instruction is spoken; text is the third channel after voice and picture. Only
 these fixed lines are ever sent to TTS (no open voice service). Each line is the exact text the
 screen shows, so tests/test_phrases.py checks that it still appears in frontend/src.
-Child forms: तिमी (पढ, छान, सुन). Shipped as audio by scripts/warm_sounds.py.
+Child lines are warm and polite (native review 2026-11-23): instructions use -नुस् (सुन्नुस्, छान्नुस्). Shipped as audio by scripts/warm_sounds.py.
 """
 
 from typing import Literal
@@ -14,12 +14,12 @@ Lang = Literal["ne", "en"]
 CHILD: dict[str, dict[str, str]] = {
     "ne": {
         # clap the word
-        "clap_intro": "शब्दको हरेक टुक्रामा एक पटक ताली बजाऊ। हेर!",
+        "clap_intro": "शब्दको हरेक टुक्रामा एक पटक ताली बजाउनुस्। हेर्नुस्!",
         "your_turn": "अब तिम्रो पालो!",
         # onboarding: the buddy asks, one question per screen (AddLearner STEPS)
         "ob_hello": "नमस्ते! म तिम्रो पढ्ने साथी। सँगै पढौँ!",
         "ob_name": "तिम्रो नाम के हो?",
-        "ob_avatar": "तिम्रो चित्र छान!",
+        "ob_avatar": "आफ्नो चित्र छान्नुस्!",
         "ob_gender": "तिमी छोरा कि छोरी?",
         "ob_age": "तिमी कति वर्षको भयौ?",
         "ob_languages": "कुन भाषा पढ्न सिक्ने?",
@@ -27,13 +27,13 @@ CHILD: dict[str, dict[str, str]] = {
         "ob_food": "कुन खाना मन पर्छ?",
         "ob_activity": "के गर्न मन पर्छ?",
         "ob_setting": "तिमी कहाँ बस्छौ?",
-        "ob_buddy": "तिम्रो पढ्ने साथी छान!",
+        "ob_buddy": "आफ्नो पढ्ने साथी छान्नुस्!",
         "ob_goal": "दिनमा कति बेर पढ्ने?",
         "ob_done": "सबै तयार! अब तिमीले कुन अक्षर चिन्छौ, हेरौँ।",
         # finding your way
         "who_reading": "आज को पढ्छ?",
         "which_story": "आज कुन कथा?",
-        "listen_tap": "सुन, अनि त्यही अक्षर छान।",
+        "listen_tap": "सुन्नुस्, अनि त्यही अक्षर छान्नुस्।",
         # after a reading
         "bigger_stories": "अब अलि ठूला कथा!",
         "new_letters": "नयाँ अक्षर! पढ्न सक्छौ।",
@@ -46,15 +46,15 @@ CHILD: dict[str, dict[str, str]] = {
         "maths_bigger": "अब ठूला अङ्क!",
         "maths_am_i_right": "ठीक हो?",
         "maths_cat_right": "हो! मैले ठीक भनेँ। धन्यवाद!",
-        "maths_cat_wrong": "हो, मैले गल्ती गरेँ! अब तिमी देखाऊ।",
+        "maths_cat_wrong": "हो, मैले गल्ती गरेँ! अब देखाउनुस् त!",
         "maths_count_see": "सँगै गनेर हेरौँ।",
         # teach the buddy
         "teach_hello": "म यो कथा पढ्छु। मेरो गल्ती समात्न सक्छौ?",
-        "teach_not_this": "यो त मैले ठीक पढेँ जस्तो लाग्छ। फेरि सुन!",
+        "teach_not_this": "यो त मैले ठीक पढेँ जस्तो लाग्छ। फेरि सुन्नुस्!",
         "teach_done": "तिमी राम्रो शिक्षक हौ!",
         # today's reading: warm-up -> story -> one game -> done for today (UX-D)
         "today_go": "आजको पढाइ!",
-        "warm_up": "तयार हुऔँ! अक्षर छोएर सुन।",
+        "warm_up": "तयार हुऔँ! अक्षर छोएर सुन्नुस्।",
         "done_today": "आज राम्रो पढ्यौ!",
         # the quest path and the play screen
         "quest_locked": "पहिले यो सक्नुस्!",  # native review: "सक!" is curt, even to a child
@@ -131,7 +131,7 @@ def for_learner(lang: str, key: str, name: str, buddy: str, animal: str = "") ->
     lines = {
         "ne": {
             "greet": f"नमस्ते {name}! पढ्न तयार हुनुहुन्छ?",
-            "teach_first": f"पहिले एउटा कथा पढ, अनि {buddy}लाई सिकाउन आऊ।",
+            "teach_first": f"पहिले एउटा कथा पढ्नुस्, अनि {buddy}लाई सिकाउन आउनुस्।",
             "tomorrow": f"भोलि {animal}को कथा हेर्छौ है त!",
         },
         "en": {

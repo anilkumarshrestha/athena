@@ -44,7 +44,7 @@ export function WarmUpTiles({ lang, units }: { lang: Language; units: Unit[] }) 
           key={u.unit}
           type="button"
           onClick={() => play(u.unit)}
-          aria-label={lang === 'ne' ? 'सुन' : 'Hear it'}
+          aria-label={lang === 'ne' ? 'सुन्नुस्' : 'Hear it'}
           className={`rounded-lg p-1 transition-colors duration-150 hover:bg-paper-sunken ${tapped === u.unit ? 'animate-chip-pulse' : ''}`}
         >
           <UnitChip unit={u.unit} state={u.state as 'mastered' | 'practicing'} size="lg" lang={lang} />
@@ -70,7 +70,7 @@ export function StoryWait({ lang, choice, units }: { lang: Language; choice?: Ch
       {warmUpUnits(units).length > 0 && (
         <div className="flex w-full flex-col items-center gap-3 border-t border-line pt-6">
           <p className={`m-0 ${font} text-child-label font-semibold text-ink-2`}>
-            {isNe ? 'तयार हुऔँ! अक्षर छोएर सुन।' : 'Warm up! Tap a sound to hear it.'}
+            {isNe ? 'तयार हुऔँ! अक्षर छोएर सुन्नुस्।' : 'Warm up! Tap a sound to hear it.'}
           </p>
           <WarmUpTiles lang={lang} units={units} />
         </div>

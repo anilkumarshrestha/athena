@@ -95,7 +95,7 @@ export function MathsScreen({ learnerId, lang, onBack }: { learnerId: string; la
       sfx.chime()
       speak(phraseUrl(lang, 'maths_cat_right'), ...(r.result?.level_change === 'up' ? [phraseUrl(lang, 'maths_bigger')] : []))
     } else if (!r.cat_was_right && !saysRight) {
-      setCatSays(isNe ? 'हो, मैले गल्ती गरेँ! अब तिमी देखाऊ।' : 'Oh, I made a mistake! Now you show me.')
+      setCatSays(isNe ? 'हो, मैले गल्ती गरेँ! अब देखाउनुस् त!' : 'Oh, I made a mistake! Now you show me.')
       speak(phraseUrl(lang, 'maths_cat_wrong'))
     } else {
       setCatSays(isNe ? 'सँगै गनेर हेरौँ।' : "Let's count together and see.")

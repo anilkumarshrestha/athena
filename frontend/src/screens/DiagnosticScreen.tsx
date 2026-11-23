@@ -164,7 +164,7 @@ export function DiagnosticScreen({ learnerId, lang, onDone }: { learnerId: strin
       {!result && deck && (
         <>
           <p className={`m-0 mb-3 ${story} text-child-label font-semibold`}>
-            {isNe ? `${guide.ne}लाई खोला तार्न मद्दत गर!` : `Help the ${guide.en} cross the river!`}
+            {isNe ? `${guide.ne}लाई खोला तार्न मद्दत गर्नुस्!` : `Help the ${guide.en} cross the river!`}
           </p>
           <RiverCrossing stones={stones} current={stone} pictureUrl={pictureUrl} label={`Round ${stone + 1} of ${stones}`} />
         </>
@@ -177,7 +177,7 @@ export function DiagnosticScreen({ learnerId, lang, onDone }: { learnerId: strin
         <>
           <div className="mb-4 flex items-center gap-3">
             <p className={`m-0 flex-1 ${story} text-child-label text-ink-2`}>
-              {isNe ? 'सुन, अनि त्यही अक्षर छान।' : 'Listen, then tap that letter.'}
+              {isNe ? 'सुन्नुस्, अनि त्यही अक्षर छान्नुस्।' : 'Listen, then tap that letter.'}
             </p>
             <SpeakButton urls={[phraseUrl(lang, 'listen_tap')]} />
           </div>

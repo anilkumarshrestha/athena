@@ -112,7 +112,7 @@ type Step = { key: keyof Answers | 'hello' | 'name' | 'done'; ne: string; en: st
 const STEPS: Step[] = [
   { key: 'hello', ne: 'नमस्ते! म तिम्रो पढ्ने साथी। सँगै पढौँ!', en: "Hi! I'm your reading buddy. Let's read together!" },
   { key: 'name', ne: 'तिम्रो नाम के हो?', en: "What's your name?" },
-  { key: 'avatar', ne: 'तिम्रो चित्र छान!', en: 'Pick your picture!' },
+  { key: 'avatar', ne: 'आफ्नो चित्र छान्नुस्!', en: 'Pick your picture!' },
   { key: 'gender', ne: 'तिमी छोरा कि छोरी?', en: 'Are you a boy or a girl?' },
   { key: 'age', ne: 'तिमी कति वर्षको भयौ?', en: 'How old are you?' },
   { key: 'languages', ne: 'कुन भाषा पढ्न सिक्ने?', en: 'Which language will you learn to read?' },
@@ -120,7 +120,7 @@ const STEPS: Step[] = [
   { key: 'food', ne: 'कुन खाना मन पर्छ?', en: 'Which food do you like best?' },
   { key: 'activity', ne: 'के गर्न मन पर्छ?', en: 'What do you love doing?' },
   { key: 'setting', ne: 'तिमी कहाँ बस्छौ?', en: 'Where do you live?' },
-  { key: 'buddy', ne: 'तिम्रो पढ्ने साथी छान!', en: 'Pick your reading buddy!' },
+  { key: 'buddy', ne: 'आफ्नो पढ्ने साथी छान्नुस्!', en: 'Pick your reading buddy!' },
   { key: 'goal', ne: 'दिनमा कति बेर पढ्ने?', en: 'How long will you read each day?' },
   { key: 'done', ne: 'सबै तयार! अब तिमीले कुन अक्षर चिन्छौ, हेरौँ।', en: "All set! Now let's see which letters you know." },
 ]

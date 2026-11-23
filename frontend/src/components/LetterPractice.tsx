@@ -43,7 +43,7 @@ export function LetterPractice({
     <section className="mx-auto w-full max-w-story rounded-2xl border-2 border-b-4 border-line bg-card p-6">
       <h1 className={`m-0 mb-1 ${story} text-child-title font-bold`}>{isNe ? 'अक्षर अभ्यास' : 'Letter practice'}</h1>
       <p className="m-0 mb-6 text-body text-ink-3">
-        {isNe ? 'सुन, अनि अक्षर भन।' : 'Listen, then say the letter.'} · For the adult: tap ✓ when the child says it.
+        {isNe ? 'सुन्नुस्, अनि अक्षर भन्नुस्।' : 'Listen, then say the letter.'} · For the adult: tap ✓ when the child says it.
       </p>
       <div className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-3">
         {cards.map((c) => (

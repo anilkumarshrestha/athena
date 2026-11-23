@@ -153,7 +153,7 @@ function explain(s: QuestStop, lang: Language): string {
   if (s.kind === 'stories')
     return s.done
       ? say_(lang, 'अब तिमी ठूला कथा पढ्छौ!', 'You read bigger stories now!')
-      : say_(lang, 'कथा राम्ररी पढ्दै जाऊ, कथा ठूला हुँदै जान्छन्।', 'Keep reading stories well, and they will grow bigger.')
+      : say_(lang, 'कथा राम्ररी पढ्दै जानुस्, कथा ठूला हुँदै जान्छन्।', 'Keep reading stories well, and they will grow bigger.')
   return s.done
     ? say_(lang, `तिमी मिनेटमा ${num(lang, s.n)} शब्द पढ्छौ!`, `You read ${s.n} words a minute!`)
     : say_(lang, 'कथा फेरि फेरि पढ्दा छिटो हुन्छौ।', 'Read your stories again and again to get faster.')
@@ -184,7 +184,7 @@ function StopSheet({ stop, lang, onClose, numbers }: { stop: QuestStop; lang: La
       )}
       <div className="flex max-h-72 flex-wrap gap-2 overflow-y-auto">
         {stop.units.map((u) => (
-          <button key={u.unit} type="button" onClick={() => play(u.unit)} aria-label={lang === 'ne' ? 'सुन' : 'Hear it'} className="rounded-lg">
+          <button key={u.unit} type="button" onClick={() => play(u.unit)} aria-label={lang === 'ne' ? 'सुन्नुस्' : 'Hear it'} className="rounded-lg">
             <UnitChip unit={u.unit} state={u.state === 'excluded' ? 'practicing' : u.state} size="lg" lang={lang} />
           </button>
         ))}

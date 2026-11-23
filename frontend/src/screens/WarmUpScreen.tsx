@@ -45,7 +45,7 @@ export function WarmUpScreen({ learnerId, lang, onBack }: { learnerId: string; l
       </div>
       <section className="flex flex-col items-center gap-6 rounded-2xl border-2 border-b-4 border-line bg-card px-6 py-8 text-center">
         <div className="flex items-center gap-3">
-          <p className={`m-0 ${font} text-child-title font-bold`}>{isNe ? 'तयार हुऔँ! अक्षर छोएर सुन।' : 'Warm up! Tap a sound to hear it.'}</p>
+          <p className={`m-0 ${font} text-child-title font-bold`}>{isNe ? 'तयार हुऔँ! अक्षर छोएर सुन्नुस्।' : 'Warm up! Tap a sound to hear it.'}</p>
           <SpeakButton urls={[line]} />
         </div>
         <WarmUpTiles lang={lang} units={l.units[lang] ?? []} />

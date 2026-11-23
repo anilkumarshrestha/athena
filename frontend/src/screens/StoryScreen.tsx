@@ -328,7 +328,7 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
                 >
                   {narration.playing ? <Square size={26} fill="currentColor" /> : <Volume2 size={28} strokeWidth={2} />}
                   {/* the label stays on phones too (icon over word): never an icon alone for a key action */}
-                  <span className={`whitespace-nowrap text-body sm:text-child-label ${lang === 'ne' ? 'font-story-ne' : 'font-story-en'}`}>{lang === 'ne' ? 'सुनाऊ' : 'Read to me'}</span>
+                  <span className={`whitespace-nowrap text-body sm:text-child-label ${lang === 'ne' ? 'font-story-ne' : 'font-story-en'}`}>{lang === 'ne' ? 'सुनाउनुस्' : 'Read to me'}</span>
                 </button>
               ) : (
                 <span />

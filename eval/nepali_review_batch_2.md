@@ -109,6 +109,8 @@ naturalness, and whether each reads as one small story.
 
 ## F. Short commands to the child: polite enough?
 
+**Done (2026-11-23):** all changed to -नुस् forms, see `eval/human_review.md` §9.
+
 "पहिले यो सक!" read as rude and is now "पहिले यो सक्नुस्!". These use the same plain form. Mark any
 that should be softer too (e.g. -नुस् or a "let's" form like सँगै हेरौँ):
 

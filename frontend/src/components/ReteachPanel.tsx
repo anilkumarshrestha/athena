@@ -175,7 +175,7 @@ export function ReteachPanel({
           <div className="flex w-full flex-wrap justify-center gap-2">
             <button type="button" onClick={hear} className={`${chunky} border-line-strong bg-card text-ink-2 hover:bg-paper-sunken`}>
               <Volume2 size={26} strokeWidth={2} />
-              {isNe ? 'सुन' : 'Hear'}
+              {isNe ? 'सुन्नुस्' : 'Hear'}
             </button>
             <button
               type="button"
