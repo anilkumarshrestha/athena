@@ -209,6 +209,13 @@ class MemoryStore:
                 log.exception("sample week failed for %s", c.name.get("en"))
                 continue
             c.sessions, c.level, c.maths, c.history = sessions, over["level"], over["maths"], over["history"]
+            # the week's letter changes happen to the copy's letters too, so its letters match its own
+            # history (athena/growth.py reads progress back from these changes)
+            for sess in sessions:
+                for unit, _before, after in sess.get("changes", []):
+                    if after in ("mastered", "practicing"):
+                        c.units.setdefault(sess["lang"], {})[unit] = UnitState(
+                            after, streak=3 if after == "mastered" else 0, seen=3 if after == "mastered" else 1)
             weeks[c.id] = events
         with self._lock:
             for c in copies:

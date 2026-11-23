@@ -15,6 +15,7 @@ import hashlib
 import threading
 import re
 import time
+from datetime import datetime, timedelta, timezone
 from typing import Literal
 
 from athena import family as families
@@ -574,6 +575,96 @@ def get_quest(learner_id: str, language: Language) -> QuestOut:
     return QuestOut(current=current, stops=[
         QuestStopOut(kind=s.kind, n=s.n, done=s.done, locked=s.locked,
                      units=[UnitStateOut(unit=u, state=st) for u, st in s.units]) for s in stops])
+
+
+class GrowthPoint(BaseModel):
+    day: str
+    mastered: int
+    level: int
+
+
+class GrowthNow(BaseModel):
+    mastered: int
+    level: int
+
+
+class GrowthOut(BaseModel):
+    readings: int
+    since: float | None
+    start: GrowthNow  # where the letter game placed the child
+    now: GrowthNow
+    total: int  # letters/sounds in the teaching order
+    speed_start: float | None  # words correct a minute: the first readings ...
+    speed_now: float | None  # ... and the latest
+    benchmark: int  # a guide: Nepali 45 (Nepal grade 3), English 60
+    timeline: list[GrowthPoint]
+    days_per_week: int  # the parent's plan
+    reading_time: int  # minutes after midnight
+
+
+@app.get("/api/learners/{learner_id}/growth/{language}", response_model=GrowthOut)
+def get_growth(learner_id: str, language: Language) -> GrowthOut:
+    """How the child has grown since the letter game (athena/growth.py): pure code over stored readings."""
+    from athena.growth import growth
+
+    learner = store.get_learner(learner_id)
+    if not learner:
+        raise HTTPException(404, "learner not found")
+    g = growth(language, learner.units.get(language, {}), learner.sessions)
+    return GrowthOut(**g, days_per_week=learner.settings.get("days_per_week", PLAN_DAYS),
+                     reading_time=learner.settings.get("reading_time", PLAN_TIME))
+
+
+PLAN_DAYS, PLAN_TIME = 5, 18 * 60 + 30  # default plan: 5 days a week, at 6:30 in the evening
+
+
+class PlanIn(BaseModel):
+    days_per_week: int = Field(ge=1, le=7)
+    reading_time: int = Field(ge=0, le=24 * 60 - 1)  # minutes after midnight
+
+
+@app.put("/api/learners/{learner_id}/plan", response_model=LearnerOut)
+def set_plan(learner_id: str, req: PlanIn) -> LearnerOut:
+    """The parent's reading plan: how many days a week, and when (a prompt for the parent, not the child)."""
+    learner = store.get_learner(learner_id)
+    if not learner:
+        raise HTTPException(404, "learner not found")
+    learner.settings = {**learner.settings, "days_per_week": req.days_per_week, "reading_time": req.reading_time}
+    store.save()
+    return learner_out(learner)
+
+
+# Nepal's school week is Sunday-Friday: reading days fill it from Sunday, Saturday only for 1 or 7.
+PLAN_WEEKDAYS = {1: "SA", 2: "MO,TH", 3: "SU,TU,TH", 4: "SU,MO,WE,TH", 5: "SU,MO,TU,WE,TH",
+                 6: "SU,MO,TU,WE,TH,FR", 7: "SU,MO,TU,WE,TH,FR,SA"}
+
+
+@app.get("/api/learners/{learner_id}/plan.ics")
+def plan_calendar(learner_id: str) -> Response:
+    """The plan as a calendar file the parent adds to their phone: a weekly reading time with a
+    reminder. Floating local time, so it follows the phone's time zone."""
+    learner = store.get_learner(learner_id)
+    if not learner:
+        raise HTTPException(404, "learner not found")
+    days = learner.settings.get("days_per_week", PLAN_DAYS)
+    t = learner.settings.get("reading_time", PLAN_TIME)
+    mins = learner.settings.get("daily_minutes", 0) or 15
+    start = datetime.now() + timedelta(days=1)
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    first = start.replace(hour=t // 60, minute=t % 60, second=0, microsecond=0)
+    name = f"{learner.name.get('ne', '')} · {learner.name.get('en', '')}".strip(" ·")
+    lines = [
+        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Athena//reading plan//EN", "CALSCALE:GREGORIAN",
+        "BEGIN:VEVENT", f"UID:athena-{learner.id}@athena", f"DTSTAMP:{stamp}",
+        f"DTSTART:{first.strftime('%Y%m%dT%H%M%S')}", f"DURATION:PT{mins}M",
+        f"RRULE:FREQ=WEEKLY;BYDAY={PLAN_WEEKDAYS[days]}",
+        f"SUMMARY:Athena: {name} पढ्ने समय / reading time",
+        "DESCRIPTION:Open Athena and read today's story together.",
+        "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Athena reading time", "TRIGGER:-PT0M", "END:VALARM",
+        "END:VEVENT", "END:VCALENDAR",
+    ]
+    return Response("\r\n".join(lines) + "\r\n", media_type="text/calendar",
+                    headers={"Content-Disposition": 'attachment; filename="athena-reading.ics"', "Cache-Control": "private"})
 
 
 @app.get("/api/learners/{learner_id}", response_model=LearnerOut)
