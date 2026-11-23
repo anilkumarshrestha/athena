@@ -15,7 +15,7 @@ from pathlib import Path
 
 from athena.agents import adk_writer, writer
 from athena.config import settings
-from athena import coherence, safety
+from athena import review, safety
 from athena.fallback import template_story
 from athena.lexicon import decodable_words, verifier_for
 from athena.models import Attempt, GenerationResult, StoryDraft, StoryPlan, ViolationOut
@@ -36,7 +36,7 @@ def _violations(result) -> list[ViolationOut]:
 
 
 MIN_CALL_MS = 5_000
-JUDGE_S = 6.0  # the sense check never holds a story longer than this (it fails open)
+JUDGE_S = 4.0  # the review never holds a story longer than this (sense fails open; safety re-checks)
 SENSE = "the story does not make sense"
 
 
@@ -52,20 +52,24 @@ def generate(
     t0 = time.perf_counter()
     mastery = frozenset(plan.mastery)
     sense_log: list[dict] = []
+    reviews: dict[tuple, review.Review] = {}  # one review (safety + sense) per text, reused below
 
     def makes_sense(title: str, sentences: list[str]) -> tuple[bool, str]:
-        """The coherence judge (athena/coherence.py), bounded by JUDGE_S and the budget; fails open."""
+        """One review call (athena/review.py), bounded by JUDGE_S and the budget. Sense fails open;
+        its safety verdict is kept for the safety stage, so there is no second model call."""
         if not check_sense:
             return True, ""
         wait = JUDGE_S
         if budget_s is not None:
             wait = max(1.0, min(wait, budget_s - (time.perf_counter() - t0)))
         try:
-            ok, why = _calls.submit(coherence.check, plan.language, title, sentences, plan.theme).result(timeout=wait)
+            rv = _calls.submit(review.review, plan.language, title, sentences).result(timeout=wait)
         except FutureTimeout:
-            ok, why = True, "judge timed out"
-        sense_log.append({"ok": ok, "reason": why})
-        return ok, why
+            sense_log.append({"ok": True, "reason": "review timed out", "ms": int(wait * 1000)})
+            return True, "review timed out"  # the safety stage screens it on its own
+        reviews[(title, tuple(sentences))] = rv
+        sense_log.append({"ok": rv.makes_sense, "reason": rv.sense_reason, "ms": rv.ms})
+        return rv.makes_sense, rv.sense_reason
 
     def has_key_word(sentences: list[str]) -> bool:
         text = " ".join(sentences)
@@ -222,7 +226,8 @@ def generate(
     safety_info: dict = {}
     if check_safety:
         ts = time.perf_counter()
-        verdict = safety.check(plan.language, title, sentences, model=outcome in ("first_pass", "regenerated", "pruned"))
+        verdict = safety.check(plan.language, title, sentences, model=outcome in ("first_pass", "regenerated", "pruned"),
+                               prior=reviews.get((title, tuple(sentences))))
         replaced = False
         if not verdict.safe:
             readable = decodable_words(plan.language, mastery)

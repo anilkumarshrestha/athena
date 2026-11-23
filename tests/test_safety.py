@@ -46,7 +46,10 @@ def test_unsafe_story_is_replaced_never_shown(monkeypatch):
 
     draft = StoryDraft(title="सीता", sentences=["सीता घर गइन्।", "बाबा घर आउनुभयो।"], scene="x")
     monkeypatch.setattr(writer, "write", lambda p, f=None, t=None: (draft, "p", Usage(), 5))
-    monkeypatch.setattr(safety, "_model_screen", lambda lang, text: (False, "test: unsafe"))
+    from athena import review
+
+    monkeypatch.setattr(review, "_model_review", lambda *a: review._Verdict(
+        safe=False, safe_reason="test: unsafe", makes_sense=True, sense_reason=""))
     lang, m = preset("ne_basic")
     r = g.generate(plan(lang, m, "सीता", seed=1, level=2), log=False)
     assert r.safety["replaced"] and r.safety["stage"] == "model"

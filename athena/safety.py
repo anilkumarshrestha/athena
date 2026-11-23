@@ -79,7 +79,9 @@ def _model_screen(language: str, text: str) -> tuple[bool, str]:
     return v.safe, v.reason
 
 
-def check(language: str, title: str, sentences: list[str], model: bool = True) -> SafetyResult:
+def check(language: str, title: str, sentences: list[str], model: bool = True, prior=None) -> SafetyResult:
+    """prior: a review.Review of exactly this text (one call for safety + sense, athena/review.py);
+    used instead of a second model screen. The blocklist always runs first."""
     tokenize = ne_tokenize if language == "ne" else en_tokenize
     words = tokenize("\n".join([title, *sentences]))
     hits = blocklisted(language, words)
@@ -87,6 +89,8 @@ def check(language: str, title: str, sentences: list[str], model: bool = True) -
         return SafetyResult(False, "blocklist", "blocked words: " + " ".join(hits))
     if not model:
         return SafetyResult(True, "ok")
+    if prior is not None:
+        return SafetyResult(prior.safe, "ok" if prior.safe else ("error" if prior.error else "model"), prior.safe_reason)
     try:
         safe, reason = _model_screen(language, "\n".join([title, *sentences]))
     except Exception as e:  # noqa: BLE001 - fail closed

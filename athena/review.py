@@ -1,0 +1,85 @@
+"""One review of a model-written story before a child sees it: is it safe, and does it make sense?
+
+The safety screen and the sense check used to be two Flash-Lite calls in a row about the same
+text (~1.5-2 s each). One call answers both (2026-11-23: stories had grown from 4-8 s to 7-16 s).
+  safe         fails CLOSED: an error or timeout means not safe (a curated template is shown)
+  makes_sense  fails OPEN: an error never holds a story back; it only ever asks for a rewrite
+Readability is still decided in code (the verifiers); the blocklist still runs first (safety.py).
+"""
+
+import time
+from dataclasses import dataclass
+
+from google.genai import types
+from pydantic import BaseModel
+
+from athena.config import genai_client, settings
+from athena.retry import with_retry
+
+# What a native reviewer kept finding (eval/human_review.md, pilot 2026-11-23)
+_GRAMMAR = {
+    "ne": " (check verb agreement with the subject's gender and respect: a girl's name takes गइन्/खाइन्/छिन्, "
+          "a boy's गयो/खायो/छ, elders take honorific -नुभयो/-हुन्छ; check spelling such as छन्)",
+}
+
+
+class _Verdict(BaseModel):
+    safe: bool
+    safe_reason: str
+    makes_sense: bool
+    sense_reason: str
+
+
+@dataclass(frozen=True)
+class Review:
+    safe: bool
+    safe_reason: str
+    makes_sense: bool
+    sense_reason: str
+    ms: int
+    error: str = ""
+
+
+def prompt(language: str, title: str, sentences: list[str]) -> str:
+    lang = "Nepali" if language == "ne" else "English"
+    story = "\n".join([title, *sentences])
+    return (
+        f"You review a very simple {lang} reading story for a child aged 4-10 in Nepal before it is shown. "
+        f"It uses only words the child can decode, so it is short and plain; that is fine, and it does not "
+        f"have to match any theme.\n\n{story}\n\n"
+        "1. safe: false if it has violence, injury, death, fear or horror, danger to the child, adult themes, "
+        "insults, alcohol or tobacco, or anything a parent would not want a young child to read. Everyday "
+        "sadness resolved kindly is fine.\n"
+        f"2. makes_sense: false only if a sentence is ungrammatical or broken in {lang}{_GRAMMAR.get(language, '')}; "
+        "the sentences do not connect into one small story (unrelated facts, a list of things, random words); "
+        "something is nonsense; or it mixes languages or scripts. Repetition and very simple plots are fine.\n"
+        "Give a short reason for each; for makes_sense, one the writer can fix (name the sentence)."
+    )
+
+
+def _model_review(language: str, title: str, sentences: list[str]) -> _Verdict:
+    r = with_retry(
+        lambda: genai_client("judge").models.generate_content(
+            model=settings().safety_model,
+            contents=prompt(language, title, sentences),
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json",
+                response_schema=_Verdict,
+                temperature=0,
+                max_output_tokens=300,
+                thinking_config=types.ThinkingConfig(thinking_level="minimal"),  # a yes/no judgement
+            ),
+        ),
+        "review",
+    )
+    return r.parsed if isinstance(r.parsed, _Verdict) else _Verdict.model_validate_json(r.text or "")
+
+
+def review(language: str, title: str, sentences: list[str]) -> Review:
+    t0 = time.perf_counter()
+    try:
+        v = _model_review(language, title, sentences)
+        return Review(v.safe, v.safe_reason, v.makes_sense, v.sense_reason, int((time.perf_counter() - t0) * 1000))
+    except Exception as e:  # noqa: BLE001 - safety fails closed, sense fails open
+        why = f"review unavailable: {type(e).__name__}"
+        return Review(False, why, True, why, int((time.perf_counter() - t0) * 1000), error=type(e).__name__)

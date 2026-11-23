@@ -176,6 +176,8 @@ Findings: too easy for class 2-3; English and Nepali mixed ("Leoसंग"); pic
   - size 4 (large letter sets): Nepali fallback 62.5%, English 37.5%; coherent 100%; theme word 88% / 88%; mixed script 0
   - story size is now capped by readable words (progression.size_cap): Nepali size 4 with 54 letters fell back 7 of 8
 - [ ] P5b Nepali size 4-6 still falls back often (pruned/template) when a letter or two is missing: try word-bank-first prompts for long stories
+- [x] P6 Speed (2026-11-23): one Flash-Lite review for safety + sense (was two calls in a row; ~1.2-1.7 s now), thinking minimal; prepared stories no longer thrown away for capped children; eval passes the child's gender. Size 2 p50: Nepali 7.5 s (was 11.5-13.3), English 6.4 s (was 9.2-13.0); fallback 25% / 0%
+- [ ] P6b Slow tail: single writer calls sometimes take 10-24 s (p95 16-29 s). Hedged request: start a second writer call when the first passes ~6 s, take whichever answers first
 - [ ] P5 Measure: eval before/after (fallback, coherent, theme word, mixed script); native review of size 4-6 Nepali; second pilot with the same children
 
 ### UX-E2 Quest home (user feedback on UX-E: locks, follow progress, quest look, less crowding)

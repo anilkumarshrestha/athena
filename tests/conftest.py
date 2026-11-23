@@ -22,9 +22,10 @@ def _fresh_rate_limits():
 @pytest.fixture(autouse=True)
 def _sense_judge_says_yes(monkeypatch):
     """No model calls in tests: the coherence judge passes unless a test says otherwise."""
-    from athena import coherence
+    from athena import review
 
-    monkeypatch.setattr(coherence, "_model_judge", lambda *a, **k: (True, ""))
+    monkeypatch.setattr(review, "_model_review", lambda *a, **k: review._Verdict(
+        safe=True, safe_reason="", makes_sense=True, sense_reason=""))
     yield
 
 

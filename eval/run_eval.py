@@ -69,6 +69,8 @@ def quality(rs: list[GenerationResult]) -> dict:
         "theme_word_rate": (sum(any(k in " ".join(r.sentences) for k in r.plan.key_words) for r in themed) / len(themed))
         if themed else None,
         "mixed_script": sum(_mixed_script(r) for r in rs),
+        "review_ms_p50": pct([x["ms"] for r in rs for x in r.safety.get("sense", []) if "ms" in x], 0.5),
+        "safety_replaced": sum(bool(r.safety.get("replaced")) for r in rs),
     }
 
 
@@ -110,7 +112,8 @@ def run_one(job: tuple[str, str, int]) -> tuple[str, GenerationResult | str]:
     """Returns the result, or an error string. 429s are retried with backoff."""
     lang, set_name, i = job
     _, mastery = preset(set_name)
-    p = plan(lang, mastery, NAMES[lang], seed=i, level=LEVEL)  # planner picks a readable theme
+    # Sita is a girl: the app always passes the child's gender (Nepali verbs agree with it)
+    p = plan(lang, mastery, NAMES[lang], seed=i, level=LEVEL, child_gender="girl")  # planner picks a readable theme
     for wait in (10, 30, 60, None):
         try:
             return set_name, generate(p, log=False)
