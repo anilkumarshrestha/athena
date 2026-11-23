@@ -140,7 +140,8 @@ export function MathsScreen({ learnerId, lang, onBack }: { learnerId: string; la
             </button>
           </div>
 
-          {m.picture_url && (
+          {/* pictures to count only while counting helps (up to 20); bigger sums are numbers */}
+          {m.picture_url && pictures <= 20 && (
             <div className="mb-6 flex flex-wrap items-center gap-2 rounded-xl bg-paper-sunken p-3" aria-label={`${m.a} ${m.op} ${m.b}`}>
               {Array.from({ length: pictures }, (_, i) => {
                 const gone = i >= takenFrom
@@ -230,12 +231,16 @@ export function MathsScreen({ learnerId, lang, onBack }: { learnerId: string; la
             )}
             {solved === null && tried.length > 0 && (
               <span className="flex flex-wrap items-center justify-center gap-4">
-                <button type="button" onClick={() => countTogether(pictures)} className={HINT}>
-                  {isNe ? 'सँगै गनौँ!' : "Let's count together!"}
-                </button>
-                <button type="button" onClick={stepByStep} className={HINT}>
-                  {isNe ? 'एक-एक गरेर' : 'Step by step'}
-                </button>
+                {pictures <= 20 && (
+                  <button type="button" onClick={() => countTogether(pictures)} className={HINT}>
+                    {isNe ? 'सँगै गनौँ!' : "Let's count together!"}
+                  </button>
+                )}
+                {m.b <= 10 && (
+                  <button type="button" onClick={stepByStep} className={HINT}>
+                    {isNe ? 'एक-एक गरेर' : 'Step by step'}
+                  </button>
+                )}
               </span>
             )}
           </div>

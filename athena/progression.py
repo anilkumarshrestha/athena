@@ -26,14 +26,24 @@ LEVELS: dict[int, Limits] = {
     1: Limits(sentences=(3, 3), max_words=5, max_len_ne=5, max_len_en=4),
     2: Limits(sentences=(3, 4), max_words=6, max_len_ne=6, max_len_en=5),
     3: Limits(sentences=(4, 5), max_words=8, max_len_ne=7, max_len_en=7),
+    # Pilot 2026-11-23: class 2-3 children found size 3 (~40 words) too easy. Sizes 4-6 grow to
+    # class 2-3 texts (~100 words): longer plots, paragraphs, dialogue.
+    4: Limits(sentences=(6, 8), max_words=10, max_len_ne=8, max_len_en=8),
+    5: Limits(sentences=(8, 10), max_words=12, max_len_ne=9, max_len_en=9),
+    6: Limits(sentences=(10, 12), max_words=12, max_len_ne=10, max_len_en=10),
 }
 UP_ACCURACY, DOWN_ACCURACY = 0.9, 0.6
+FLUENT_ACCURACY = 0.95  # one session this accurate, read at a good pace, is enough to move up
 
 
-def next_level(level: int, recent_accuracy: list[float]) -> int:
+def next_level(level: int, recent_accuracy: list[float], fluent: bool = False) -> int:
+    """fluent: the last reading was at a good pace (words a minute >= the first speed stop):
+    then one session at FLUENT_ACCURACY moves up, instead of two at UP_ACCURACY."""
     if recent_accuracy and recent_accuracy[-1] < DOWN_ACCURACY:
         return max(1, level - 1)
     if len(recent_accuracy) >= 2 and min(recent_accuracy[-2:]) >= UP_ACCURACY:
+        return min(max(LEVELS), level + 1)
+    if fluent and recent_accuracy and recent_accuracy[-1] >= FLUENT_ACCURACY:
         return min(max(LEVELS), level + 1)
     return level
 

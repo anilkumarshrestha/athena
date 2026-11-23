@@ -49,7 +49,10 @@ def test_introduce_only_when_ready():
 
 def test_level_moves_one_step_at_a_time():
     assert next_level(1, [0.95, 0.92]) == 2
-    assert next_level(3, [0.95, 0.95]) == 3
+    assert next_level(3, [0.95, 0.95]) == 4  # sizes 4-6 exist now (pilot 2026-11-23)
+    assert next_level(6, [0.95, 0.95]) == 6
+    assert next_level(2, [0.96], fluent=True) == 3  # one fluent session is enough
+    assert next_level(2, [0.96]) == 2
     assert next_level(2, [0.95, 0.5]) == 1
     assert next_level(2, [0.8]) == 2
 

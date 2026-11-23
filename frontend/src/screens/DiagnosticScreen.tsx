@@ -49,6 +49,7 @@ export function DiagnosticScreen({ learnerId, lang, onDone }: { learnerId: strin
   const [error, setError] = useState<string | null>(null)
   const shownAt = useRef(performance.now())
   const run = useRef({ quick: 0, misses: 0 })
+  const times = useRef<Record<string, number>>({})
 
   useEffect(() => {
     api.diagnostic(learnerId, lang).then(setDeck).catch((e) => setError(String(e.message ?? e)))
@@ -105,12 +106,15 @@ export function DiagnosticScreen({ learnerId, lang, onDone }: { learnerId: strin
     if (!deck || !tier || !card) return
     const all = { ...answers, [card.id]: ok }
     setAnswers(all)
+    times.current[card.id] = Math.round(performance.now() - shownAt.current) // quick sentences place higher
     const quick = ok && performance.now() - shownAt.current < QUICK_MS
     run.current = { quick: quick ? run.current.quick + 1 : 0, misses: run.current.misses + (ok ? 0 : 1) }
 
     const isListen = tier.kind === 'listen'
     const lastCard = cardIdx + 1 >= tier.cards.length
-    const earlyPass = !isListen && run.current.quick >= EARLY_PASS
+    // early pass only with no slip in the round: the server scores every card asked, and one miss
+    // out of 4 used to fail there while the screen moved on (pilot 2026-11-23)
+    const earlyPass = !isListen && run.current.misses === 0 && run.current.quick >= EARLY_PASS
     const earlyFail = !isListen && run.current.misses >= MISSES_END
     if (!lastCard && !earlyPass && !earlyFail) return setCardIdx(cardIdx + 1)
 
@@ -121,7 +125,7 @@ export function DiagnosticScreen({ learnerId, lang, onDone }: { learnerId: strin
     run.current = { quick: 0, misses: 0 }
     if (next === -1) {
       api
-        .placement(learnerId, lang, all)
+        .placement(learnerId, lang, all, times.current)
         .then((r) => {
           sfx.tada() // the animal reached the far bank
           setResult(r)
@@ -203,7 +207,8 @@ export function DiagnosticScreen({ learnerId, lang, onDone }: { learnerId: strin
             {bi('बच्चालाई यो ठूलो स्वरमा पढ्न भन्नुहोस्।', 'Ask the child to read this aloud.')}
           </p>
           <div className="mb-8 flex min-h-72 items-center justify-center rounded-2xl border-2 border-b-4 border-line bg-card px-6 py-12">
-            <span key={card.id} className={`${story} text-[96px] leading-none font-semibold`}>{card.text}</span>
+            {/* a sentence card (the reading tier) is smaller and wraps, so it fits a phone */}
+            <span key={card.id} className={`${story} ${card.text.includes(' ') ? 'text-story-lg leading-snug' : 'text-[96px] leading-none'} text-center font-semibold`}>{card.text}</span>
           </div>
           <div className="flex gap-4">
             <button type="button" onClick={() => answer(false)} className={`${chunky} border-line-strong bg-card text-ink-2 hover:bg-paper-sunken`}>

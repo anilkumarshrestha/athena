@@ -9,7 +9,8 @@ Mistake kinds are named only when the arithmetic shows them:
   wrong_operation added when the problem took away, or took away when it added
 
 Maths has its own level per language (athena.maths.LEVELS: 1 = adding to 5, 2 = +/- to 10,
-3 = +/- to 20), separate from reading: a strong reader can still be new to sums.
+3 = +/- to 20, 4 = +/- to 50, 5 = +/- to 100), separate from reading: a strong reader can still
+be new to sums. The starting level comes from placement and age (athena.start).
 """
 
 DAY = 86400.0
@@ -17,11 +18,11 @@ MIN_FOR_STRUGGLE = 3  # problems of one kind before we call it hard
 STRUGGLE_BELOW = 0.5  # first-try rate
 UP_WINDOW, UP_NEEDED = 5, 4  # 4 of the last 5 right on the first try -> harder sums
 DOWN_RUN = 3  # 3 in a row not right on the first try -> easier sums
-MAX_LEVEL = 3
+MAX_LEVEL = 5
 PROBLEM_CAP_S = 180  # a problem left open counts for at most this toward daily time
 
 
-SLOW_S = {1: 40, 2: 50, 3: 60}  # first try right but after this long (reading included): "slow"
+SLOW_S = {1: 40, 2: 50, 3: 60, 4: 75, 5: 90}  # first try right but after this long (reading included): "slow"
 
 
 def first_try_result(correct: bool, secs: float, level: int) -> bool | None:

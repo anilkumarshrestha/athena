@@ -16,7 +16,10 @@ type Dashboard = components['schemas']['DashboardOut']
 type Activities = components['schemas']['ActivitiesOut']
 
 const LIMITS = [0, 10, 15, 20, 30] as const
-const MATHS_LEVEL: Record<number, string> = { 1: 'adding up to 5', 2: 'adding and taking away up to 10', 3: 'adding and taking away up to 20' }
+const MATHS_LEVEL: Record<number, string> = {
+  1: 'adding up to 5', 2: 'adding and taking away up to 10', 3: 'adding and taking away up to 20',
+  4: 'adding and taking away up to 50', 5: 'adding and taking away up to 100',
+}
 const glyph = unitGlyph // matras on a dotted circle: ◌ै
 
 function Stat({ label, value }: { label: string; value: string }) {

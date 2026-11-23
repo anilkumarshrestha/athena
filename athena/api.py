@@ -420,6 +420,7 @@ class DiagnosticOut(BaseModel):
 class PlacementRequest(BaseModel):
     language: Language
     responses: dict[str, bool]  # card id -> read it
+    times_ms: dict[str, int] = {}  # card id -> how long the card took (quick sentences place higher)
 
 
 class PlacementOut(BaseModel):
@@ -481,18 +482,23 @@ def set_placement(learner_id: str, req: PlacementRequest) -> PlacementOut:
     known_ids = {c.id for t in tiers for c in t.cards}
     if not req.responses or not set(req.responses) <= known_ids:
         raise HTTPException(400, "responses must be card ids from this learner's diagnostic")
-    p = place(req.language, tiers, req.responses)
+    p = place(req.language, tiers, req.responses, {k: v for k, v in req.times_ms.items() if k in known_ids})
     units = {u: UnitState("mastered", streak=3, seen=3) for u in p.mastered}
     units.update({u: UnitState("practicing", streak=0, seen=0) for u in p.practicing})
     learner.units[req.language] = units
-    learner.level[req.language] = p.level
+    # the letter game's result, with the child's age as a floor (athena/start.py)
+    from athena.start import start_levels
+
+    story_size, maths_level = start_levels(p.level, learner.profile.get("age"))
+    learner.level[req.language] = story_size
+    learner.maths = {**learner.maths, req.language: {"level": maths_level, "recent": []}}
     learner.history[req.language] = []
     # where the letter game placed the child: their quest starts here (athena/quest.py)
     from athena.stages import stage
     learner.settings = {**learner.settings, f"placed_{req.language}": stage(req.language, units).n}
     store.save()
     return PlacementOut(
-        level=p.level,
+        level=learner.level[req.language],  # with the age floor
         reached_tier=p.reached_tier,
         mastered=len(p.mastered),
         practicing=p.practicing,
@@ -950,7 +956,11 @@ def close_session(req: CloseRequest) -> CloseOut:
     history = learner.history[lang]
     history.append(accuracy)
     level_before = learner.level[lang]
-    learner.level[lang] = next_level(level_before, history)
+    # a fluent reading (fast as the first speed stop on the quest) can move up after one session
+    from athena.quest import SPEED
+
+    fluent = bool(a.wcpm) and a.wcpm >= SPEED.get(lang, SPEED["en"])[0]
+    learner.level[lang] = next_level(level_before, history, fluent)
 
     # Ready for more? Introduce the unseen units that unlock the most words.
     if should_introduce(units, history):
@@ -1817,7 +1827,7 @@ def teach_start(learner_id: str, language: Language) -> TeachOut:
     import uuid as _uuid
 
     from athena.insights import error_patterns
-    from athena.teach import MAX_SENTENCES, cat_sentences, plan_mistakes
+    from athena.teach import SUBTLE_FROM, cat_sentences, plan_mistakes, size_for
 
     learner = store.get_learner(learner_id)
     if not learner:
@@ -1832,7 +1842,9 @@ def teach_start(learner_id: str, language: Language) -> TeachOut:
         raise HTTPException(404, "read a story first")
     rng = _random.Random()
     story = rng.choice(stories[:5])  # one of the last few read
-    sentences = story["sentences"][:MAX_SENTENCES]
+    size = learner.level.get(language, 1)
+    n_mistakes, n_sentences = size_for(size)  # older, stronger readers: more, subtler mistakes
+    sentences = story["sentences"][:n_sentences]
     words = tokens(language, " ".join(sentences))
     display = display_words(language, sentences)
     name = learner.name[language]
@@ -1840,7 +1852,7 @@ def teach_start(learner_id: str, language: Language) -> TeachOut:
     readings = [r for st in stories for r in st["readings"]]
     prefer = [p.kind for p in error_patterns(language, readings)]
     practising = {u.split(":", 1)[1] for u in practice_targets(learner.units[language])}
-    mistakes = plan_mistakes(language, words, skip, prefer, practising, rng)
+    mistakes = plan_mistakes(language, words, skip, prefer, practising, rng, n_mistakes, size >= SUBTLE_FROM)
     if not mistakes:
         raise HTTPException(404, "no word to change in this story")
     cat = cat_sentences(language, sentences, [[d.indices for d in line] for line in display], words, mistakes)
@@ -2006,7 +2018,7 @@ def clap_round(learner_id: str, language: Language) -> list[ClapWordOut]:
     learner = store.get_learner(learner_id)
     if not learner:
         raise HTTPException(404, "learner not found")
-    words = round_words(language, allowed(learner.units[language]), _random.Random())
+    words = round_words(language, allowed(learner.units[language]), _random.Random(), story_size=learner.level.get(language, 1))
     out = []
     for w in words:
         noun = concrete_noun(language, w["word"])

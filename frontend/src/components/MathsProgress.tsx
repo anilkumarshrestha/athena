@@ -35,6 +35,8 @@ const LEVEL = {
   1: { ne: 'जोड, ५ सम्म', en: 'adding up to 5' },
   2: { ne: 'जोड र घटाउ, १० सम्म', en: 'adding and taking away up to 10' },
   3: { ne: 'जोड र घटाउ, २० सम्म', en: 'adding and taking away up to 20' },
+  4: { ne: 'जोड र घटाउ, ५० सम्म', en: 'adding and taking away up to 50' },
+  5: { ne: 'जोड र घटाउ, १०० सम्म', en: 'adding and taking away up to 100' },
 } as const
 
 const pct = (x: number | null | undefined) => (x == null ? '—' : `${Math.round(x * 100)}%`)

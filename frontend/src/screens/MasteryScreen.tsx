@@ -72,7 +72,7 @@ export function MasteryScreen({ learnerId, onBack }: { learnerId: string; onBack
               level <span className="text-stat font-medium text-ink">{learner.level[lang] ?? 1}</span> / 3
             </span>
             <span>
-              maths level <span className="text-stat font-medium text-ink">{learner.maths_level[lang] ?? 1}</span> / 3
+              maths level <span className="text-stat font-medium text-ink">{learner.maths_level[lang] ?? 1}</span> / 5
             </span>
             <span>
               last sessions:{' '}

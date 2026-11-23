@@ -169,7 +169,8 @@ Findings: too easy for class 2-3; English and Nepali mixed ("Leoसंग"); pic
 - [x] P1 One script: English verifier/shape/safety reject Devanagari; Nepali rejects Latin; case-ending hint only in Nepali prompts; Nepali names only; parent note uses the Nepali name
 - [x] P2 Theme = what the child picked: English food words; empty word list = not readable; unreadable favourite not offered; tile + picture from the story's own key word
 - [x] P3 Stories make sense: Flash-Lite coherence judge blocks and rewrites; pruned stories must pass it and keep the key word; single-subject templates; story mode from 25 readable words; eval metrics
-- [ ] P4 Difficulty: 5-card tiers + screen/server pass rule match; story sizes 4-6; sentence tier; start = max(age floor, letter game incl. speed); faster climb; maths levels 4-5 + start level; teach and clap scale with story size
+- [x] P4 Difficulty: 5-card tiers + screen/server pass rule match; story sizes 4-6; sentence tier; start = max(age floor, letter game incl. speed); faster climb; maths levels 4-5 + start level; teach and clap scale with story size
+- [ ] P4b Maths "times" (repeated adding 2x/5x/10x) for class 3: needs a × problem type (answer, meaning check, pictures)
 - [ ] P5 Measure: eval before/after (fallback, coherent, theme word, mixed script); native review of size 4-6 Nepali; second pilot with the same children
 
 ### UX-E2 Quest home (user feedback on UX-E: locks, follow progress, quest look, less crowding)

@@ -19,7 +19,7 @@ from statistics import median
 from athena.letter_map import letter_map
 from athena.mastery import UnitState
 
-STORIES_AFTER = {4: 2, 7: 3}  # after letter level 4: story size 2; after 7: story size 3
+STORIES_AFTER = {4: 2, 7: 3, 8: 4, 9: 5, 10: 6}  # after letter level 4: story size 2; ... 10: size 6
 SPEED = {"ne": [20, 30, 45], "en": [20, 40, 60]}  # 45: Nepal's grade-3 benchmark (UX_AUDIT §2)
 
 

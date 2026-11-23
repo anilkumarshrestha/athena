@@ -20,6 +20,18 @@ from athena.verifier.nepali import DecomposeError, decompose
 
 N_MISTAKES = 2
 MAX_SENTENCES = 4
+# Scales with the child's story size (pilot 2026-11-23: class 2-3 found 2 mistakes in 4 easy):
+# story size -> (mistakes, sentences). From size 3, subtler (still clearly audible) mistakes too.
+BY_SIZE = {1: (2, 4), 2: (2, 4), 3: (3, 6), 4: (3, 6), 5: (4, 8), 6: (4, 8)}
+SUBTLE_FROM = 3
+
+
+def size_for(story_size: int) -> tuple[int, int]:
+    """(mistakes the cat makes, sentences it reads) for a child at this story size."""
+    return BY_SIZE.get(story_size, (N_MISTAKES, MAX_SENTENCES))
+
+# Audible vowel-sign swaps for older readers (not ि/ी or ु/ू: they sound nearly alike when read)
+_NE_SUBTLE = {"े": "ै", "ै": "े", "ो": "ौ", "ौ": "ो"}
 
 _SWAP: dict[str, list[tuple[str, str]]] = {}
 for kinds, kind in ((ASPIRATION, "aspiration"), (RETROFLEX, "retroflex_dental")):
@@ -31,8 +43,9 @@ EN_VOWELS = "aeiou"
 EN_DIGRAPHS = ("sh", "ch", "th")
 
 
-def ne_changes(word: str) -> list[tuple[str, str, str]]:
-    """(cat's word, kind, the letter that changed) for every audible one-letter change."""
+def ne_changes(word: str, subtle: bool = False) -> list[tuple[str, str, str]]:
+    """(cat's word, kind, the letter that changed) for every audible one-letter change.
+    subtle: also vowel-sign swaps (े↔ै, ो↔ौ) for older readers."""
     try:
         aks = decompose(word)
     except DecomposeError:
@@ -47,12 +60,14 @@ def ne_changes(word: str) -> list[tuple[str, str, str]]:
                 out.append((rebuilt(a.text.replace(a.base, other, 1)), kind, a.base))
             if a.matra == "ा":
                 out.append((rebuilt(a.text.replace("ा", "", 1)), "vowel_sign", "ा"))
+            elif subtle and a.matra in _NE_SUBTLE:
+                out.append((rebuilt(a.text.replace(a.matra, _NE_SUBTLE[a.matra], 1)), "vowel_sign", a.matra))
             elif a.matra is None and not a.has_halanta and not a.modifiers and i > 0:
                 out.append((rebuilt(a.text + "ा"), "vowel_sign", "ा"))
     return [o for o in out if o[0] != word]
 
 
-def en_changes(word: str) -> list[tuple[str, str, str]]:
+def en_changes(word: str, subtle: bool = False) -> list[tuple[str, str, str]]:
     """From the phonics lexicon's spelling units, so only real sounds change: "may" (ay) and
     "far" (ar) are not short vowels; tricky words are left alone."""
     w = word.lower()
@@ -72,6 +87,11 @@ def en_changes(word: str) -> list[tuple[str, str, str]]:
         if x in EN_DIGRAPHS:
             out.append(("".join(g[:i]) + x[0] + "".join(g[i + 1:]), "digraph", x))
             break
+    if subtle:  # a vowel team read as its short vowel: rain -> ran, boat -> bot, feet -> fet
+        for i, x in enumerate(g):
+            if x in ("ai", "oa", "ee", "ea", "oo") and 0 < i < len(g) - 1:
+                out.append(("".join(g[:i]) + x[0] + "".join(g[i + 1:]), "vowel_team", x))
+                break
     return [o for o in out if o[0] != w]
 
 
@@ -82,10 +102,13 @@ def plan_mistakes(
     prefer_kinds: list[str],
     practising: set[str],
     rng: random.Random,
+    n: int = N_MISTAKES,
+    subtle: bool = False,
 ) -> list[dict]:
-    """Up to N_MISTAKES changes: [{index, word, cat_word, kind, unit}], best targets first.
+    """Up to n changes: [{index, word, cat_word, kind, unit}], best targets first.
     The child's own confusion kinds rank first, then changes touching a practised unit."""
-    changes = ne_changes if language == "ne" else en_changes
+    base = ne_changes if language == "ne" else en_changes
+    changes = lambda w: base(w, subtle)  # noqa: E731
     cands = []
     for i, w in enumerate(words):
         if w in skip or len(w) < 2:
@@ -100,7 +123,7 @@ def plan_mistakes(
     for *_, c in cands:
         if all(abs(c["index"] - x["index"]) > 1 for x in chosen):  # spread out, one per word
             chosen.append(c)
-        if len(chosen) == N_MISTAKES:
+        if len(chosen) == n:
             break
     return sorted(chosen, key=lambda c: c["index"])
 

@@ -25,7 +25,8 @@ from athena.retry import with_retry
 NE_DIGITS = "०१२३४५६७८९"
 DIGITS = frozenset(NE_DIGITS) | frozenset("0123456789")
 # level -> (max total, operations)
-LEVELS = {1: (5, ("+",)), 2: (10, ("+", "-")), 3: (20, ("+", "-"))}
+# 4-5 (pilot 2026-11-23: class 2-3 children found +/- to 20 too easy): bigger numbers, carrying.
+LEVELS = {1: (5, ("+",)), 2: (10, ("+", "-")), 3: (20, ("+", "-")), 4: (50, ("+", "-")), 5: (100, ("+", "-"))}
 # countable things a child can picture, preferred in this order when readable
 NE_OBJECTS = "केरा आँप स्याउ सुन्तला मकै अण्डा रोटी कुखुरा खसी चरा बिरालो कुकुर गाई बल कलम किताब".split()
 EN_OBJECTS = "cats dogs hens pigs cups pens hats eggs ducks fish".split()

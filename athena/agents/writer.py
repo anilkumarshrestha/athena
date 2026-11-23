@@ -56,6 +56,18 @@ STYLE = {
         "en": "Story shape (level 3): a tiny plot: a beginning, a small problem, a happy ending. Include one short line of speech in quotes.",
         "ne": "Story shape (level 3): a tiny plot: a beginning, a small problem, a happy ending. Include one short line of speech in quotes (\"आऊ!\" भनिन्).",
     },
+    4: {
+        "en": "Story shape (level 4, about 7 sentences): a real little story. Introduce the character and place, a problem that matters to them, two things they try, and how it ends. Use \"and\", \"but\", \"so\" to join ideas. One or two lines of speech.",
+        "ne": "Story shape (level 4, about 7 sentences): a real little story. Introduce the character and place, a problem that matters to them, two things they try, and how it ends. Join ideas with र, तर, त्यसैले. One or two lines of speech.",
+    },
+    5: {
+        "en": "Story shape (level 5, about 9 sentences): two short parts (a beginning and what happens next), a conversation between two characters, a feeling that changes from start to end, and an ending the child can predict but enjoys.",
+        "ne": "Story shape (level 5, about 9 sentences): two short parts, a conversation between two characters, a feeling that changes from start to end (दुखी → खुसी), and a satisfying ending.",
+    },
+    6: {
+        "en": "Story shape (level 6, about 11 sentences): beginning, middle and end. A problem, a wrong first try, help from a friend or family member, a solution, and what the character learned. Vary sentence starts (Then, Soon, At last).",
+        "ne": "Story shape (level 6, about 11 sentences): beginning, middle and end. A problem, a first try that does not work, help from a friend or family member, a solution, and what the character learned. Vary how sentences start (अनि, केही बेरपछि, अन्तमा).",
+    },
 }
 
 

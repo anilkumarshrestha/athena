@@ -35,7 +35,7 @@ def test_a_placed_child_skips_the_levels_they_already_knew():
 def test_a_child_with_every_letter_goes_on_to_stories_and_speed():
     units = _mastered("en", len(SEQUENCE["en"]))
     sessions = [{"lang": "en", "at": i, "wcpm": w} for i, w in enumerate([18, 25, 41, 44])]
-    stops, current = quest("en", units, placed=10, story_size=3, sessions=sessions)
+    stops, current = quest("en", units, placed=10, story_size=6, sessions=sessions)
     assert all(s.done for s in stops if s.kind in ("letters", "start", "stories"))
     speed = [s for s in stops if s.kind == "speed"]
     assert [s.done for s in speed] == [True, True, False]  # median of the last 3 readings: 41
