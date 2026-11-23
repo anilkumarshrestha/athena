@@ -38,6 +38,14 @@ export const api = {
     fetch(`/api/stories/${storyId}/words/${index}`).then(json<components['schemas']['WordHelpOut']>),
   letterAudioUrl: (lang: Language, unit: string) => `/api/letters/${lang}/${encodeURIComponent(unit)}/audio`,
   quest: (id: string, lang: Language) => fetch(`/api/learners/${id}/quest/${lang}`).then(json<Quest>),
+  growth: (id: string, lang: Language) => fetch(`/api/learners/${id}/growth/${lang}`).then(json<Growth>),
+  setPlan: (id: string, days_per_week: number, reading_time: number) =>
+    fetch(`/api/learners/${id}/plan`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ days_per_week, reading_time }),
+    }).then(json<Learner>),
+  planCalendarUrl: (id: string) => `/api/learners/${id}/plan.ics`,
   closeLetters: (learnerId: string, language: Language, results: Record<string, boolean>) =>
     fetch(`/api/learners/${learnerId}/letters/close`, {
       method: 'POST',
@@ -178,3 +186,18 @@ export const api = {
 export type MapUnit = { unit: string; state: 'mastered' | 'practicing' | 'unseen' | 'excluded' }
 export type QuestStop = { kind: 'start' | 'letters' | 'stories' | 'speed'; n: number; done: boolean; locked: boolean; units: MapUnit[] }
 export type Quest = { current: number; stops: QuestStop[] }
+
+// How a child has grown since the letter game (athena/growth.py), and the parent's plan.
+export type Growth = {
+  readings: number
+  since: number | null
+  start: { mastered: number; level: number }
+  now: { mastered: number; level: number }
+  total: number
+  speed_start: number | null
+  speed_now: number | null
+  benchmark: number
+  timeline: { day: string; mastered: number; level: number }[]
+  days_per_week: number
+  reading_time: number // minutes after midnight
+}

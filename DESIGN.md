@@ -526,6 +526,26 @@ a small `quest-shake`). Level numbers only for ages 9+. Under the current stop: 
 sticky Play button (`coral`) leads to the Play screen with every free-play activity. A child learning
 both languages switches paths with a नेपाली | English switch.
 
+
+### 6.15 `WeekDays`
+
+The days a child read this week, Sunday to Saturday (Nepal's week). Read = `leaf` fill with a tick;
+today = a `sun` ring; other days = outline. Counts up and starts fresh each week: never a streak, never
+"lost". From the server's reading times (`learner.read_at`), so every device agrees. `lg` on the done
+screen with "You read on N days this week!", `sm` on the child home and in the parent plan card.
+
+### 6.16 Parent: `GrowthCard`, `PlanCard`, `AskYourChild`
+
+The top of the parent view, before the details (UX_AUDIT §8.3). Adult surface: `radius-md`, 1px
+borders, mono tabular numbers.
+- `GrowthCard`: since the letter game, letters known, reading level and words a minute as
+  "start → now" tiles; a single `primary` line of the level by day (one series, DESIGN §2 dataviz);
+  speed against a guide (Nepali 45 a minute by grade 3, English 60), always labelled "a guide, not a test".
+  Computed in code from what each reading changed (`athena/growth.py`).
+- `PlanCard`: days a week (3-7) and a usual time, the week strip ("N of M planned days"), and
+  "Add to your phone calendar" (`/plan.ics`, a weekly reminder on Nepal's Sunday-Friday week).
+- `AskYourChild`: one question about the latest story, built in code from its title.
+
 ---
 
 ## 7. Screens (composition only)

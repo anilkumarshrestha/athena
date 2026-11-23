@@ -1,4 +1,6 @@
 import { AlertTriangle, ArrowLeft, Clock } from 'lucide-react'
+import { learns } from '../learner'
+import { AskYourChild, GrowthCard, PlanCard } from '../components/GrowthCard'
 import { useEffect, useState } from 'react'
 import type { components } from '../api-types'
 import { api, type Language } from '../api'
@@ -40,7 +42,13 @@ export function ParentScreen({ learnerId, onBack }: { learnerId: string; onBack:
   const [history, setHistory] = useState<components['schemas']['HistoryItemOut'][] | null>(null)
 
   useEffect(() => {
-    api.dashboard(learnerId).then(setD).catch((e) => setError(String(e.message ?? e)))
+    api
+      .dashboard(learnerId)
+      .then((x) => {
+        setD(x)
+        if (!learns(x.learner, 'ne')) setLang('en') // an English-only child: start on English
+      })
+      .catch((e) => setError(String(e.message ?? e)))
     api.history(learnerId).then(setHistory).catch(() => {})
   }, [learnerId])
 
@@ -55,6 +63,9 @@ export function ParentScreen({ learnerId, onBack }: { learnerId: string; onBack:
   const w = d.week[lang]
   const name = d.learner.name
   const story = lang === 'ne' ? 'font-story-ne' : 'font-story-en'
+  const langs = (['ne', 'en'] as const).filter((l) => learns(d.learner, l)) // only what the child learns
+  // the latest story read in this language (newest first), for "ask your child"
+  const lastTitle = (d.recent as { lang?: string; title?: string }[]).find((s) => s.lang === lang && s.title && s.title !== 'letters')?.title ?? null
 
   return (
     <main className="mx-auto max-w-[960px] px-4 py-8 font-ui md:px-8">
@@ -71,18 +82,18 @@ export function ParentScreen({ learnerId, onBack }: { learnerId: string; onBack:
       )}
       <p className="m-0 mb-3 text-body text-ink-3">{bi("अभिभावकका लागि", "For parents: this week, what's hard, and how to help at home.")}</p>
       <ul className="m-0 mb-6 flex list-none flex-wrap gap-2 p-0 text-small">
-        {(['ne', 'en'] as const).map((l) => (
+        {langs.map((l) => (
           <li key={l} className="flex items-center gap-2 rounded-lg border border-line bg-card px-3 py-2">
             <span className="font-semibold">{l === 'ne' ? 'Nepali' : 'English'}:</span>
             <StageBadge stage={d.learner.stage[l]} lang={l} />
             <span>
               {d.learner.stage[l].mastered} of {d.learner.stage[l].total} {l === 'ne' ? 'letters' : 'sounds'} mastered
               {d.learner.stage[l].next_name ? ` · ${d.learner.stage[l].next_at - d.learner.stage[l].mastered} more to ${d.learner.stage[l].next_name}` : ''}
-              {' '}· story size {d.learner.level[l] ?? 1} of 3
+              {' '}· story size {d.learner.level[l] ?? 1} of 6
             </span>
           </li>
         ))}
-        {(['ne', 'en'] as const).map((l) => (
+        {langs.map((l) => (
           <li key={`m${l}`} className="flex items-center gap-2 rounded-lg border border-line bg-card px-3 py-2">
             <span className="font-semibold">Maths ({l === 'ne' ? 'ने' : 'EN'}):</span>
             <LevelStars level={d.learner.maths_level[l] ?? 1} size={14} />
@@ -92,13 +103,18 @@ export function ParentScreen({ learnerId, onBack }: { learnerId: string; onBack:
       </ul>
 
       <div role="tablist" className="mb-6 flex gap-1">
-        {(['ne', 'en'] as const).map((l) => (
+        {langs.map((l) => (
           <button key={l} role="tab" aria-selected={lang === l} type="button" onClick={() => setLang(l)}
             className={`min-h-10 rounded-md px-4 text-body font-medium ${lang === l ? 'bg-primary-soft text-primary' : 'text-ink-2 hover:bg-paper-sunken'}`}>
             {l === 'ne' ? 'नेपाली पढाइ' : 'English reading'}
           </button>
         ))}
       </div>
+
+      {/* first: has my child grown, against our plan, and one thing to do today (UX_AUDIT §8.3) */}
+      <GrowthCard learnerId={learnerId} lang={lang} />
+      <PlanCard learner={d.learner} lang={lang} />
+      <AskYourChild name={{ ne: name.ne ?? name.en, en: name.en ?? name.ne }} title={lastTitle} />
 
       <ProfileInsights learnerId={learnerId} lang={lang} />
 

@@ -191,13 +191,13 @@ Findings: too easy for class 2-3; English and Nepali mixed ("Leoसंग"); pic
 - [ ] Q5 Understanding stops on the path, with UX-G
 
 ### UX-F Parent plan, growth, weekly days [P1, P4]
-- [ ] F1 Profile: plan (days/week, time anchor, goal, minutes); move `daily_goal` out of child onboarding [A3]
+- [x] F1 Plan: days a week + usual time (`PUT /plan`, settings); the daily time is the limit (P9) [A3]
 - [ ] F2 Onboarding: grown-up plan step at the end; goal auto-written from placement + age
-- [ ] F3 Plan editable in parent view
-- [ ] F4 Per-session progress snapshot (level, mastered count, WCPM, comprehension); tests [A1]
-- [ ] F5 `GrowthCard` (start → now, level line, benchmark band "a guide"), `WeekDays` ("4 of 5 planned days", no reset), `AskYourChild`
-- [ ] F6 Parent view order: plan + growth → one thing → this week → struggles → rest folded [A4, A5]
-- [ ] F7 .ics calendar export
+- [x] F3 Plan editable in the parent view (`PlanCard`)
+- [x] F4 Progress over time without snapshots: read back from each reading's letter changes (`athena/growth.py`); tests [A1]
+- [x] F5 `GrowthCard` (start → now, level line, speed vs a guide), `WeekDays` ("N of M planned days"), `AskYourChild` (DESIGN §6.15-6.16)
+- [x] F6 Parent view: growth, plan and one thing first; only the languages the child learns [A4, A5]
+- [x] F7 .ics calendar export (`/plan.ics`, Nepal's Sunday-Friday week)
 - [ ] F8 2-weekly letter-game check-in inside the Today path [C15]
 
 ### UX-G Checking understanding [P7, C17]
