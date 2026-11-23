@@ -57,7 +57,7 @@ CHILD: dict[str, dict[str, str]] = {
         "warm_up": "तयार हुऔँ! अक्षर छोएर सुन।",
         "done_today": "आज राम्रो पढ्यौ!",
         # the quest path and the play screen
-        "quest_locked": "पहिले यो सक!",
+        "quest_locked": "पहिले यो सक्नुस्!",  # native review: "सक!" is curt, even to a child
         "stop_up": "बाटोमा नयाँ ठाउँ पुग्यौ!",
         "play_title": "के खेल्ने?",
     },

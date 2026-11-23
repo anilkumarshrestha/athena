@@ -14,7 +14,7 @@ grown-up lines use तपाईं / -नुहोस्. `{…}` is filled in b
 | Today's path | आजको पढाइ! | Today's reading! |
 | Warm-up done | म तयार! | I'm ready! |
 | Tomorrow's story | भोलि {जनावर}को कथा! | Tomorrow: a story about your {animal}! |
-| Locked quest stop | पहिले यो सक! | Finish this one first! |
+| Locked quest stop | ~~पहिले यो सक!~~ → **पहिले यो सक्नुस्!** (reviewed: "सक!" is rude) | Finish this one first! |
 | Play screen | के खेल्ने? | What shall we play? |
 | New stop reached (under 9) | बाटोमा नयाँ ठाउँ पुग्यौ! | You reached a new stop on your path! |
 
@@ -106,3 +106,21 @@ naturalness, and whether each reads as one small story.
 ## Your notes
 
 (Write corrections here, or on the lines above. They go into `eval/human_review.md` and the code.)
+
+## F. Short commands to the child: polite enough?
+
+"पहिले यो सक!" read as rude and is now "पहिले यो सक्नुस्!". These use the same plain form. Mark any
+that should be softer too (e.g. -नुस् or a "let's" form like सँगै हेरौँ):
+
+| Line | Where |
+|---|---|
+| तिम्रो चित्र छान! | onboarding: pick your picture |
+| तिम्रो पढ्ने साथी छान! | onboarding: pick your buddy |
+| सुन, अनि त्यही अक्षर छान। | letter game |
+| शब्दको हरेक टुक्रामा एक पटक ताली बजाऊ। हेर! | clap the word |
+| यो त मैले ठीक पढेँ जस्तो लाग्छ। फेरि सुन! | teach the buddy |
+| हो, मैले गल्ती गरेँ! अब तिमी देखाऊ। | maths, buddy's mistake |
+| तयार हुऔँ! अक्षर छोएर सुन। | warm-up |
+| फेरि सुन | replay button |
+| पहिले एउटा कथा पढ, अनि {buddy}लाई सिकाउन आऊ। | teach, no story yet |
+| कथा राम्ररी पढ्दै जाऊ, कथा ठूला हुँदै जान्छन्। | quest: bigger stories |

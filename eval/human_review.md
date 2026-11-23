@@ -103,3 +103,14 @@ stories, all masculine (लियो, गयो, धोयो, बोलाय�
 ```
 
 **Verdict:** approved by the native reviewer as written. No changes.
+
+## 7 — locked quest stop (2026-11-23)
+
+```
+पहिले यो सक!          (rude: a bare command)
+पहिले यो सक्नुस्!      (approved)
+```
+
+**Action:** `athena/phrases.py` `quest_locked` changed; the spoken line is regenerated on next use
+(and shipped by `scripts/warm_sounds.py`). Other short child commands (सुन, छान, हेर, देखाऊ) are
+listed in `eval/nepali_review_batch_2.md` for the same check.
