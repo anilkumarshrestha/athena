@@ -612,11 +612,18 @@ PREFETCH_ENGINE = "adk"  # background stories: the ADK agent's better Nepali, it
 PREFETCH_BUDGET_S = 45  # the child is on the result screen meanwhile
 
 
+def effective_size(learner: Learner, language: Language) -> int:
+    """The story size to write at now: the child's size, capped by how many words they can read
+    (progression.size_cap). Used to plan, and to check a prepared story still fits."""
+    from athena.lexicon import decodable_words
+
+    words = len(decodable_words(language, allowed(learner.units[language])))
+    return min(learner.level[language], size_cap(language, words))
+
+
 def _compose(learner: Learner, language: Language, theme: str | None = None, engine: str | None = None,
              budget_s: float = STORY_BUDGET_S):
     """Plan + generate + verify a story, with its picture started in parallel. Not stored yet."""
-    from athena.lexicon import decodable_words
-
     units = learner.units[language]
     revisit, recent_themes, recent_titles = _recent(learner, language)
     p = plan(
@@ -625,8 +632,7 @@ def _compose(learner: Learner, language: Language, theme: str | None = None, eng
         learner.name[language],
         theme=theme,
         target_units=practice_targets(units)[:3] or None,  # practise what is being learned
-        # the child's story size, capped by how many words they can read (progression.size_cap)
-        level=min(learner.level[language], size_cap(language, len(decodable_words(language, allowed(units))))),
+        level=effective_size(learner, language),  # capped by readable words
         personal=personal_themes(learner.profile.get("favorite_animal"), learner.profile.get("favorite_food"),
                         learner.profile.get("activity")),
         setting=SETTINGS.get(learner.profile.get("setting", "")),
@@ -847,7 +853,9 @@ def _take_prefetched(learner: Learner, language: Language, theme: str | None = N
         return None
     if base_theme(result.plan.theme) in learner.controls.get("avoid_themes", []):
         return None  # the parent has since asked to avoid this theme
-    if result.plan.level != learner.level[language] or result.outcome == "wordlist":
+    # the size it was written at must still be the size to write at (capped, not the stored size:
+    # comparing with the stored one threw every prepared story away for capped children)
+    if result.plan.level != effective_size(learner, language) or result.outcome == "wordlist":
         return None
     name = learner.name[language]
     names = frozenset(name.split()) | frozenset(name.lower().split())
