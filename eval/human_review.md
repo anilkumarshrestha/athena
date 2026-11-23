@@ -114,3 +114,17 @@ stories, all masculine (लियो, गयो, धोयो, बोलाय�
 **Action:** `athena/phrases.py` `quest_locked` changed; the spoken line is regenerated on next use
 (and shipped by `scripts/warm_sounds.py`). Other short child commands (सुन, छान, हेर, देखाऊ) are
 listed in `eval/nepali_review_batch_2.md` for the same check.
+
+## 8 — batch 2, part 1: warmer, politer child lines (2026-11-23)
+
+| Was | Now |
+|---|---|
+| नमस्ते {नाम}! पढ्न तयार? | नमस्ते {नाम}! पढ्न तयार हुनुहुन्छ? |
+| फेरि सुन | फेरि सुन्नुस् |
+| म तयार! | म तयार छु! |
+| भोलि {जनावर}को कथा! | भोलि {जनावर}को कथा हेर्छौ है त! |
+| के खेल्ने? | हामी के खेल्ने त? |
+| बाटोमा नयाँ ठाउँ पुग्यौ! | नयाँ ठाउँ पुग्यौ! |
+
+**Pattern:** complete, friendly sentences (verb included, a "let's"/"we" form, a soft है त) and
+polite forms for instructions. Applied in `athena/phrases.py` and the screens.

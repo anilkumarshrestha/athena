@@ -10,7 +10,7 @@ export function SpeakButton({ urls, size = 'tap', className = '' }: { urls: stri
     <button
       type="button"
       onClick={() => say(...urls)}
-      aria-label={bi('फेरि सुन', 'Hear it again')}
+      aria-label={bi('फेरि सुन्नुस्', 'Hear it again')}
       className={`flex ${size === 'core' ? 'size-tap-core' : 'size-tap'} shrink-0 items-center justify-center rounded-full border-2 border-b-4 border-sky-edge bg-sky-soft text-ink transition-colors duration-150 active:translate-y-1 active:border-b-2 ${className}`}
     >
       <Volume2 size={size === 'core' ? 32 : 26} strokeWidth={2} />

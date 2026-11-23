@@ -69,7 +69,7 @@ export function DoneScreen({ learnerId, onHome }: { learnerId: string; onHome: (
         <div className="flex w-full items-center gap-4 rounded-2xl border-2 border-dashed border-line-strong px-4 py-3 text-left">
           {animal.pic && <img src={animal.pic} alt="" className="size-20 shrink-0 rounded-xl object-cover" />}
           <p className={`m-0 ${font} text-child-label font-semibold`}>
-            {isNe ? `भोलि ${animal.ne}को कथा!` : `Tomorrow: a story about your ${animal.en.toLowerCase()}!`}
+            {isNe ? `भोलि ${animal.ne}को कथा हेर्छौ है त!` : `Tomorrow: a story about your ${animal.en.toLowerCase()}!`}
           </p>
         </div>
 

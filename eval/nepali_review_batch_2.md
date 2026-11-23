@@ -8,15 +8,15 @@ grown-up lines use तपाईं / -नुहोस्. `{…}` is filled in b
 
 | Where | Nepali | Meaning |
 |---|---|---|
-| Opening the app | नमस्ते {नाम}! पढ्न तयार? | Hi {name}! Ready to read? |
+| Opening the app | ✓ नमस्ते {नाम}! पढ्न तयार हुनुहुन्छ? | Hi {name}! Ready to read? |
 | Maths, buddy answers first | मेरो उत्तर: ७। ठीक हो? | My answer: 7. Am I right? |
-| Replay button (screen reader) | फेरि सुन | Hear it again |
+| Replay button (screen reader) | ✓ फेरि सुन्नुस् | Hear it again |
 | Today's path | आजको पढाइ! | Today's reading! |
-| Warm-up done | म तयार! | I'm ready! |
-| Tomorrow's story | भोलि {जनावर}को कथा! | Tomorrow: a story about your {animal}! |
+| Warm-up done | ✓ म तयार छु! | I'm ready! |
+| Tomorrow's story | ✓ भोलि {जनावर}को कथा हेर्छौ है त! | Tomorrow: a story about your {animal}! |
 | Locked quest stop | ~~पहिले यो सक!~~ → **पहिले यो सक्नुस्!** (reviewed: "सक!" is rude) | Finish this one first! |
-| Play screen | के खेल्ने? | What shall we play? |
-| New stop reached (under 9) | बाटोमा नयाँ ठाउँ पुग्यौ! | You reached a new stop on your path! |
+| Play screen | ✓ हामी के खेल्ने त? | What shall we play? |
+| New stop reached (under 9) | ✓ नयाँ ठाउँ पुग्यौ! | You reached a new stop on your path! |
 
 ## B. Shown to the child
 

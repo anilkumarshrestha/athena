@@ -60,12 +60,12 @@ def test_learner_phrase_uses_their_name_and_buddy_only_in_their_family(monkeypat
     learner = store.get_learner("sita")
     own(c, learner)
     assert c.get(f"/api/learners/{learner.id}/phrase/ne/greet").status_code == 200
-    assert spoken[-1] == ("ne", f"नमस्ते {learner.name['ne']}! पढ्न तयार?")
+    assert spoken[-1] == ("ne", f"नमस्ते {learner.name['ne']}! पढ्न तयार हुनुहुन्छ?")
     r = c.get(f"/api/learners/{learner.id}/phrase/en/teach_first")
     assert r.status_code == 200 and r.headers["cache-control"].startswith("private")
     assert c.get(f"/api/learners/{learner.id}/phrase/en/nope").status_code == 404
     assert c.get(f"/api/learners/{learner.id}/phrase/ne/tomorrow").status_code == 200
-    assert spoken[-1] == ("ne", "भोलि बाख्राको कथा!")  # Sita's favourite animal: goat
+    assert spoken[-1] == ("ne", "भोलि बाख्राको कथा हेर्छौ है त!")  # Sita's favourite animal: goat
 
     import athena.api as api
 

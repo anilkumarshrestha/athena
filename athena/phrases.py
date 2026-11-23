@@ -58,8 +58,8 @@ CHILD: dict[str, dict[str, str]] = {
         "done_today": "आज राम्रो पढ्यौ!",
         # the quest path and the play screen
         "quest_locked": "पहिले यो सक्नुस्!",  # native review: "सक!" is curt, even to a child
-        "stop_up": "बाटोमा नयाँ ठाउँ पुग्यौ!",
-        "play_title": "के खेल्ने?",
+        "stop_up": "नयाँ ठाउँ पुग्यौ!",
+        "play_title": "हामी के खेल्ने त?",
     },
     "en": {
         "clap_intro": "Clap once for each part of the word. Watch!",
@@ -130,9 +130,9 @@ def for_learner(lang: str, key: str, name: str, buddy: str, animal: str = "") ->
     profile (never from the request). None for an unknown key."""
     lines = {
         "ne": {
-            "greet": f"नमस्ते {name}! पढ्न तयार?",
+            "greet": f"नमस्ते {name}! पढ्न तयार हुनुहुन्छ?",
             "teach_first": f"पहिले एउटा कथा पढ, अनि {buddy}लाई सिकाउन आऊ।",
-            "tomorrow": f"भोलि {animal}को कथा!",
+            "tomorrow": f"भोलि {animal}को कथा हेर्छौ है त!",
         },
         "en": {
             "greet": f"Hi {name}! Ready to read?",

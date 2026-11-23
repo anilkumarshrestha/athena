@@ -102,7 +102,7 @@ export function LevelUpCard({
               <LevelNumber n={after.n} size="lg" /> {say(lang, `तह ${neNum(after.n)} पुग्यौ!`, `You reached Level ${after.n}!`)}
             </>
           ) : (
-            say(lang, 'बाटोमा नयाँ ठाउँ पुग्यौ!', 'You reached a new stop on your path!')
+            say(lang, 'नयाँ ठाउँ पुग्यौ!', 'You reached a new stop on your path!')
           )}
         </p>
       )}

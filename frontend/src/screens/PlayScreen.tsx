@@ -40,7 +40,7 @@ export function PlayScreen({ learnerId, onBack }: { learnerId: string; onBack: (
         <button type="button" onClick={onBack} aria-label="Back" className="flex size-tap-core shrink-0 items-center justify-center rounded-full text-ink-2 hover:bg-paper-sunken">
           <ArrowLeft size={32} strokeWidth={1.75} />
         </button>
-        <h1 className={`m-0 flex-1 ${font(lang)} text-child-title font-bold`}>{lang === 'ne' ? 'के खेल्ने?' : 'What shall we play?'}</h1>
+        <h1 className={`m-0 flex-1 ${font(lang)} text-child-title font-bold`}>{lang === 'ne' ? 'हामी के खेल्ने त?' : 'What shall we play?'}</h1>
         <SpeakButton urls={[line]} />
       </div>
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">

@@ -51,7 +51,7 @@ export function WarmUpScreen({ learnerId, lang, onBack }: { learnerId: string; l
         <WarmUpTiles lang={lang} units={l.units[lang] ?? []} />
         <button type="button" onClick={ready}
           className="flex min-h-tap-core items-center gap-2 rounded-2xl border-2 border-b-4 border-primary-hover bg-primary px-8 text-child-label font-bold text-on-primary active:translate-y-1">
-          <Check size={28} strokeWidth={2.5} /> <span className={font}>{isNe ? 'म तयार!' : "I'm ready!"}</span>
+          <Check size={28} strokeWidth={2.5} /> <span className={font}>{isNe ? 'म तयार छु!' : "I'm ready!"}</span>
         </button>
       </section>
     </main>
