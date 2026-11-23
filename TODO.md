@@ -167,7 +167,7 @@ IDs in brackets are audit findings (C = child, A = adult).
 ### PILOT-1 Fixes from the school pilot (2026-11-23: 6 children, class 1-3, ages 7-9)
 Findings: too easy for class 2-3; English and Nepali mixed ("Leoसंग"); picked mango, got plum; some stories were random words.
 - [x] P1 One script: English verifier/shape/safety reject Devanagari; Nepali rejects Latin; case-ending hint only in Nepali prompts; Nepali names only; parent note uses the Nepali name
-- [ ] P2 Theme = what the child picked: English food words; empty word list = not readable; unreadable favourite not offered; tile + picture from the story's own key word
+- [x] P2 Theme = what the child picked: English food words; empty word list = not readable; unreadable favourite not offered; tile + picture from the story's own key word
 - [ ] P3 Stories make sense: Flash-Lite coherence judge blocks and rewrites; pruned stories must pass it and keep the key word; single-subject templates; story mode from 25 readable words; eval metrics
 - [ ] P4 Difficulty: 5-card tiers + screen/server pass rule match; story sizes 4-6; sentence tier; start = max(age floor, letter game incl. speed); faster climb; maths levels 4-5 + start level; teach and clap scale with story size
 - [ ] P5 Measure: eval before/after (fallback, coherent, theme word, mixed script); native review of size 4-6 Nepali; second pilot with the same children

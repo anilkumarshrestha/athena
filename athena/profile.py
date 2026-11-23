@@ -69,11 +69,12 @@ ANIMALS: dict[str, tuple[str, list[str], list[str]]] = {
     "yak": ("yak", ["याक"], ["yak"]),
 }
 FOODS: dict[str, tuple[str, list[str], list[str]]] = {
-    "dal_bhat": ("dal bhat", ["भात", "दाल"], []),
-    "momo": ("momo dumplings", ["मोमो"], []),
-    "roti": ("roti", ["रोटी"], []),
-    "mango": ("mangoes", ["आँप"], []),
-    "banana": ("bananas", ["केरा"], []),
+    # English words too (pilot 2026-11-23: with none, an English mango story came out about plums)
+    "dal_bhat": ("dal bhat", ["भात", "दाल"], ["rice"]),
+    "momo": ("momo dumplings", ["मोमो"], ["momo", "momos"]),
+    "roti": ("roti", ["रोटी"], ["roti", "rotis"]),
+    "mango": ("mangoes", ["आँप"], ["mango", "mangos"]),
+    "banana": ("bananas", ["केरा"], ["banana", "bananas"]),
     "milk": ("a glass of milk", ["दूध"], ["milk"]),
     "corn": ("roasted corn", ["मकै"], ["corn"]),
     "egg": ("eggs", ["अण्डा"], ["egg", "eggs"]),

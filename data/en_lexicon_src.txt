@@ -152,3 +152,7 @@ l.a.mb +s th.u.mb +s c.r.u.mb +s
 # ---- numbers, colours, everyday --------------------------------------------------
 th.r.ee s.e.v.e.n
 s.k.y s.n.ow p.a.th +s
+
+# ---- foods children pick as favourites (pilot 2026-11-23: mango became plum) ----
+# Schwa / final long vowel tolerated as in the rules above; proper food names kept whole.
+m.a.ng.o +s b.a.n.a.n.a +s m.o.m.o +s r.o.t.i +s

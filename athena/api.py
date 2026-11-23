@@ -644,8 +644,11 @@ def _compose(learner: Learner, language: Language, theme: str | None = None, eng
         if (found := shelf.readable(learner, language, verifier_for(language, allowed(units), names))):
             image_future.cancel()
             return found
-    if result.outcome in ("template", "wordlist") and learner.controls.get("pictures", True):
-        # The fallback text is not about the planned theme: draw what the child will read instead.
+    text = " ".join([result.title, *result.sentences])
+    off_theme = bool(p.key_words) and not any(k in text for k in p.key_words)  # e.g. pruned away
+    if (result.outcome in ("template", "wordlist") or off_theme) and learner.controls.get("pictures", True):
+        # The text is not about the planned theme: draw what the child will read instead, so the
+        # picture never shows a mango for a story without one (pilot 2026-11-23).
         image_future.cancel()
         image_future = _pool.submit(illustrator.illustrate, " ".join([result.title, *result.sentences]))
     return result, image_future

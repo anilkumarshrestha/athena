@@ -99,10 +99,15 @@ PERSONAL_SHARE = 0.6
 
 
 def _resolve(theme: Theme, language: Language, mastery: frozenset[str]) -> tuple[bool, list[str], list[str]]:
-    """(every key thing readable?, readable key words to use, natural words to avoid)."""
+    """(every key thing readable?, readable key words to use, natural words to avoid).
+    A personal theme with no words in this language is not readable: the writer would have to
+    swap the thing for whatever it can spell (pilot: mango became plum)."""
     v = verifier_for(language, mastery)
     use, avoid, ok = [], [], True
-    for group in getattr(theme, language):
+    groups = getattr(theme, language)
+    if not groups and (theme.ne or theme.en):  # has key things, but none in this language
+        return False, [], []
+    for group in groups:
         readable = [w for w in group if v.verify(w).ok]
         if readable:
             use.append(readable[0])
@@ -138,6 +143,11 @@ def plan(
 
     if theme:  # explicit theme (e.g. the child picked it): honour it, personal ones included
         chosen = next((t for t in [*(personal or []), *THEMES] if t.text == theme), None) or _BY_TEXT.get(theme, Theme(theme))
+        if not _resolve(chosen, language, mastery)[0]:
+            # its key thing can't be read (any more): another readable theme, never "a story about
+            # mangoes, but don't write mango"
+            fallback = [t for t in [*(personal or []), *THEMES] if _resolve(t, language, mastery)[0]]
+            chosen = rng.choice(fallback) if fallback else chosen
     else:
         mine = [t for t in personal or [] if _resolve(t, language, mastery)[0]]
         mine = [t for t in mine if t.text not in recent] or mine  # no repeats, unless nothing else fits
