@@ -4,6 +4,7 @@ import { api, type Language, type Learner, type Quest } from '../api'
 import { DotLoader } from '../components/DotLoader'
 import { LevelStars } from '../components/LevelStars'
 import { QuestPath } from '../components/QuestPath'
+import { WeekDays } from '../components/WeekDays'
 import { accentOf, gainedStar, goalOf, learns, setLastLearner, showsLevelNumbers } from '../learner'
 import { sfx, soundOn } from '../sound'
 import { learnerPhraseUrl, say } from '../speech'
@@ -87,6 +88,9 @@ export function ChildHome({ learnerId, onSwitch }: { learnerId: string; onSwitch
           </div>
         </div>
       </header>
+
+      {/* the days they read this week: coming back is rewarded, nothing is ever lost */}
+      <div className="mb-4 flex justify-center"><WeekDays readAt={l.read_at ?? []} lang={homeLang(l)} size="sm" /></div>
 
       {/* a child learning both languages: one path each */}
       {langs.length > 1 && (

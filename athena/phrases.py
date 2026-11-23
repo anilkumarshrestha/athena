@@ -55,7 +55,7 @@ CHILD: dict[str, dict[str, str]] = {
         # today's reading: warm-up -> story -> one game -> done for today (UX-D)
         "today_go": "आजको पढाइ!",
         "warm_up": "तयार हुऔँ! अक्षर छोएर सुन।",
-        "done_today": "आज राम्रो पढ्यौ। भोलि भेटौँ!",
+        "done_today": "आज राम्रो पढ्यौ!",
         # the quest path and the play screen
         "quest_locked": "पहिले यो सक!",
         "stop_up": "बाटोमा नयाँ ठाउँ पुग्यौ!",
@@ -96,7 +96,7 @@ CHILD: dict[str, dict[str, str]] = {
         "teach_done": "You're a great teacher!",
         "today_go": "Today's reading!",
         "warm_up": "Warm up! Tap a sound to hear it.",
-        "done_today": "Great reading today. See you tomorrow!",
+        "done_today": "Great reading today!",
         "quest_locked": "Finish this one first!",
         "stop_up": "You reached a new stop on your path!",
         "play_title": "What shall we play?",

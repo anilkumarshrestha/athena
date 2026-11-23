@@ -18,7 +18,8 @@ AgeId = Literal["4", "5", "6", "7", "8", "9", "10"]  # 10 = 10 or older; ages 4-
 LanguagesId = Literal["ne", "en", "both"]  # what the child is learning to read
 ActivityId = Literal["kite", "football", "dancing", "drawing", "singing", "cycling"]
 BuddyId = Literal["cat", "dog", "goat", "bird", "rabbit"]  # the reading buddy: avatar + "teach the ..."
-GoalId = Literal["5", "10", "15"]  # daily goal in minutes (the child's goal, not the parent's limit)
+GoalId = Literal["5", "10", "15", "30", "60", "0"]  # daily time in minutes, set by the grown-up at onboarding; "0" = no limit
+# It is also the daily time limit (settings.daily_minutes): one setting, not two (2026-11-23).
 
 # buddy -> (Nepali, English): pictured nouns (athena/agents/picture.py)
 BUDDIES: dict[str, tuple[str, str]] = {

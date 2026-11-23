@@ -93,10 +93,12 @@ const AVATARS: Tile<NonNullable<Create['avatar']>>[] = [
   { id: 'monkey', ne: 'बाँदर', en: 'Monkey', pic: av('monkey') },
   { id: 'giraffe', ne: 'जिराफ', en: 'Giraffe', pic: av('giraffe') },
 ]
+// The daily time, chosen by the grown-up: it is also the daily time limit (one setting).
 const GOALS: Tile<NonNullable<Create['daily_goal']>>[] = [
-  { id: '5', ne: '५ मिनेट · सजिलो', en: '5 min · Easy' },
-  { id: '10', ne: '१० मिनेट · नियमित', en: '10 min · Regular' },
-  { id: '15', ne: '१५ मिनेट · धेरै', en: '15 min · Keen' },
+  { id: '15', ne: '१५ मिनेट', en: '15 min' },
+  { id: '30', ne: '३० मिनेट', en: '30 min' },
+  { id: '60', ne: '६० मिनेट', en: '60 min' },
+  { id: '0', ne: 'सीमा छैन', en: 'No limit' },
 ]
 
 type Answers = {
@@ -136,7 +138,7 @@ const NOTE: Partial<Record<Step['key'], string>> = {
   activity: 'Stories will sometimes be about it, too.',
   setting: 'Only a general setting, never an exact place.',
   buddy: 'The buddy is on the learner card, and the child teaches it in "Teach the buddy".',
-  goal: "The child's own goal, shown on the learner card. The parent's time limit is separate.",
+  goal: "For the grown-up: the daily time limit. After it, the child sees \"see you tomorrow\". Change it any time in For grown-ups.",
 }
 
 export function AddLearner({ onDone, onBack }: { onDone: (learnerId: string, languages: string) => void; onBack: () => void }) {
@@ -175,7 +177,7 @@ export function AddLearner({ onDone, onBack }: { onDone: (learnerId: string, lan
         activity: a.activity ?? null,
         setting: a.setting ?? 'hills',
         buddy: a.buddy ?? 'cat',
-        daily_goal: a.goal ?? '10',
+        daily_goal: a.goal ?? '30',
         avatar: a.avatar ?? null, // none chosen: the server gives a steady default
         start: 'beginner', // the card check right after sets the real starting point
       })

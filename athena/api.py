@@ -94,6 +94,7 @@ class LearnerOut(BaseModel):
     settings: dict[str, int]
     maths_level: dict[str, int]
     used_today: int = 0  # minutes today (reading + maths): the daily goal on the card
+    read_at: list[float] = []  # when the child read in the last 8 days (the week strip: days they came)
     controls: dict  # {"maths", "teach", "pictures": bool, "avoid_themes": [theme text]}
 
 
@@ -239,6 +240,7 @@ def learner_out(learner: Learner) -> LearnerOut:
         maths_level={lang: st.get("level", 1) for lang, st in learner.maths.items()},
         controls=learner.controls,
         used_today=_used_today(learner),
+        read_at=[x["at"] for x in learner.sessions if x.get("at") and time.time() - x["at"] < 8 * 86400],
     )
 
 
@@ -525,6 +527,9 @@ def create_learner(req: LearnerCreate) -> LearnerOut:
         profile["activity"] = req.activity
     learner = new_learner(req.name_ne, req.name_en.strip(), profile, req.start)
     learner.avatar = avatar_of(learner.id, req.avatar)
+    # The daily time asked at onboarding IS the parent's limit (it used to be a separate "goal",
+    # so the grown-ups page showed "no limit" after a parent had chosen 15 minutes).
+    learner.settings = {**learner.settings, "daily_minutes": int(req.daily_goal)}
     store.put_learner(learner)
     return learner_out(learner)
 
@@ -1079,7 +1084,7 @@ def praise_audio(language: Language, tier: Literal["great", "good", "try"]) -> R
 
 
 class SettingsIn(BaseModel):
-    daily_minutes: Literal[0, 10, 15, 20, 30]
+    daily_minutes: int = Field(ge=0, le=240)  # 0 = no limit; the parent can type their own
 
 
 class SummaryOut(BaseModel):

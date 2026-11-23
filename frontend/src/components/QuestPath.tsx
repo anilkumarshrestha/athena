@@ -6,7 +6,8 @@ import { neNum } from './LevelStars'
 import { StepDots } from './TodayPath'
 import { UnitChip } from './UnitChip'
 import { phraseUrl, say } from '../speech'
-import { nextStep, routeOf, type Today } from '../today'
+import { go } from '../nav'
+import { nextRound, nextStep, routeOf, type Today } from '../today'
 
 // DESIGN.md §6.14: the quest path on the child's home (UX_AUDIT §8). It climbs from where the
 // letter game placed the child, through the letter levels, bigger stories and faster reading.
@@ -125,13 +126,23 @@ function TodayBubble({ learnerId, today, lang }: { learnerId: string; today: Tod
     )
   }
   const finished = nextStep(today) === 'done'
+  if (finished) {
+    // a round is done: praise, and more only if the child wants it (never one-per-day; the parent's
+    // time limit is the only limit)
+    return (
+      <div className="mx-auto mt-3 flex w-full max-w-80 flex-col items-center gap-2 rounded-2xl border-2 border-b-4 border-leaf-edge bg-leaf-soft px-4 py-3 text-center text-ink">
+        <span className={`${font} text-child-label font-bold`}>{lang === 'ne' ? 'आज राम्रो पढ्यौ!' : 'Great reading today!'}</span>
+        <button type="button" onClick={() => { const t = nextRound(learnerId); if (t) go(routeOf(learnerId, t)) }}
+          className="flex min-h-tap-core items-center gap-2 rounded-2xl border-2 border-b-4 border-primary-hover bg-primary px-6 text-child-label font-bold text-on-primary active:translate-y-1">
+          <BookOpen size={26} /> <span className={font}>{lang === 'ne' ? 'अझै पढौँ' : 'Read more'}</span>
+        </button>
+      </div>
+    )
+  }
   return (
     <a href={routeOf(learnerId, today)} data-tap="choose"
-      className={`mx-auto mt-3 flex min-h-tap-core w-full max-w-80 flex-col items-center gap-2 rounded-2xl border-2 border-b-4 px-4 py-3 text-center active:translate-y-1 ${
-        finished ? 'border-leaf-edge bg-leaf-soft text-ink' : 'border-primary-hover bg-primary text-on-primary'}`}>
-      <span className={`${font} text-child-label font-bold`}>
-        {finished ? (lang === 'ne' ? 'आज राम्रो पढ्यौ। भोलि भेटौँ!' : 'Great reading today. See you tomorrow!') : lang === 'ne' ? 'आजको पढाइ!' : "Today's reading!"}
-      </span>
+      className="mx-auto mt-3 flex min-h-tap-core w-full max-w-80 flex-col items-center gap-2 rounded-2xl border-2 border-b-4 border-primary-hover bg-primary px-4 py-3 text-center text-on-primary active:translate-y-1">
+      <span className={`${font} text-child-label font-bold`}>{lang === 'ne' ? 'आजको पढाइ!' : "Today's reading!"}</span>
       <StepDots today={today} size="sm" />
     </a>
   )

@@ -1,6 +1,6 @@
 import type { components } from './api-types'
 
-export type Learner = components['schemas']['LearnerOut']
+export type Learner = components['schemas']['LearnerOut'] & { read_at?: number[] } // read_at: last 8 days of readings
 export type Story = components['schemas']['StoryOut']
 export type Attempt = components['schemas']['AttemptLog']
 export type Language = Story['language']
@@ -124,7 +124,7 @@ export const api = {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(controls),
     }).then(json<Learner>),
-  setDailyMinutes: (id: string, daily_minutes: 0 | 10 | 15 | 20 | 30) =>
+  setDailyMinutes: (id: string, daily_minutes: number) => // 0 = no limit, up to 240
     fetch(`/api/learners/${id}/settings`, {
       method: 'PUT',
       headers: { 'content-type': 'application/json' },

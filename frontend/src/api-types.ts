@@ -1473,7 +1473,7 @@ export interface components {
              * @default 10
              * @enum {string}
              */
-            daily_goal: "5" | "10" | "15";
+            daily_goal: "5" | "10" | "15" | "30" | "60" | "0";
             /** Avatar */
             avatar?: ("unicorn" | "frog" | "panda" | "fox" | "red_panda" | "crocodile" | "gorilla" | "whale" | "tiger" | "hippo" | "octopus" | "rabbit" | "hen" | "monkey" | "giraffe") | null;
         };

@@ -2,9 +2,10 @@ import type { Language, Learner } from './api'
 import { learns } from './learner'
 
 // Today's reading (UX_AUDIT §8.2, DESIGN.md §6.12): one short path a child can follow alone,
-// warm-up -> story -> one game -> done for today. A clear start, a short middle and a calm end
-// (peak-end), never an endless loop. Kept per child per day on this device; free play is still
-// there after it. (The questions step joins after the story with UX-G.)
+// warm-up -> story -> one game -> a calm "great reading" (peak-end). Not one per day: a child who
+// wants more taps "Read more" for another round (their choice, never autoplay); the only daily
+// limit is the parent's time limit. Kept per child per day on this device.
+// (The questions step joins after the story with UX-G.)
 
 export type Step = 'warmup' | 'story' | 'game'
 export type Game = 'clap' | 'teach' | 'maths'
@@ -17,6 +18,9 @@ export type Today = {
   done: Step[]
   learned: string[] // letters mastered in today's story
   words: number // words read right in today's story
+  round?: number // 1, 2, ...: rounds of the path done today
+  langs?: Language[] // the languages and games to rotate through on another round
+  games?: Game[]
 }
 
 const key = (id: string) => `athena.today.${id}`
@@ -31,7 +35,8 @@ export function todayOf(l: Learner): Today {
   const langs = (['ne', 'en'] as const).filter((x) => learns(l, x))
   const games: Game[] = ['clap', ...(l.controls.teach !== false ? ['teach' as const] : []), ...(l.controls.maths !== false ? ['maths' as const] : [])]
   const n = dayNumber()
-  const t: Today = { date: day(), lang: langs[n % langs.length] ?? 'ne', game: games[n % games.length], done: [], learned: [], words: 0 }
+  const t: Today = { date: day(), lang: langs[n % langs.length] ?? 'ne', game: games[n % games.length], done: [], learned: [], words: 0,
+    round: 1, langs, games }
   write(l.id, t)
   return t
 }
@@ -53,7 +58,23 @@ export function routeOf(id: string, t: Today): string {
 export function markDone(id: string, step: Step, extra: Partial<Pick<Today, 'learned' | 'words'>> = {}): void {
   const t = read(id)
   if (!t || t.date !== day() || t.done.includes(step)) return
-  write(id, { ...t, ...extra, done: [...t.done, step] })
+  // words and letters add up over the day's rounds
+  const learned = [...new Set([...t.learned, ...(extra.learned ?? [])])]
+  write(id, { ...t, words: t.words + (extra.words ?? 0), learned, done: [...t.done, step] })
+}
+
+/** Another round of the path, when the child chooses "Read more": the next game in the rotation,
+ * and the other language for a child learning both. Words and letters of the day add up. */
+export function nextRound(id: string): Today | null {
+  const t = read(id)
+  if (!t || t.date !== day()) return null
+  const round = (t.round ?? 1) + 1
+  const langs = t.langs?.length ? t.langs : [t.lang]
+  const games = t.games?.length ? t.games : [t.game]
+  const next: Today = { ...t, round, done: [], lang: langs[(dayNumber() + round - 1) % langs.length],
+    game: games[(dayNumber() + round - 1) % games.length] }
+  write(id, next)
+  return next
 }
 
 /** This screen was opened from the Today path (…?today), not from free play. */

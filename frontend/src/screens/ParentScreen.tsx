@@ -15,7 +15,7 @@ import { bi } from '../ui'
 type Dashboard = components['schemas']['DashboardOut']
 type Activities = components['schemas']['ActivitiesOut']
 
-const LIMITS = [0, 10, 15, 20, 30] as const
+const LIMITS = [0, 15, 30, 60] as const // or the parent types their own (5-240)
 const MATHS_LEVEL: Record<number, string> = {
   1: 'adding up to 5', 2: 'adding and taking away up to 10', 3: 'adding and taking away up to 20',
   4: 'adding and taking away up to 50', 5: 'adding and taking away up to 100',
@@ -189,7 +189,7 @@ export function ParentScreen({ learnerId, onBack }: { learnerId: string; onBack:
             `Used today: ${d.used_today} min. When the limit is reached, ${name.en} sees "see you tomorrow".`,
           )}
         </p>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {LIMITS.map((m) => (
             <button key={m} type="button" aria-pressed={d.daily_minutes === m}
               onClick={() => api.setDailyMinutes(learnerId, m).then(() => setD({ ...d, daily_minutes: m }))}
@@ -197,6 +197,17 @@ export function ParentScreen({ learnerId, onBack }: { learnerId: string; onBack:
               {m === 0 ? bi('सीमा छैन', 'No limit') : bi(`${m} मिनेट`, `${m} min`)}
             </button>
           ))}
+          {/* their own number: shown selected when it isn't one of the presets */}
+          <form className="flex items-center gap-2" onSubmit={(e) => {
+            e.preventDefault()
+            const m = Math.round(Number(new FormData(e.currentTarget).get('minutes')))
+            if (m >= 5 && m <= 240) api.setDailyMinutes(learnerId, m).then(() => setD({ ...d, daily_minutes: m }))
+          }}>
+            <input name="minutes" type="number" min={5} max={240} inputMode="numeric" aria-label={bi('आफ्नै मिनेट', 'Own minutes')}
+              defaultValue={(LIMITS as readonly number[]).includes(d.daily_minutes) ? '' : d.daily_minutes} placeholder={bi('अरू', 'Other')}
+              className={`min-h-10 w-24 rounded-md border px-3 font-mono text-body ${(LIMITS as readonly number[]).includes(d.daily_minutes) ? 'border-line-strong' : 'border-primary bg-primary-soft text-primary'}`} />
+            <button type="submit" className="min-h-10 rounded-md border border-line-strong px-3 text-body hover:bg-paper-sunken">{bi('राख्नुहोस्', 'Set')}</button>
+          </form>
         </div>
       </section>
 

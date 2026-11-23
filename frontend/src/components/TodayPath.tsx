@@ -49,7 +49,7 @@ export function TodayPath({ learnerId, today }: { learnerId: string; today: Toda
       }`}
     >
       <span className={`${font} text-child-title font-bold`}>
-        {finished ? (isNe ? 'आज राम्रो पढ्यौ। भोलि भेटौँ!' : 'Great reading today. See you tomorrow!') : isNe ? 'आजको पढाइ!' : "Today's reading!"}
+        {finished ? (isNe ? 'आज राम्रो पढ्यौ!' : 'Great reading today!') : isNe ? 'आजको पढाइ!' : "Today's reading!"}
       </span>
       <StepDots today={today} />
     </a>

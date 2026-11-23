@@ -1,4 +1,4 @@
-import { House } from 'lucide-react'
+import { BookOpen, House } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api, type Learner } from '../api'
 import { DotLoader } from '../components/DotLoader'
@@ -8,10 +8,13 @@ import { UnitChip } from '../components/UnitChip'
 import { accentOf } from '../learner'
 import { sfx } from '../sound'
 import { learnerPhraseUrl, phraseUrl, say } from '../speech'
-import { todayOf } from '../today'
+import { go } from '../nav'
+import { nextRound, routeOf, todayOf } from '../today'
+import { WeekDays } from '../components/WeekDays'
 import { ANIMALS } from './AddLearner'
 
-// DESIGN.md §6.13, done for today (/done/<id>): the calm end of today's reading (peak-end rule).
+// DESIGN.md §6.13, the end of a round of today's reading (/done/<id>): a calm peak-end.
+// "Read more" starts another round if the child wants one; the parent's limit is the only limit.
 // What the child did (words read, new letters), the buddy's goodbye, and a picture of tomorrow's
 // story about their favourite animal (something to come back for, never "or you'll lose it").
 // No autoplay into more: Home is the only way on, and free play is still there.
@@ -41,10 +44,12 @@ export function DoneScreen({ learnerId, onHome }: { learnerId: string; onHome: (
           <img src={l.avatar_url} alt="" className="size-full object-cover" />
         </div>
         <div className="flex items-center gap-3">
-          <h1 className={`m-0 ${font} text-child-title font-bold`}>{isNe ? 'आज राम्रो पढ्यौ। भोलि भेटौँ!' : 'Great reading today. See you tomorrow!'}</h1>
+          <h1 className={`m-0 ${font} text-child-title font-bold`}>{isNe ? 'आज राम्रो पढ्यौ!' : 'Great reading today!'}</h1>
           <SpeakButton urls={lines} />
         </div>
         <span className="text-leaf-edge"><StepDots today={t} /></span>
+        {/* coming back is what counts: the days read this week (never a streak to lose) */}
+        <WeekDays readAt={l.read_at ?? []} lang={t.lang} />
 
         {t.words > 0 && (
           <p className={`m-0 ${font} text-child-label font-semibold text-ink-2`}>
@@ -68,10 +73,17 @@ export function DoneScreen({ learnerId, onHome }: { learnerId: string; onHome: (
           </p>
         </div>
 
-        <button type="button" onClick={onHome} data-tap="nav"
-          className="flex min-h-tap-core items-center gap-2 rounded-2xl border-2 border-b-4 border-line-strong bg-card px-8 text-child-label font-bold text-ink active:translate-y-1">
-          <House size={28} /> <span className={font}>{isNe ? 'घर' : 'Home'}</span>
-        </button>
+        <div className="flex flex-wrap justify-center gap-3">
+          {/* more is the child's choice, never autoplay; the parent's time limit is the only limit */}
+          <button type="button" onClick={() => { const n = nextRound(l.id); if (n) go(routeOf(l.id, n)) }}
+            className="flex min-h-tap-core items-center gap-2 rounded-2xl border-2 border-b-4 border-primary-hover bg-primary px-6 text-child-label font-bold text-on-primary active:translate-y-1">
+            <BookOpen size={28} /> <span className={font}>{isNe ? 'अझै पढौँ' : 'Read more'}</span>
+          </button>
+          <button type="button" onClick={onHome} data-tap="nav"
+            className="flex min-h-tap-core items-center gap-2 rounded-2xl border-2 border-b-4 border-line-strong bg-card px-6 text-child-label font-bold text-ink active:translate-y-1">
+            <House size={28} /> <span className={font}>{isNe ? 'घर' : 'Home'}</span>
+          </button>
+        </div>
       </section>
     </main>
   )
