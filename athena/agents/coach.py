@@ -40,6 +40,11 @@ def practice_words(language: str, allowed: frozenset[str], practicing: list[str]
     return sorted(words, key=len)[:n]
 
 
+def _gender(gender: str) -> str:
+    return {"girl": " (a girl: she/her in English)", "boy": " (a boy: he/him in English)"}.get(
+        gender, " (gender not given: use the name, not he/she, in English)")
+
+
 def _names(names: dict[str, str]) -> str:
     """The child's name per text language: the Nepali text uses the Devanagari name, the English text
     the Latin one, never mixed ("Leoसंग", pilot 2026-11-23)."""
@@ -48,14 +53,14 @@ def _names(names: dict[str, str]) -> str:
 
 
 def activities(learner_id: str, language: str, names: dict[str, str], allowed: frozenset[str], practicing: list[str],
-               interests: str) -> tuple[list[dict], list[str]]:
+               interests: str, gender: str = "unspecified") -> tuple[list[dict], list[str]]:
     key = (learner_id, language, date.today().isoformat())
     if key in _cache:
         return _cache[key]
     words = practice_words(language, allowed, practicing)
     focus = ", ".join(u.split(":", 1)[1] for u in practicing) or "the letters they know"
     prompt = f"""You help parents in Nepal support a 4-10 year old learning to read {"Nepali" if language == "ne" else "English"}.
-Child: {_names(names)}. Likes: {interests}. Practising now: {focus}.
+Child: {_names(names)}{_gender(gender)}. Likes: {interests}. Practising now: {focus}.
 Words the child can already read that use these: {" ".join(words) or "(few yet)"}
 
 Suggest 3 playful home activities, about 5 minutes each, using everyday household things.
@@ -106,7 +111,8 @@ class Summary(BaseModel):
 _summary_cache: dict[tuple[str, str, int], dict] = {}
 
 
-def summary(learner_id: str, language: str, names: dict[str, str], facts: dict, version: int) -> dict:
+def summary(learner_id: str, language: str, names: dict[str, str], facts: dict, version: int,
+            gender: str = "unspecified") -> dict:
     """facts: groups, patterns, pace from athena/insights.py. Cached until a new session."""
     key = (learner_id, language, version)
     if key in _summary_cache:
@@ -114,7 +120,7 @@ def summary(learner_id: str, language: str, names: dict[str, str], facts: dict, 
     import json as _json
 
     name = names.get("ne") or names.get("en", "")
-    prompt = f"""Write a short, warm progress note for the parent of {_names(names)}, a child learning to read
+    prompt = f"""Write a short, warm progress note for the parent of {_names(names)}{_gender(gender)}, a child learning to read
 {"Nepali" if language == "ne" else "English"}. Use ONLY these facts; do not add numbers, letters or claims
 that are not in them. Mention one strength, one thing to practise, and one encouraging line.
 If there is little data yet, say so kindly.

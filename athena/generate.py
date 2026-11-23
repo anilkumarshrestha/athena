@@ -63,7 +63,8 @@ def generate(
         if budget_s is not None:
             wait = max(1.0, min(wait, budget_s - (time.perf_counter() - t0)))
         try:
-            rv = _calls.submit(review.review, plan.language, title, sentences).result(timeout=wait)
+            rv = _calls.submit(review.review, plan.language, title, sentences, plan.learner_name,
+                               plan.child_gender).result(timeout=wait)
         except FutureTimeout:
             sense_log.append({"ok": True, "reason": "review timed out", "ms": int(wait * 1000)})
             return True, "review timed out"  # the safety stage screens it on its own

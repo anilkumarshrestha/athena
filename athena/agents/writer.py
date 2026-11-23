@@ -23,6 +23,22 @@ def name_endings(language: str, name: str) -> str:
     return f" Attach Nepali case endings directly: {name}ले, {name}को, {name}लाई, {name}मा, {name}सँग"
 
 
+def pronoun_rule(language: str, name: str, gender: str, word_bank: list[str] | None = None) -> str:
+    """English pronouns for the child, from their recorded gender (pilot 2026-11-23: a girl was
+    called "him"). If the child can't read the right pronoun yet, use the name instead."""
+    if language != "en":
+        return ""
+    bank = {w.lower() for w in word_bank or []}
+    words = {"girl": ("she", "her"), "boy": ("he", "him")}.get(gender)
+    if not words:
+        return f"{name}'s gender is not given: never use he/she/him/her/his for {name}; repeat the name."
+    them = " / ".join(words) + (" / his" if gender == "boy" else "")
+    readable = not bank or all(w in bank for w in words)
+    if readable:
+        return f"{name} is a {gender.upper()}: for {name} use only {them}, never the other ones."
+    return f"{name} is a {gender.upper()}: {them} are not in the word bank, so repeat the name {name} instead of a pronoun."
+
+
 def _units_line(plan: StoryPlan) -> str:
     if plan.language == "ne":
         letters = [u[2:] for u in plan.mastery if u.startswith("c:")]
@@ -118,6 +134,7 @@ Nepali grammar and idiom (a native speaker will read this):
 
 Child's name: {plan.learner_name} (always allowed; spell it EXACTLY like this.{name_endings(plan.language, plan.learner_name)})
 Write ONLY in {lang}, in its own script: never mix Nepali and English letters, not even in names.
+{pronoun_rule(plan.language, plan.learner_name, plan.child_gender, plan.word_bank)}
 Theme: {plan.theme}
 Focus units to practise often: {", ".join(u.split(":", 1)[1] for u in plan.target_units)}
 {key_line}

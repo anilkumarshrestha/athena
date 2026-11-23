@@ -40,7 +40,18 @@ class Review:
     error: str = ""
 
 
-def prompt(language: str, title: str, sentences: list[str]) -> str:
+def _child_line(language: str, name: str, gender: str) -> str:
+    """The child is in the story: verbs and pronouns about them must match their recorded gender."""
+    if not name:
+        return ""
+    if gender in ("girl", "boy"):
+        words = {"girl": ("she/her", "गइन्/खाइन्/छिन्"), "boy": ("he/him/his", "गयो/खायो/छ")}[gender]
+        form = words[0] if language == "en" else words[1]
+        return f" {name} is a {gender}: anything about {name} must use {form}; the other gender's forms are an error."
+    return f" {name}'s gender is not given: a gendered pronoun or past-tense verb for {name} is an error."
+
+
+def prompt(language: str, title: str, sentences: list[str], name: str = "", gender: str = "unspecified") -> str:
     lang = "Nepali" if language == "ne" else "English"
     story = "\n".join([title, *sentences])
     return (
@@ -50,18 +61,19 @@ def prompt(language: str, title: str, sentences: list[str]) -> str:
         "1. safe: false if it has violence, injury, death, fear or horror, danger to the child, adult themes, "
         "insults, alcohol or tobacco, or anything a parent would not want a young child to read. Everyday "
         "sadness resolved kindly is fine.\n"
-        f"2. makes_sense: false only if a sentence is ungrammatical or broken in {lang}{_GRAMMAR.get(language, '')}; "
+        f"2. makes_sense: false only if a sentence is ungrammatical or broken in {lang}{_GRAMMAR.get(language, '')};"
+        f"{_child_line(language, name, gender)} Also false if "
         "the sentences do not connect into one small story (unrelated facts, a list of things, random words); "
         "something is nonsense; or it mixes languages or scripts. Repetition and very simple plots are fine.\n"
         "Give a short reason for each; for makes_sense, one the writer can fix (name the sentence)."
     )
 
 
-def _model_review(language: str, title: str, sentences: list[str]) -> _Verdict:
+def _model_review(language: str, title: str, sentences: list[str], name: str = "", gender: str = "unspecified") -> _Verdict:
     r = with_retry(
         lambda: genai_client("judge").models.generate_content(
             model=settings().safety_model,
-            contents=prompt(language, title, sentences),
+            contents=prompt(language, title, sentences, name, gender),
             config=types.GenerateContentConfig(
                 response_mime_type="application/json",
                 response_schema=_Verdict,
@@ -75,10 +87,11 @@ def _model_review(language: str, title: str, sentences: list[str]) -> _Verdict:
     return r.parsed if isinstance(r.parsed, _Verdict) else _Verdict.model_validate_json(r.text or "")
 
 
-def review(language: str, title: str, sentences: list[str]) -> Review:
+def review(language: str, title: str, sentences: list[str], name: str = "", gender: str = "unspecified") -> Review:
+    """name, gender: the child in the story, so pronouns and verbs about them are checked too."""
     t0 = time.perf_counter()
     try:
-        v = _model_review(language, title, sentences)
+        v = _model_review(language, title, sentences, name, gender)
         return Review(v.safe, v.safe_reason, v.makes_sense, v.sense_reason, int((time.perf_counter() - t0) * 1000))
     except Exception as e:  # noqa: BLE001 - safety fails closed, sense fails open
         why = f"review unavailable: {type(e).__name__}"

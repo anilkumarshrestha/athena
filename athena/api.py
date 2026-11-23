@@ -1213,7 +1213,8 @@ def home_activities(learner_id: str, language: Language) -> ActivitiesOut:
     interests = ", ".join(
         x for x in (ANIMALS.get(pr.get("favorite_animal", ""), ("",))[0], FOODS.get(pr.get("favorite_food", ""), ("",))[0]) if x
     ) or "animals and food"
-    acts, words = coach.activities(learner.id, language, learner.name, allowed(units), practicing, interests)
+    acts, words = coach.activities(learner.id, language, learner.name, allowed(units), practicing, interests,
+                                   learner.profile.get("gender", "unspecified"))
     return ActivitiesOut(language=language, practicing=practicing, practice_words=words, activities=acts)
 
 
@@ -1418,7 +1419,7 @@ def learner_summary(learner_id: str, language: Language) -> dict:
         "last_14_days": ins.pace.model_dump(),
     }
     version = len([x for x in learner.sessions if x["lang"] == language])
-    return coach.summary(learner.id, language, learner.name, facts, version)
+    return coach.summary(learner.id, language, learner.name, facts, version, learner.profile.get("gender", "unspecified"))
 
 
 class NarrationWord(BaseModel):

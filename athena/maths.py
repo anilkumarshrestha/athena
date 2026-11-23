@@ -16,7 +16,7 @@ from google.genai import types
 from pydantic import BaseModel
 
 from athena.agents.picture import concrete_noun
-from athena.agents.writer import _units_line, name_endings
+from athena.agents.writer import _units_line, name_endings, pronoun_rule
 from athena.config import genai_client, settings
 from athena.lexicon import decodable_words, verifier_for
 from athena.models import StoryPlan
@@ -181,7 +181,7 @@ def _prompt(p: Problem, plan: StoryPlan, feedback: list[str]) -> str:
     )
     text = f"""Write a tiny maths word problem in {lang} for a child aged 4-10 in Nepal.
 Child's name: {plan.learner_name} ({_name_rule(plan)}). Thing being counted: {p.noun}.
-{_gender_line(plan) if p.language == "ne" else ""}
+{_gender_line(plan) if p.language == "ne" else pronoun_rule("en", plan.learner_name, plan.child_gender)}
 Use exactly these numbers, in this order, and no other numbers: first {a}, then {b}.
 Story: {plan.learner_name} (or someone in the family) has {a} {p.noun}, {action}: {b}.
 2 or 3 very short sentences. The LAST sentence asks the question ("कति … ?" / "How many … ?").

@@ -21,7 +21,7 @@ def test_a_story_that_does_not_make_sense_is_sent_back_with_the_reason(monkeypat
     drafts = iter([NONSENSE, GOOD])
     seen = []
     monkeypatch.setattr(writer, "write", lambda p, f=None, t=None: (seen.append(f) or next(drafts), "p", Usage(), 5))
-    monkeypatch.setattr(review, "_model_review", lambda lang, title, s: _verdict(s != NONSENSE.sentences, "sentences do not connect"))
+    monkeypatch.setattr(review, "_model_review", lambda lang, title, s, *_: _verdict(s != NONSENSE.sentences, "sentences do not connect"))
     lang, m = preset("ne_basic")
     r = g.generate(plan(lang, m, "सीता", seed=1, level=2), log=False, check_safety=False)
     assert r.outcome == "regenerated" and r.sentences == GOOD.sentences
@@ -30,7 +30,7 @@ def test_a_story_that_does_not_make_sense_is_sent_back_with_the_reason(monkeypat
 
 def test_nonsense_every_time_is_never_shipped(monkeypatch):
     monkeypatch.setattr(writer, "write", lambda p, f=None, t=None: (NONSENSE, "p", Usage(), 5))
-    monkeypatch.setattr(review, "_model_review", lambda lang, title, s: _verdict(s != NONSENSE.sentences, "no"))
+    monkeypatch.setattr(review, "_model_review", lambda lang, title, s, *_: _verdict(s != NONSENSE.sentences, "no"))
     lang, m = preset("ne_basic")
     r = g.generate(plan(lang, m, "सीता", seed=1, level=2), log=False, check_safety=False)
     assert r.sentences != NONSENSE.sentences and r.outcome in ("template", "wordlist")
