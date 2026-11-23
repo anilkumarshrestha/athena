@@ -1,0 +1,50 @@
+{
+  "stamp": "20261123-211825",
+  "errors": 0,
+  "ne": {
+    "n": 6,
+    "source": {
+      "model": 6
+    },
+    "model_rate": 1.0,
+    "first_draft_rate": 0.67,
+    "rejections": {
+      "unreadable_word": 4
+    },
+    "shipped_failing_checks": 0,
+    "quick_template_available": 1.0,
+    "latency_ms_p50": 13938,
+    "latency_ms_p90": 57908,
+    "answers": {
+      "3": 2,
+      "4": 1,
+      "5": 1,
+      "6": 1,
+      "12": 1
+    }
+  },
+  "en": {
+    "n": 6,
+    "source": {
+      "model": 5,
+      "template": 1
+    },
+    "model_rate": 0.83,
+    "first_draft_rate": 0.67,
+    "rejections": {
+      "unreadable_word": 9,
+      "no_question": 1
+    },
+    "shipped_failing_checks": 0,
+    "quick_template_available": 1.0,
+    "latency_ms_p50": 5279,
+    "latency_ms_p90": 23634,
+    "answers": {
+      "3": 2,
+      "4": 1,
+      "5": 1,
+      "6": 1,
+      "12": 1
+    }
+  }
+}
