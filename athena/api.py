@@ -31,7 +31,7 @@ from athena.config import settings
 from athena.generate import generate
 from athena.lexicon import verifier_for
 from athena.mastery import Change, UnitState, allowed, apply_session, practice_targets
-from athena.progression import MAX_PRACTICING, next_level, next_units, should_introduce
+from athena.progression import MAX_PRACTICING, next_level, next_units, should_introduce, size_cap
 from athena.models import Language
 from athena.ratelimit import RateLimit
 from athena.profile import (ANIMALS, SETTINGS, ActivityId, AgeId, AnimalId, AvatarId, BuddyId, FoodId, GenderId, GoalId,
@@ -615,6 +615,8 @@ PREFETCH_BUDGET_S = 45  # the child is on the result screen meanwhile
 def _compose(learner: Learner, language: Language, theme: str | None = None, engine: str | None = None,
              budget_s: float = STORY_BUDGET_S):
     """Plan + generate + verify a story, with its picture started in parallel. Not stored yet."""
+    from athena.lexicon import decodable_words
+
     units = learner.units[language]
     revisit, recent_themes, recent_titles = _recent(learner, language)
     p = plan(
@@ -623,7 +625,8 @@ def _compose(learner: Learner, language: Language, theme: str | None = None, eng
         learner.name[language],
         theme=theme,
         target_units=practice_targets(units)[:3] or None,  # practise what is being learned
-        level=learner.level[language],
+        # the child's story size, capped by how many words they can read (progression.size_cap)
+        level=min(learner.level[language], size_cap(language, len(decodable_words(language, allowed(units))))),
         personal=personal_themes(learner.profile.get("favorite_animal"), learner.profile.get("favorite_food"),
                         learner.profile.get("activity")),
         setting=SETTINGS.get(learner.profile.get("setting", "")),

@@ -171,6 +171,11 @@ Findings: too easy for class 2-3; English and Nepali mixed ("Leoसंग"); pic
 - [x] P3 Stories make sense: Flash-Lite coherence judge blocks and rewrites; pruned stories must pass it and keep the key word; single-subject templates; story mode from 25 readable words; eval metrics
 - [x] P4 Difficulty: 5-card tiers + screen/server pass rule match; story sizes 4-6; sentence tier; start = max(age floor, letter game incl. speed); faster climb; maths levels 4-5 + start level; teach and clap scale with story size
 - [ ] P4b Maths "times" (repeated adding 2x/5x/10x) for class 3: needs a × problem type (answer, meaning check, pictures)
+- [x] P5a Eval after the fixes (eval/results, 2026-11-23, n=8 per language; old baseline 20261018-225811 n=50):
+  - size 2: Nepali fallback 37.5% (old 32%), English 0% (old 2%); coherent 100% / 100%; theme word 88% / 83%; mixed script 0 / 0; ~$0.003 per story
+  - size 4 (large letter sets): Nepali fallback 62.5%, English 37.5%; coherent 100%; theme word 88% / 88%; mixed script 0
+  - story size is now capped by readable words (progression.size_cap): Nepali size 4 with 54 letters fell back 7 of 8
+- [ ] P5b Nepali size 4-6 still falls back often (pruned/template) when a letter or two is missing: try word-bank-first prompts for long stories
 - [ ] P5 Measure: eval before/after (fallback, coherent, theme word, mixed script); native review of size 4-6 Nepali; second pilot with the same children
 
 ### UX-E2 Quest home (user feedback on UX-E: locks, follow progress, quest look, less crowding)

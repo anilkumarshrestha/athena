@@ -77,6 +77,8 @@ def _candidates() -> list[list[str]]:
     return [
         [f"{p}मा {a} छ।" for p in ANIMAL_PLACES for a in ANIMAL_ADJ],
         [f"{a} {adj} छ।" for a, adjs in ANIMAL_ADJ.items() for adj in adjs],
+        # the two characters together, so a template reads as one small scene, not a list
+        [f"{o}को {a} {adj} छ।" for o in CHILDREN + ADULTS for a, adjs in ANIMAL_ADJ.items() for adj in adjs],
         [f"{f} {adj} छ।" for f, adjs in FOOD_ADJ.items() for adj in adjs],
         [f"{o}को {t} {adj} छ।" for o, things in OWNS.items() for t in things for adj in OBJECT_ADJ[t]],
         [f"यो {t} हो।" for t in OBJECT_ADJ],

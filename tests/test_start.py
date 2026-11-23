@@ -61,3 +61,10 @@ def test_clap_words_get_longer_for_stronger_readers():
     easy = round_words("ne", m, random.Random(1))
     hard = round_words("ne", m, random.Random(1), story_size=4)
     assert sum(len(w["beats"]) for w in hard) > sum(len(w["beats"]) for w in easy)
+
+
+def test_story_size_is_capped_by_readable_words():
+    from athena.progression import size_cap
+
+    assert size_cap("ne", 64) == 2 and size_cap("ne", 175) == 3 and size_cap("ne", 266) == 6
+    assert size_cap("en", 40) == 2 and size_cap("en", 501) == 3 and size_cap("en", 971) == 6

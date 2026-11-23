@@ -33,6 +33,17 @@ LEVELS: dict[int, Limits] = {
     6: Limits(sentences=(10, 12), max_words=12, max_len_ne=10, max_len_en=10),
 }
 UP_ACCURACY, DOWN_ACCURACY = 0.9, 0.6
+# A long story needs many readable words: with few letters, sizes 4-6 end up pruned or as templates
+# (eval 2026-11-23: Nepali size 4 with 54 letters fell back 7 times in 8). The planner caps the size
+# by readable words; the child's own size is kept, so stories grow as soon as the letters allow.
+SIZE_CAP = {"ne": [(100, 2), (250, 3)], "en": [(100, 2), (900, 3)]}  # (below N readable words, max size)
+
+
+def size_cap(language: str, readable_words: int) -> int:
+    for below, cap in SIZE_CAP.get(language, []):
+        if readable_words < below:
+            return cap
+    return max(LEVELS)
 FLUENT_ACCURACY = 0.95  # one session this accurate, read at a good pace, is enough to move up
 
 

@@ -103,11 +103,14 @@ def summarize(rows: list[tuple[str, GenerationResult]], prices: dict) -> dict:
     return out
 
 
+LEVEL = 2  # story size to generate at (--level); 4-6 added after the pilot (2026-11-23)
+
+
 def run_one(job: tuple[str, str, int]) -> tuple[str, GenerationResult | str]:
     """Returns the result, or an error string. 429s are retried with backoff."""
     lang, set_name, i = job
     _, mastery = preset(set_name)
-    p = plan(lang, mastery, NAMES[lang], seed=i)  # planner picks a readable theme
+    p = plan(lang, mastery, NAMES[lang], seed=i, level=LEVEL)  # planner picks a readable theme
     for wait in (10, 30, 60, None):
         try:
             return set_name, generate(p, log=False)
@@ -121,9 +124,14 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--n", type=int, default=3, help="generations per language")
     ap.add_argument("--workers", type=int, default=2, help="Vertex 429s above ~2 concurrent")
+    ap.add_argument("--level", type=int, default=2, help="story size 1-6")
     args = ap.parse_args()
+    global LEVEL
+    LEVEL = args.level
 
-    jobs = [(lang, SETS[lang][i % len(SETS[lang])], i) for lang in ("ne", "en") for i in range(args.n)]
+    # sizes 4-6 are for readers who know most letters (placement's sentence tier): eval them there
+    sets = {"ne": ["ne_mid_conj"], "en": ["en_p3", "en_p3_no_sh"]} if LEVEL >= 4 else SETS
+    jobs = [(lang, sets[lang][i % len(sets[lang])], i) for lang in ("ne", "en") for i in range(args.n)]
     prices = json.loads(PRICES.read_text()) if PRICES.exists() else {}
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     RESULTS.mkdir(parents=True, exist_ok=True)
@@ -167,6 +175,7 @@ def main() -> None:
         "errors": errors,
         **summarize(rows, prices),
     }
+    summary["story_size"] = LEVEL
     (RESULTS / f"{stamp}.summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n")
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     # Last line is the verdict; exit code matches it.
