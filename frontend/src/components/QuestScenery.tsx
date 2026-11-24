@@ -90,10 +90,11 @@ function RoundTree({ x, y, small }: { x: number; y: number; small?: boolean }) {
 
 export type DecorKind = 'pine' | 'tree' | 'bush'
 
-/** A small piece of scenery beside a stop, on the side away from the trail. */
-export function Decor({ kind, left }: { kind: DecorKind; left: number }) {
+/** A small piece of scenery beside a stop, on the side away from the trail. `wide` ones show only
+ * on wider screens, where the map would otherwise be a plain field. */
+export function Decor({ kind, left, wide }: { kind: DecorKind; left: number; wide?: boolean }) {
   return (
-    <svg aria-hidden className="pointer-events-none absolute top-2 size-16" style={{ left: `${left}%` }} viewBox="0 0 64 64">
+    <svg aria-hidden className={`pointer-events-none absolute size-16 ${wide ? 'top-10 hidden md:block' : 'top-2'}`} style={{ left: `${left}%` }} viewBox="0 0 64 64">
       {kind === 'pine' && (
         <g stroke={c('leaf-edge')} strokeWidth="2" strokeLinejoin="round">
           <rect x="29" y="50" width="6" height="12" fill={c('on-sun')} stroke="none" />

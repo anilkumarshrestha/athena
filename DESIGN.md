@@ -553,7 +553,7 @@ of its letters (tap to hear).
 `QuestScenery` is the world behind the path, flat inline SVG in tokens only (no gradients, no text):
 sky (`sky-soft`) with `card` clouds, Himalayan peaks (`paper-sunken`, `line-strong` outline, `card`
 snow) and a line of prayer flags at the top; `leaf-soft` hills in the middle with a small pine,
-tree or bush beside each stop (by height); rice terraces (`leaf-soft`/`sun-soft`, `leaf` edges) and
+tree or bush beside each stop (by height), and two more per stop on wider screens (`md` and up) so the field never looks empty; rice terraces (`leaf-soft`/`sun-soft`, `leaf` edges) and
 a small house at the bottom. Bands are cropped at the sides, never stretched. The map is a
 `radius-xl` window with a 2px `line-strong` border.
 

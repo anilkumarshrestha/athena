@@ -192,6 +192,8 @@ Findings: too easy for class 2-3; English and Nepali mixed ("Leoसंग"); pic
 - [x] Q3 Child home = quest + one Play button; free play moved to `/play/<id>`; नेपाली | English switch; removed the Today tile, My letters strips and `/map`
 - [x] Q4 (was E4) Story result and level-up card: no level numbers under 9 ("You reached a new stop on your path!")
 - [ ] Q5 Understanding stops on the path, with UX-G
+- [x] Q6 Game look (user feedback): one screen, only the map scrolls, opens on the child; child's picture is the current stop (tap = today's reading); gold medals for done; no "Level N"; `QuestScenery` (terraces, hills, Himalaya, prayer flags), more scenery on wide screens
+- [ ] Q7 You: check the quest map on a real phone (scroll feel, centring after a language switch)
 
 ### UX-F Parent plan, growth, weekly days [P1, P4]
 - [x] F1 Plan: days a week + usual time (`PUT /plan`, settings); the daily time is the limit (P9) [A3]

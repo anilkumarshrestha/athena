@@ -47,6 +47,8 @@ const decorOf = (i: number, n: number): DecorKind => {
   return f > 0.66 ? 'pine' : f > 0.33 ? 'tree' : 'bush'
 }
 
+const WIDE: DecorKind[] = ['bush', 'tree', 'pine']
+
 export function QuestPath({ quest, lang, avatarUrl, numbers, today, learnerId }: {
   quest: Quest; lang: Language; avatarUrl: string; numbers: boolean; today: Today | null; learnerId: string
 }) {
@@ -110,6 +112,8 @@ export function QuestPath({ quest, lang, avatarUrl, numbers, today, learnerId }:
     rows.push(
       <div key={`stop-${i}`} ref={isCurrent ? here : undefined} className="relative flex flex-col" style={{ paddingLeft: `${xOf(i)}%` }}>
         <Decor kind={decorOf(i, n)} left={(xOf(i) < 50 ? 70 : 4) + (i % 3) * 5} />
+        <Decor kind={WIDE[(i + 1) % WIDE.length]} left={xOf(i) < 50 ? 50 + (i % 2) * 4 : 18 + (i % 2) * 6} wide />
+        <Decor kind={WIDE[i % WIDE.length]} left={xOf(i) < 50 ? 90 : 88} wide />
         <div className="flex -translate-x-1/2 flex-col items-center gap-1">
           <button
             type="button"
