@@ -299,8 +299,19 @@ def display_words(language: str, sentences: list[str]) -> list[list[DisplayWord]
     return out
 
 
+def pictures_on(learner_id: str) -> bool:
+    """The parent's story-pictures switch. Off hides every story picture, even ones made earlier."""
+    learner = store.get_learner(learner_id)
+    return not learner or learner.controls.get("pictures", True)
+
+
+def _media_url(image_id: str | None, shown: bool) -> str | None:
+    return f"/api/media/{image_id}" if image_id and shown else None
+
+
 def story_out(s: Story) -> StoryOut:
     r = s.result
+    shown = pictures_on(s.learner_id)
     return StoryOut(
         id=s.id,
         learner_id=s.learner_id,
@@ -324,8 +335,8 @@ def story_out(s: Story) -> StoryOut:
             for a in r.attempts
         ],
         total_latency_ms=r.total_latency_ms,
-        image_status=s.image_status,
-        image_url=f"/api/media/{s.image_id}" if s.image_id else None,
+        image_status=s.image_status if shown else "off",
+        image_url=_media_url(s.image_id, shown),
         image_latency_ms=s.image_latency_ms,
         display=display_words(s.language, r.sentences),
     )
@@ -1488,13 +1499,14 @@ def learner_stories(learner_id: str) -> list[HistoryItemOut]:
     """Every story this child got, newest first: the parent-reviewable log."""
     if not store.get_learner(learner_id):
         raise HTTPException(404, "learner not found")
+    shown = pictures_on(learner_id)
     return [
         HistoryItemOut(
             story_id=r["story_id"],
             at=r["at"],
             lang=r["lang"],
             title=r.get("title", ""),
-            image_url=f"/api/media/{r['image_id']}" if r.get("image_id") else None,
+            image_url=_media_url(r.get("image_id"), shown),
             read=bool(r["readings"]),
             accuracy=r["close"]["accuracy"] if r.get("close") else None,
         )
@@ -1520,7 +1532,7 @@ def learner_story(learner_id: str, story_id: str) -> HistoryStoryOut:
         outcome=r.get("outcome", ""),
         sentences=r.get("sentences", []),
         display=display_words(r["lang"], r.get("sentences", [])),
-        image_url=f"/api/media/{r['image_id']}" if r.get("image_id") else None,
+        image_url=_media_url(r.get("image_id"), pictures_on(learner_id)),
         attempts=r.get("attempts", []),
         readings=r["readings"],
         close=r.get("close"),
