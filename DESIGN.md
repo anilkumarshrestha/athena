@@ -540,10 +540,10 @@ Play screen with every free-play activity.
 The path climbs from the bottom (`athena/quest.py`, `GET /api/learners/{id}/quest/{lang}`): a
 "You started here" stop for the letter levels known at placement, then each letter level still to
 learn (holding its letters), "Bigger stories" (story size 2 and 3, alongside the letters, never
-blocking), then "Faster reading" (words a minute, Nepali 20/30/45). Stops are 76px round buttons on
+blocking), then "Faster reading" (words a minute, Nepali 20/30/45). Stops are 96px round buttons on
 a winding trail of 12px dots (`gold` behind the child, `line-strong` ahead). By shape and icon:
 - done = gold medal (§2 Medal): `gold` fill, `gold-edge` bottom edge, `gold-soft` inner rim, tick;
-- current = 112px disc filled with the child's own picture, `primary` edge, `sun` ring, a slow
+- current = 144px disc filled with the child's own picture, `primary` edge, `sun` ring, a slow
   breathe (`quest-pulse`) and a `coral` play badge (a book badge on the other language's path).
   Tapping it starts today's reading (next step), another round once today is done, or a story on
   the other language's path. Under it, today's three steps as small pips in a `card` pill (done = `gold` + tick, next = `sun` ring, ahead = outline);
@@ -558,7 +558,7 @@ of its letters (tap to hear).
 sky (`sky-soft`) with `card` clouds, Himalayan peaks (`paper-sunken`, `line-strong` outline, `card`
 snow) and a line of prayer flags at the top; `leaf-soft` hills in the middle with a small pine,
 tree or bush beside each stop (by height), and two more per stop on wider screens (`md` and up) so the field never looks empty; rice terraces (`leaf-soft`/`sun-soft`, `leaf` edges) and
-a small house at the bottom. Bands are cropped at the sides, never stretched. The map is a
+a small house at the bottom. Bands are cropped at the sides, never stretched. The scenery is muted so the stops, at full colour, are what the eye goes to: soft fills only at full strength, outlines in `line` or at 35% opacity, trees, bushes, the house and the prayer flags at 40%. The map is a
 `radius-xl` window with a 2px `line-strong` border.
 
 ### 6.15 `WeekDays`

@@ -28,16 +28,17 @@ function Mountains() {
       </g>
       {/* far peaks */}
       <polygon points="0,250 90,140 170,210 260,80 360,200 430,130 520,220 610,66 720,190 800,120 800,320 0,320"
-        fill={c('paper-sunken')} stroke={c('line-strong')} strokeWidth="3" strokeLinejoin="round" />
+        fill={c('paper-sunken')} stroke={c('line')} strokeWidth="3" strokeLinejoin="round" />
       {/* snow caps */}
-      <g fill={c('card')} stroke={c('line-strong')} strokeWidth="2" strokeLinejoin="round">
+      <g fill={c('card')} stroke={c('line')} strokeWidth="2" strokeLinejoin="round">
         <polygon points="90,140 66,170 80,164 92,176 104,164 112,166" />
         <polygon points="260,80 226,122 244,114 260,128 276,114 294,120" />
         <polygon points="430,130 410,154 424,150 434,160 446,150 454,152" />
         <polygon points="610,66 572,112 592,104 610,120 628,104 650,114" />
         <polygon points="800,120 770,156 786,150 800,162" />
       </g>
-      {/* prayer flags between two peaks */}
+      {/* prayer flags between two peaks (muted: the stops, not the scenery, hold the eye) */}
+      <g opacity="0.4">
       <path d="M262 168 Q350 200 438 176" fill="none" stroke={c('ink-3')} strokeWidth="2" />
       <g stroke={c('ink-3')} strokeWidth="1">
         {[
@@ -47,9 +48,10 @@ function Mountains() {
           <polygon key={x} points={`${x},${y} ${Number(x) + 14},${Number(y) + 1} ${Number(x) + 6},${Number(y) + 14}`} fill={c(String(col))} />
         ))}
       </g>
+      </g>
       {/* green foothills meeting the map's leaf-soft */}
       <path d="M0 320 L0 270 Q100 236 200 262 T400 258 T600 252 T800 262 L800 320 Z" fill={c('leaf-soft')} />
-      <path d="M0 270 Q100 236 200 262 T400 258 T600 252 T800 262" fill="none" stroke={c('leaf')} strokeWidth="4" strokeLinecap="round" />
+      <path d="M0 270 Q100 236 200 262 T400 258 T600 252 T800 262" fill="none" stroke={c('leaf')} strokeOpacity="0.35" strokeWidth="4" strokeLinecap="round" />
     </svg>
   )
 }
@@ -63,10 +65,11 @@ function Fields() {
         const y = 40 + r * 44
         return (
           <path key={r} d={`M0 ${y + 8} Q200 ${y - 14} 400 ${y + 4} T800 ${y} L800 256 L0 256 Z`}
-            fill={c(r % 2 ? 'sun-soft' : 'leaf-soft')} stroke={c('leaf')} strokeWidth="3" />
+            fill={c(r % 2 ? 'sun-soft' : 'leaf-soft')} stroke={c('leaf')} strokeOpacity="0.35" strokeWidth="3" />
         )
       })}
-      {/* a small house */}
+      {/* a small house and trees, muted */}
+      <g opacity="0.4">
       <g transform="translate(470 70)">
         <rect x="0" y="22" width="56" height="38" fill={c('card')} stroke={c('ink-3')} strokeWidth="2" />
         <polygon points="-8,24 28,0 64,24" fill={c('coral')} stroke={c('coral-edge')} strokeWidth="2" strokeLinejoin="round" />
@@ -74,6 +77,7 @@ function Fields() {
       </g>
       <RoundTree x={280} y={74} />
       <RoundTree x={318} y={92} small />
+      </g>
     </svg>
   )
 }
@@ -94,7 +98,7 @@ export type DecorKind = 'pine' | 'tree' | 'bush'
  * on wider screens, where the map would otherwise be a plain field. */
 export function Decor({ kind, left, wide }: { kind: DecorKind; left: number; wide?: boolean }) {
   return (
-    <svg aria-hidden className={`pointer-events-none absolute size-16 ${wide ? 'top-10 hidden md:block' : 'top-2'}`} style={{ left: `${left}%` }} viewBox="0 0 64 64">
+    <svg aria-hidden className={`pointer-events-none absolute size-16 opacity-40 ${wide ? 'top-10 hidden md:block' : 'top-2'}`} style={{ left: `${left}%` }} viewBox="0 0 64 64">
       {kind === 'pine' && (
         <g stroke={c('leaf-edge')} strokeWidth="2" strokeLinejoin="round">
           <rect x="29" y="50" width="6" height="12" fill={c('on-sun')} stroke="none" />

@@ -30,16 +30,16 @@ function label(s: QuestStop, lang: Language, numbers: boolean): string {
 const fullName = (s: QuestStop, lang: Language) => label(s, lang, true) || say_(lang, `तह ${num(lang, s.n)}`, `Level ${s.n}`)
 
 function StopIcon({ s }: { s: QuestStop }) {
-  if (s.done) return <Check size={36} strokeWidth={3} />
-  if (s.locked) return <Lock size={30} strokeWidth={2} />
-  if (s.kind === 'start') return <Flag size={32} />
-  if (s.kind === 'stories') return <BookOpen size={32} />
-  if (s.kind === 'speed') return <Gauge size={32} />
-  return <BookOpen size={32} />
+  if (s.done) return <Check size={46} strokeWidth={3} />
+  if (s.locked) return <Lock size={40} strokeWidth={2} />
+  if (s.kind === 'start') return <Flag size={42} />
+  if (s.kind === 'stories') return <BookOpen size={42} />
+  if (s.kind === 'speed') return <Gauge size={42} />
+  return <BookOpen size={42} />
 }
 
 // The trail winds: each stop sits a little left or right of centre (percent of the width).
-const TRAIL = [50, 66, 72, 66, 50, 34, 28, 34]
+const TRAIL = [50, 64, 70, 64, 50, 36, 30, 36]
 const xOf = (i: number) => TRAIL[i % TRAIL.length]
 /** Scenery by height on the climb: pines up high, trees in the middle, bushes by the fields. */
 const decorOf = (i: number, n: number): DecorKind => {
@@ -123,23 +123,23 @@ export function QuestPath({ quest, lang, avatarUrl, numbers, today, learnerId }:
               : `${name}${s.done ? say_(lang, ', सकियो', ', done') : s.locked ? say_(lang, ', बन्द', ', locked') : ''}`}
             data-tap={s.locked ? 'none' : isCurrent ? 'choose' : undefined}
             className={`relative flex items-center justify-center rounded-full border-b-4 transition-transform duration-150 active:translate-y-1 ${
-              isCurrent ? 'size-28 animate-quest-pulse border-primary-hover bg-primary p-1.5 ring-4 ring-sun'
-              : s.done ? 'size-tap-core border-gold-edge bg-gold text-on-sun'
-              : s.locked ? 'size-tap-core border-line-strong bg-paper-sunken text-ink-3'
-              : 'size-tap-core border-2 border-primary-hover bg-card text-primary' // open: bigger stories still to reach
+              isCurrent ? 'size-36 animate-quest-pulse border-primary-hover bg-primary p-2 ring-4 ring-sun'
+              : s.done ? 'size-24 border-gold-edge bg-gold text-on-sun'
+              : s.locked ? 'size-24 border-line-strong bg-paper-sunken text-ink-3'
+              : 'size-24 border-2 border-primary-hover bg-card text-primary' // open: bigger stories still to reach
             } ${shake === i ? 'animate-quest-shake' : ''}`}
           >
             {isCurrent ? (
               <>
                 <img src={avatarUrl} alt="" className="size-full rounded-full bg-card object-cover" />
-                <span aria-hidden className="absolute -bottom-1 -right-1 flex size-11 items-center justify-center rounded-full border-2 border-b-4 border-coral-edge bg-coral text-on-primary">
-                  {ownPath ? <Play size={22} fill="currentColor" /> : <BookOpen size={22} />}
+                <span aria-hidden className="absolute -bottom-1 -right-1 flex size-14 items-center justify-center rounded-full border-2 border-b-4 border-coral-edge bg-coral text-on-primary">
+                  {ownPath ? <Play size={28} fill="currentColor" /> : <BookOpen size={28} />}
                 </span>
               </>
             ) : (
               <>
                 {/* the medal's rim: a flat inner ring, no gradient */}
-                {s.done && <span aria-hidden className="absolute inset-1.5 rounded-full border-2 border-gold-soft" />}
+                {s.done && <span aria-hidden className="absolute inset-2 rounded-full border-2 border-gold-soft" />}
                 <StopIcon s={s} />
               </>
             )}
