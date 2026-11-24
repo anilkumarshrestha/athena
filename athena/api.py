@@ -889,6 +889,12 @@ class PicturesOff(Exception):
 
 def _publish(learner: Learner, language: Language, result, image_future) -> Story:
     """Store a composed story for this child, log it, attach its picture when ready."""
+    if not learner.controls.get("pictures", True):
+        # Shelf stories (and ones prepared before the switch changed) carry a picture already:
+        # the parent's switch wins at the moment the story is given, whatever path made it.
+        image_future.cancel()
+        image_future = Future()
+        image_future.set_exception(PicturesOff())
     story = store.add_story(learner.id, language, result)
     store.history.append(
         learner.id,
