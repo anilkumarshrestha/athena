@@ -19,7 +19,7 @@ import { useLiveFollow } from '../hooks/useLiveFollow'
 import { useNarration } from '../hooks/useNarration'
 import { useRecorder } from '../hooks/useRecorder'
 import { jingle, sfx, soundOn } from '../sound'
-import { showsLevelNumbers } from '../learner'
+import { buddyNe, showsLevelNumbers } from '../learner'
 import { hush, levelUpUrl, phraseUrl, say } from '../speech'
 import { inToday, markDone, read as readToday, routeOf } from '../today'
 import { TodayNext } from '../components/TodayPath'
@@ -57,6 +57,7 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
   const [praise, setPraise] = useState<'great' | 'good' | 'try' | null>(null)
   // the praise floats over the picture for a moment (it is spoken, and the result repeats it)
   const [praiseShown, setPraiseShown] = useState(false)
+  const [buddyPic, setBuddyPic] = useState<string>()
   const praiseTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const [fixed, setFixed] = useState<Set<number>>(new Set()) // words got right on a retry
   const [checking, setChecking] = useState(false)
@@ -115,7 +116,7 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
   const [units, setUnits] = useState<components['schemas']['UnitOut'][]>([])
   const [numbers, setNumbers] = useState(true) // level numbers only for ages 9+
   useEffect(() => {
-    api.learner(learnerId).then((l) => (setUnits(l.units[lang] ?? []), setNumbers(showsLevelNumbers(l)))).catch(() => {})
+    api.learner(learnerId).then((l) => (setUnits(l.units[lang] ?? []), setNumbers(showsLevelNumbers(l)), setBuddyPic(`/api/pictures/ne/${buddyNe(l)}`))).catch(() => {})
   }, [learnerId, lang])
 
   const load = useCallback((theme?: string) => {
@@ -471,7 +472,7 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
                 />
               ) : view === 'questions' ? (
                 questions ? (
-                  <div className="my-auto"><QuestionCard storyId={story.id} lang={lang} sentences={story.sentences ?? []} questions={questions} onDone={() => setAsked(true)} /></div>
+                  <div className="my-auto"><QuestionCard storyId={story.id} lang={lang} sentences={story.sentences ?? []} questions={questions} buddyPic={buddyPic} imageUrl={story.image_url} onDone={() => setAsked(true)} /></div>
                 ) : (
                   <div className="flex flex-1 items-center justify-center"><DotLoader /></div>
                 )

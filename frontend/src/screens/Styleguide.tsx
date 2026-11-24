@@ -352,6 +352,7 @@ export function Styleguide() {
             <QuestionCard
               storyId="styleguide"
               lang="en"
+              buddyPic="/api/pictures/en/cat"
               sentences={['Sam had a cat.', 'Sam ran to the dog.']}
               questions={[
                 { k: 0, question: 'Who did Sam run to?', options: ['cat', 'dog', 'cow'].map((w) => ({ word: w, picture_url: `/api/pictures/en/${w}` })) },

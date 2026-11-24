@@ -611,18 +611,25 @@ borders, mono tabular numbers.
 ### 6.17 `QuestionCard` (did they understand?)
 
 After the first reading of a story (UX_AUDIT §8.5, `athena/questions.py`). Child surface.
-- The buddy speaks the question on show (`useSayOnShow`) with a `SpeakButton`; the question text is
-  shown in `child-label` for the grown-up beside them, never needed by the child.
+- Layout: one `card` (`radius-lg`, 2px `line`, 4px bottom edge). The story's picture on top as a
+  `paper-sunken` band (160px, 224px from `md`, `object-contain`) to help the child remember; none when
+  pictures are off. Below, the buddy asks: its picture (64px, 80px from `md`, round, 4px `sun` ring)
+  beside a `sun-soft` speech bubble (`radius-lg`) holding "What happened in the story?" (`body`,
+  `on-sun`) and the question (`child-title`), with a core `SpeakButton` on the right. Below `sm` the bubble takes its own full-width row under
+  the buddy and the speaker.
+- The buddy speaks the question on show (`useSayOnShow`); the question text is for the grown-up
+  beside them, never needed by the child.
 - Three option tiles in one row (a third of the card each, never under the 76px core target at
-  360px): `card`, 2px `line` border with a 4px bottom edge, `lg` radius, the word in `child-label`.
+  360px): `card`, 2px `line-strong` border with a 4px bottom edge, `lg` radius, the word in
+  `story-md` (it is a word the child reads; `child-label` under a picture).
   A square picture above the word only when the child can't read that word yet (the server sends
   `picture_url` only then: pictures cost an image the first time a noun is drawn). Tap sound on every tap.
-- Right: the tile gets a `correct` border plus a check icon and the word "Yes!"/"हो!", `chime`; then
+- Right: the tile gets a `correct` border and `correct-soft` fill plus a check icon and the word "Yes!"/"हो!", `chime`; then
   the next question. Wrong: that tile gets a cross icon and dims (shape, not colour alone); the buddy
   says "Let's look back together" and the story sentence with the answer is shown in a `sun-soft`
   box with a `sun-edge` left bar; the child taps again. Only the first tap counts.
-- Small dots for "question 1 of N" (done: `leaf` filled with a check; now: `sun` ring; ahead:
-  dashed outline). No score is shown to the child.
+- Small dots for "question 1 of N", centred above the buddy, only when there is more than one question
+  (done: `leaf` filled with a check; now: `sun` ring; ahead: dashed outline). No score is shown to the child.
 - Shown only for stories (not letters or word lists); no questions → nothing is shown.
 
 ### 6.18 `FriendsInput` and `ProfileSettings` (best friends, the child's answers)
