@@ -92,9 +92,26 @@ def _timings(language: str, sentence: str, wav: bytes) -> list[tuple[float, floa
     return [x if x is not None else est[i] for i, x in enumerate(out)]
 
 
-def narrate(language: str, sentences: list[str]) -> list[dict]:
-    """[{text, audio_key, words: [{index, start, end}]}], word indices over the whole story."""
+INTRO = {"en": "The story is about: {title}.", "ne": "कथाको नाम: {title}।"}
+
+
+def intro(language: str, title: str) -> str:
+    """The line spoken before the story: what it is about (its title)."""
+    return INTRO.get(language, INTRO["en"]).format(title=title.strip().rstrip(".।!?"))
+
+
+def narrate(language: str, sentences: list[str], title: str | None = None) -> list[dict]:
+    """[{text, audio_key, words: [{index, start, end}]}], word indices over the whole story.
+    With a title, a first part says what the story is about (no words: nothing to light)."""
     out, base = [], 0
+    if title and title.strip():
+        line = intro(language, title)
+        try:
+            speak_word(language, line)  # cached under the same key as audio_key
+            key = hashlib.sha256(f"v2:{language}:{line}".encode()).hexdigest()[:24]
+            out.append({"text": line, "audio_key": key, "words": []})
+        except Exception:  # noqa: BLE001 - the story is still read without its intro
+            log.warning("narration intro failed")
     for sentence in sentences:
         wav = speak_word(language, sentence)  # cached per text, language-coded
         key = hashlib.sha256(f"v2:{language}:{sentence}".encode()).hexdigest()[:24]

@@ -9,12 +9,16 @@ the words the cat got wrong. Code decides everything:
     scoring treats those as sounding the same (athena/assess/align.py), so the cat must too.
     English: b↔d, a short vowel in a 3-letter word (cat→cot), a digraph dropped (ship→sip).
 Catching the cat's घ→ग is evidence the child hears the difference.
+Names are never changed: a name is said differently from country to country (राम is "Raam"
+in Nepal, an English voice may say "Ram" or worse), so a "mistake" on one is not one.
 """
 
 import random
 
 from athena.insights import ASPIRATION, RETROFLEX
+from athena.assess.align import tokens
 from athena.lexicon import en_lexicon
+from athena.shelf import SHELF_NAMES
 from athena.verifier.english import SPLIT_MARKER
 from athena.verifier.nepali import DecomposeError, decompose
 
@@ -93,6 +97,29 @@ def en_changes(word: str, subtle: bool = False) -> list[tuple[str, str, str]]:
                 out.append(("".join(g[:i]) + x[0] + "".join(g[i + 1:]), "vowel_team", x))
                 break
     return [o for o in out if o[0] != w]
+
+
+# What may follow a name in one word: Nepali case endings (writer.name_endings), the English
+# possessive. Anything else is another word: राम्रो is not राम.
+NAME_ENDINGS = {
+    "ne": ("", "ले", "को", "का", "की", "लाई", "मा", "सँग", "बाट", "देखि", "सम्म", "हरू", "जी"),
+    "en": ("", "'s", "’s", "s"),
+}
+
+
+def name_words(language: str, sentences: list[str], words: list[str], names: list[str]) -> set[str]:
+    """Every word in the story that is (or starts with) a name: the child's names in both
+    languages, the demo children's, and in English any word capitalised mid-sentence.
+    With a case ending or possessive they stay names (रामले, Ram's)."""
+    stems = {p.lower() for n in [*names, *SHELF_NAMES] for p in n.split() if p}
+    if language == "en":
+        for sentence in sentences:
+            for chunk in sentence.split()[1:]:
+                core = chunk.strip("\"'“”‘’()[],.;:!?-")
+                if core[:1].isupper() and core != "I":
+                    stems.update(tokens(language, core))
+    forms = {s + e for s in stems for e in NAME_ENDINGS.get(language, ("",))}
+    return {w for w in words if w.lower() in forms}
 
 
 def plan_mistakes(

@@ -64,6 +64,28 @@ def test_round_trip_through_the_api(tmp_path, monkeypatch, own):
     assert miss["caught"] is False and miss["left"] == 2
     hit = c.post(f"/api/teach/{t['id']}/tap", json={"index": targets[0]}).json()
     assert hit["caught"] and hit["left"] == 1 and hit["word"]
+    import athena.narration as narration
+
+    said = []
+    monkeypatch.setattr(narration, "narrate", lambda lang, sentences, title=None: said.append(sentences) or [
+        {"text": s, "audio_key": "a" * 24, "words": []} for s in sentences])
+    parts = c.get(f"/api/teach/{t['id']}/narration").json()
+    assert said == [api._teach[t["id"]]["cat_sentences"]] and len(parts) == 2  # the cat's version, per sentence
     summary = c.get(f"/api/learners/{learner.id}/insights/ne").json()["teach_cat"]
     assert summary["rounds"] == 1 and summary["mistakes"] == 2 and summary["caught"] == 1
     assert teach_summary([], "ne") is None
+
+
+def test_names_are_never_changed():
+    """A name sounds different from country to country: the cat never "misreads" one."""
+    from athena.assess.align import tokens
+    from athena.teach import name_words
+
+    en = ["Ram's dog sat.", "Then Ram and Maya ran to the bus."]
+    words = tokens("en", " ".join(en))
+    assert name_words("en", en, words, ["Ram", "राम"]) == {"ram's", "ram", "maya"}  # possessive, mid-sentence caps
+    ne = ["रामले राम्रो घर हेर्यो।", "सीता बस चढिन्।"]
+    words = tokens("ne", " ".join(ne))
+    assert name_words("ne", ne, words, ["राम", "Ram"]) == {"रामले", "सीता"}  # case ending, a demo child; not राम्रो
+    plan = plan_mistakes("en", ["ram", "dog", "sat"], {"ram"}, [], set(), random.Random(0), 3)
+    assert all(m["word"] != "ram" for m in plan)

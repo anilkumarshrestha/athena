@@ -927,7 +927,7 @@ def _publish(learner: Learner, language: Language, result, image_future) -> Stor
             store.set_image(story.id, "failed", None, None)
 
     image_future.add_done_callback(_done)
-    _pool.submit(_prespeak, language, result.sentences)  # tapped words + "read to me" play instantly
+    _pool.submit(_prespeak, language, result.sentences, result.title)  # tapped words + "read to me" play instantly
     # questions for after the reading, written while the child reads (athena/questions.py)
     if result.outcome not in ("wordlist", "letters") and result.sentences:
         from athena.questions import n_for_age, questions_for
@@ -939,13 +939,13 @@ def _publish(learner: Learner, language: Language, result, image_future) -> Stor
     return story
 
 
-def _prespeak(language: str, sentences: list[str]) -> None:
+def _prespeak(language: str, sentences: list[str], title: str | None = None) -> None:
     """Synthesise the story's narration (sentences + word timings) and every word into the TTS
     cache, so "read to me" and word taps are instant (cheap; shared by all children)."""
     from athena.narration import narrate
 
     try:
-        narrate(language, sentences)
+        narrate(language, sentences, title)
     except Exception:  # noqa: BLE001 - built on demand instead
         log.warning("narration prebuild failed")
     for word in dict.fromkeys(tokens(language, " ".join(sentences))):
@@ -1679,7 +1679,7 @@ def story_narration(story_id: str) -> list[NarrationSentence]:
     if not s:
         raise HTTPException(404, "story not found")
     try:
-        parts = narrate(s.language, s.result.sentences)
+        parts = narrate(s.language, s.result.sentences, s.result.title)
     except Exception:  # noqa: BLE001
         log.exception("narration failed")
         raise HTTPException(503, "reading aloud is not available right now") from None
@@ -2072,7 +2072,7 @@ def teach_start(learner_id: str, language: Language) -> TeachOut:
     import uuid as _uuid
 
     from athena.insights import error_patterns
-    from athena.teach import SUBTLE_FROM, cat_sentences, plan_mistakes, size_for
+    from athena.teach import SUBTLE_FROM, cat_sentences, name_words, plan_mistakes, size_for
 
     learner = store.get_learner(learner_id)
     if not learner:
@@ -2092,8 +2092,7 @@ def teach_start(learner_id: str, language: Language) -> TeachOut:
     sentences = story["sentences"][:n_sentences]
     words = tokens(language, " ".join(sentences))
     display = display_words(language, sentences)
-    name = learner.name[language]
-    skip = {name, name.lower()} | {w for w in words if w.startswith(name)}
+    skip = name_words(language, sentences, words, [n for n in learner.name.values() if n])  # never a name
     readings = [r for st in stories for r in st["readings"]]
     prefer = [p.kind for p in error_patterns(language, readings)]
     practising = {u.split(":", 1)[1] for u in practice_targets(learner.units[language])}
@@ -2114,14 +2113,23 @@ def teach_start(learner_id: str, language: Language) -> TeachOut:
                     cat_picture=f"/api/pictures/ne/{n}" if (n := concrete_noun("ne", b_ne)) else None)
 
 
-@app.get("/api/teach/{tid}/audio", dependencies=[Depends(narrate_limit)])
-def teach_audio(tid: str) -> Response:
-    """The cat reading, mistakes included. Only this round's own text (no open TTS proxy)."""
+@app.get("/api/teach/{tid}/narration", response_model=list[NarrationSentence], dependencies=[Depends(narrate_limit)])
+def teach_narration(tid: str) -> list[NarrationSentence]:
+    """The cat reading per sentence, with word timings, so the word being said lights up.
+    A mistake changes one word into one word, so the indices are the story's own."""
+    from athena.narration import narrate
+
     t = _teach_get(tid)
     if not t:
         raise HTTPException(404, "not found")
-    return Response(tts.speak_word(t["lang"], " ".join(t["cat_sentences"])), media_type="audio/wav",
-                    headers={"Cache-Control": "public, max-age=86400"})
+    try:
+        parts = narrate(t["lang"], t["cat_sentences"])
+    except Exception:  # noqa: BLE001
+        log.exception("teach narration failed")
+        raise HTTPException(503, "reading aloud is not available right now") from None
+    return [
+        NarrationSentence(text=p["text"], audio_url=f"/api/narration/{p['audio_key']}", words=p["words"]) for p in parts
+    ]
 
 
 @app.get("/api/teach/{tid}/words/{index}/audio", dependencies=[Depends(narrate_limit)])

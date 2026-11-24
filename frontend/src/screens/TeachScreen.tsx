@@ -10,6 +10,7 @@ import { SpeakButton } from '../components/SpeakButton'
 import { hush, learnerPhraseUrl, phraseUrl, say as speak, useSayOnShow } from '../speech'
 import { WordToken } from '../components/WordToken'
 import { jingle, sfx } from '../sound'
+import { useNarration } from '../hooks/useNarration'
 
 type Teach = components['schemas']['TeachOut']
 
@@ -26,6 +27,7 @@ const T = {
     notThis: 'यो त मैले ठीक पढेँ जस्तो लाग्छ। फेरि सुन्नुस्!',
     showMe: 'मलाई देखाउनुस्',
     done: 'तिमी राम्रो शिक्षक हौ!',
+    tap: 'मैले गलत पढेका शब्दमा थिच!',
     again: 'फेरि सिकाऊ',
     first: (b: string) => `पहिले एउटा कथा पढ्नुस्, अनि ${b}लाई सिकाउन आउनुस्।`,
   },
@@ -37,6 +39,7 @@ const T = {
     notThis: 'I think I read that one right. Listen again!',
     showMe: 'Show me',
     done: "You're a great teacher!",
+    tap: 'Tap the words I read wrong!',
     again: 'Teach again',
     first: (b: string) => `Read a story first, then come and teach the ${b}.`,
   },
@@ -50,6 +53,9 @@ export function TeachScreen({ learnerId, lang, onBack }: { learnerId: string; la
   const [say, setSay] = useState<string>('')
   const [misses, setMisses] = useState(0)
   const [playing, setPlaying] = useState(false)
+  const [heardRead, setHeardRead] = useState(false) // the buddy has read the story: now "tap my mistakes"
+  // The buddy reads sentence by sentence with word timings: the word being said lights up.
+  const narration = useNarration(t?.id, api.teachNarration)
   const audio = useRef<HTMLAudioElement | null>(null)
   const tx = T[lang]
   const today = useMemo(() => inToday(), []) // opened from today's reading
@@ -63,21 +69,41 @@ export function TeachScreen({ learnerId, lang, onBack }: { learnerId: string; la
     setShown([])
     setMisses(0)
     setSay('')
+    setHeardRead(false)
     api
       .teachStart(learnerId, lang)
-      .then((x) => {
-        setT(x)
-        speak(phraseUrl(lang, 'teach_hello')) // the buddy asks out loud
-      })
+      .then(setT)
       .catch((e) => setError(String(e.message ?? e)))
   }, [learnerId, lang])
   useEffect(load, [load])
   useEffect(() => () => (audio.current?.pause(), hush()), [])
+
+  // The buddy asks out loud, reads the story with its mistakes, then asks for the taps
+  // (only when the reading ran to the end: a tap or leaving stops it).
+  const tid = t?.id
+  const readStory = narration.play
+  const stopReading = narration.stop
+  useEffect(() => {
+    if (!tid) return
+    let on = true
+    speak(phraseUrl(lang, 'teach_hello'))
+      .then(() => (on ? readStory() : false))
+      .then((ok) => {
+        if (!ok || !on) return
+        setHeardRead(true)
+        speak(phraseUrl(lang, 'teach_tap'))
+      })
+    return () => {
+      on = false
+      stopReading()
+    }
+  }, [tid, lang, readStory, stopReading])
   // "Read a story first, then come and teach the dog." (with this child's own buddy)
   useSayOnShow(error?.startsWith('read a story') && learnerPhraseUrl(learnerId, lang, 'teach_first'))
 
   const play = (url: string) => {
-    hush() // the buddy's reading replaces any instruction still playing
+    hush() // the buddy's word replaces any instruction still playing
+    narration.stop() // and its reading, when the child taps mid-story
     audio.current?.pause()
     const a = new Audio(url)
     audio.current = a
@@ -130,11 +156,11 @@ export function TeachScreen({ learnerId, lang, onBack }: { learnerId: string; la
               {t.cat_picture && <img src={t.cat_picture} alt="" className="size-full object-cover" />}
             </div>
             <p aria-live="polite" className={`m-0 min-w-0 flex-1 rounded-2xl bg-sun-soft px-4 py-3 ${font} text-child-label font-semibold`}>
-              {done ? tx.done : say || tx.hello}
+              {done ? tx.done : say || (heardRead ? tx.tap : tx.hello)}
             </p>
             {/* hear the buddy's line again (the "thank you" line is the word itself, replayed by tapping it) */}
             {(done || say === tx.notThis || !say) && (
-              <SpeakButton urls={[phraseUrl(lang, done ? 'teach_done' : say ? 'teach_not_this' : 'teach_hello')]} />
+              <SpeakButton urls={[phraseUrl(lang, done ? 'teach_done' : say ? 'teach_not_this' : heardRead ? 'teach_tap' : 'teach_hello')]} />
             )}
           </div>
 
@@ -151,6 +177,7 @@ export function TeachScreen({ learnerId, lang, onBack }: { learnerId: string; la
                         text={w.text}
                         lang={lang}
                         outcome={caught ? 'self_corrected' : idx != null && shown.includes(idx) ? 'substituted' : 'pending'}
+                        active={narration.word != null && w.indices.includes(narration.word)} // being said now
                         onTap={idx != null && !done ? () => tap(idx) : undefined}
                       />
                     </Fragment>
@@ -161,7 +188,7 @@ export function TeachScreen({ learnerId, lang, onBack }: { learnerId: string; la
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <button type="button" onClick={() => play(api.teachAudioUrl(t.id))} disabled={playing}
+            <button type="button" onClick={() => (hush(), narration.play().then((ok) => ok && setHeardRead(true)))} disabled={playing || narration.playing}
               className="flex min-h-tap-core items-center gap-2 rounded-xl border-2 border-b-4 border-sky-edge bg-sky-soft px-5 text-child-label font-bold text-ink active:translate-y-1 disabled:opacity-60">
               <Volume2 size={28} /> <span className={font}>{tx.read(buddy)}</span>
             </button>

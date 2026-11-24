@@ -182,7 +182,7 @@ export function ReteachPanel({
               onClick={onRecord}
               disabled={retry === 'checking'}
               className={`${chunky} border-primary-hover bg-primary text-on-primary hover:bg-primary-hover disabled:bg-ink-4`}
-              style={recorder.state === 'recording' ? { animation: 'ring-pulse 1.6s ease-in-out infinite' } : undefined}
+              style={recorder.state === 'recording' ? { animation: 'ring-pulse 1.6s ease-out infinite' } : undefined}
             >
               {recorder.state === 'recording' ? <Square size={22} fill="currentColor" /> : <Mic size={26} strokeWidth={2} />}
               {recorder.state === 'recording' ? (isNe ? 'रोक' : 'Stop') : isNe ? 'फेरि पढ' : 'Try again'}

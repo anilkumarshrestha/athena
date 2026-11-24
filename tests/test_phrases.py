@@ -6,7 +6,8 @@ from pathlib import Path
 from athena import phrases
 
 FRONTEND = Path(__file__).resolve().parent.parent / "frontend" / "src"
-SPOKEN_ONLY = {"clap_intro", "your_turn",  # demo narration in Clap the word, not shown as text
+SPOKEN_ONLY = {"clap_intro", "your_turn", "read_turn",  # read_turn: said after "read to me", the mic pulses
+                # demo narration in Clap the word, not shown as text
                "quest_locked"}  # a tapped locked stop: said, with a wiggle
 
 

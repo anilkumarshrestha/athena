@@ -146,9 +146,9 @@ body { margin: 0; background: var(--color-paper); }
 :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 
 /* Record button listening pulse (§4) */
-@keyframes ring-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgb(61 187 79 / .45); }
-  50% { box-shadow: 0 0 0 14px rgb(61 187 79 / 0); }
+@keyframes ring-pulse { /* outward only: the ring grows and fades, then starts again */
+  0% { box-shadow: 0 0 0 0 rgb(61 187 79 / .45); }
+  100% { box-shadow: 0 0 0 14px rgb(61 187 79 / 0); }
 }
 @keyframes dot-fade {
   0%, 80%, 100% { opacity: .25; }

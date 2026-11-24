@@ -56,7 +56,10 @@ def take(learner, language: str):
     return result, image
 
 
-def readable(learner, language: str, verifier, exclude_names: tuple[str, ...] = ("सीता", "राम", "लियो", "Sita", "Ram", "Leo")):
+SHELF_NAMES = ("सीता", "राम", "लियो", "Sita", "Ram", "Leo")  # the demo children the shelf stories name
+
+
+def readable(learner, language: str, verifier, exclude_names: tuple[str, ...] = SHELF_NAMES):
     """Last resort before a bare word list: any shelf story THIS child can read, checked by the
     verifier against their own letters. Stories naming another demo child are skipped."""
     names = set(exclude_names) - set(learner.name.values())

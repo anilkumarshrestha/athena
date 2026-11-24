@@ -16,6 +16,7 @@ CHILD: dict[str, dict[str, str]] = {
         # clap the word
         "clap_intro": "शब्दको हरेक टुक्रामा एक पटक ताली बजाउनुस्। हेर्नुस्!",
         "your_turn": "अब तिम्रो पालो!",
+        "read_turn": "अब तिम्रो पालो। माइक बटन थिचेर पढ।",  # after "read to me"
         # onboarding: the buddy asks, one question per screen (AddLearner STEPS)
         "ob_hello": "नमस्ते! म तिम्रो पढ्ने साथी। सँगै पढौँ!",
         "ob_name": "तिम्रो नाम के हो?",
@@ -53,6 +54,7 @@ CHILD: dict[str, dict[str, str]] = {
         "teach_hello": "म यो कथा पढ्छु। मेरो गल्ती समात्न सक्छौ?",
         "teach_not_this": "यो त मैले ठीक पढेँ जस्तो लाग्छ। फेरि सुन्नुस्!",
         "teach_done": "तिमी राम्रो शिक्षक हौ!",
+        "teach_tap": "मैले गलत पढेका शब्दमा थिच!",  # after the buddy has read the story
         # today's reading: warm-up -> story -> one game -> done for today (UX-D)
         "today_go": "आजको पढाइ!",
         "warm_up": "तयार हुऔँ! अक्षर छोएर सुन्नुस्।",
@@ -68,6 +70,7 @@ CHILD: dict[str, dict[str, str]] = {
     "en": {
         "clap_intro": "Clap once for each part of the word. Watch!",
         "your_turn": "Now you!",
+        "read_turn": "Now it's your turn. Press the mic button and read.",
         "ob_hello": "Hi! I'm your reading buddy. Let's read together!",
         "ob_name": "What's your name?",
         "ob_avatar": "Pick your picture!",
@@ -99,6 +102,7 @@ CHILD: dict[str, dict[str, str]] = {
         "teach_hello": "I'll read this story. Can you catch my mistakes?",
         "teach_not_this": "I think I read that one right. Listen again!",
         "teach_done": "You're a great teacher!",
+        "teach_tap": "Tap the words I read wrong!",
         "today_go": "Today's reading!",
         "warm_up": "Warm up! Tap a sound to hear it.",
         "done_today": "Great reading today!",

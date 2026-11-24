@@ -864,7 +864,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/teach/{tid}/audio": {
+    "/api/teach/{tid}/narration": {
         parameters: {
             query?: never;
             header?: never;
@@ -872,10 +872,11 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Teach Audio
-         * @description The cat reading, mistakes included. Only this round's own text (no open TTS proxy).
+         * Teach Narration
+         * @description The cat reading per sentence, with word timings, so the word being said lights up.
+         *     A mistake changes one word into one word, so the indices are the story's own.
          */
-        get: operations["teach_audio_api_teach__tid__audio_get"];
+        get: operations["teach_narration_api_teach__tid__narration_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3924,7 +3925,7 @@ export interface operations {
             };
         };
     };
-    teach_audio_api_teach__tid__audio_get: {
+    teach_narration_api_teach__tid__narration_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -3941,7 +3942,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["NarrationSentence"][];
                 };
             };
             /** @description Validation Error */

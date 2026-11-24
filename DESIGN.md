@@ -216,7 +216,11 @@ Max weight is 600 (Baloo `700` allowed only for the child title). No letter-spac
 - Color/state change: 150ms `ease-out`
 - WordToken outcome reveal: 200ms underline colour fade (from transparent)
 - Mastery change in grid: one 400ms scale pulse (1 → 1.08 → 1), then settle
-- Record button while listening: slow 1.6s ring pulse
+- Record button while listening: slow 1.6s ring pulse, outward only (the ring grows from the button and fades, then starts again; it never shrinks back)
+- Record button inviting the child's turn (after "Read to me" finishes, with the spoken "your turn,
+  press the mic" line): the same 1.6s ring pulse on the idle mic, until it is tapped or the story changes
+- Record button while the reading is checked (the mic stops by itself when the child stops reading):
+  the mic icon greyed out and disabled (`ink-4` fill), no spinner or other icon
 - No page transitions, parallax, hover lifts, or entrance animations.
 - `prefers-reduced-motion: reduce` → all durations 0, pulse becomes a static ring.
 

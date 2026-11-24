@@ -19,7 +19,7 @@ import { useNarration } from '../hooks/useNarration'
 import { useRecorder } from '../hooks/useRecorder'
 import { jingle, sfx, soundOn } from '../sound'
 import { showsLevelNumbers } from '../learner'
-import { levelUpUrl, phraseUrl, say } from '../speech'
+import { hush, levelUpUrl, phraseUrl, say } from '../speech'
 import { inToday, markDone, read as readToday, routeOf } from '../today'
 import { TodayNext } from '../components/TodayPath'
 import { QuestionCard, type Question } from '../components/QuestionCard'
@@ -30,6 +30,10 @@ const POLL_MS = 1500
 const WAIT_MS = 400 // a story slower than this shows StoryWait
 const PAUSE_MS = 4000 // athena/reteach.py PAUSE_S
 const AUTO_RETEACH_MS = 2800 // after the chime and the spoken praise
+// The mic stops by itself when the child stops reading: soon after the last word, or after a
+// long quiet anywhere (longer than PAUSE_MS, so a child stuck on a word is not cut off).
+const END_QUIET_MS = 1200
+const STOP_QUIET_MS = 6000
 
 const PRAISE = {
   ne: { great: 'धेरै राम्रो पढ्यौ!', good: 'राम्रो पढ्यौ! अझ अभ्यास गरौँ।', try: 'राम्रो प्रयास! सँगै फेरि पढौँ।' },
@@ -69,6 +73,29 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
     bed.play().catch(() => {})
     return () => bed.pause()
   }, [narration.playing])
+  // "Read to me", then the child's turn: the buddy says "now you, press the mic" and the mic
+  // pulses until it is tapped (only when the story was read to the end, not stopped).
+  const [turn, setTurn] = useState(false)
+  const readToMe = async () => {
+    setTurn(false)
+    if (await narration.play()) {
+      setTurn(true)
+      say(phraseUrl(lang, 'read_turn'))
+    }
+  }
+  const readToMeRef = useRef(readToMe)
+  readToMeRef.current = readToMe
+
+  // A story opens by being read aloud: "The story is about: <title>", then the story, with no
+  // tap on "Read to me" (once per story; the mic or "Stop" ends it as before).
+  const autoRead = useRef<string | null>(null)
+  useEffect(() => {
+    if (!story || story.outcome === 'letters' || autoRead.current === story.id) return
+    autoRead.current = story.id
+    setTurn(false)
+    hush() // the buddy's "which story?" line stops: one voice at a time
+    readToMeRef.current()
+  }, [story])
   const reqId = useRef(0)
 
   const [choices, setChoices] = useState<components['schemas']['ChoiceOut'][] | null>(null)
@@ -182,9 +209,12 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
     else choose()
   }
 
+  const stopping = useRef(false) // the auto-stop and a tap can both ask: stop once
   const onRecord = async () => {
     if (!story) return
     if (recorder.state !== 'recording') {
+      setTurn(false)
+      hush() // nor the buddy
       narration.stop() // never read aloud into the microphone
       clearTimeout(jingleTimer.current) // nor music
       celebration.current?.pause()
@@ -196,8 +226,10 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
       await new Promise((r) => setTimeout(r, 120)) // let the click finish before the mic opens
       return recorder.start((stream) => live.start(stream)) // same mic for recording + live guide
     }
+    if (stopping.current) return
+    stopping.current = true
     live.stop()
-    const { blob, durationS } = await recorder.stop()
+    const { blob, durationS } = await recorder.stop().finally(() => (stopping.current = false))
     sfx.click() // mic is closed now: safe to play
     setChecking(true) // the live guide's words show at once (outcomes), the accurate result follows
     const instant = live.heard.size > 0
@@ -246,6 +278,27 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
       setChecking(false)
     }
   }
+
+  // Stop the mic by itself when the child stops reading (see END_QUIET_MS / STOP_QUIET_MS).
+  const onRecordRef = useRef(onRecord)
+  onRecordRef.current = onRecord
+  const heardRef = useRef(live.heard)
+  heardRef.current = live.heard
+  const lastWord = useMemo(
+    () => (story?.sentences ?? []).join(' ').split(/\s+/).filter(Boolean).length - 1,
+    [story?.sentences],
+  )
+  const quietMs = recorder.quietMs
+  useEffect(() => {
+    if (recorder.state !== 'recording') return
+    const t = setInterval(() => {
+      const q = quietMs()
+      if (q == null) return // not a word yet: wait for the child
+      const atEnd = lastWord >= 0 && heardRef.current.has(lastWord)
+      if ((atEnd && q > END_QUIET_MS) || q > STOP_QUIET_MS) onRecordRef.current()
+    }, 250)
+    return () => clearInterval(t)
+  }, [recorder.state, quietMs, lastWord])
 
   return (
     <main className="mx-auto box-content max-w-story px-4 pb-16 pt-4 md:px-8">
@@ -335,7 +388,7 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
               {story && recorder.state !== 'recording' && !checking ? (
                 <button
                   type="button"
-                  onClick={narration.playing ? narration.stop : narration.play}
+                  onClick={narration.playing ? narration.stop : readToMe}
                   aria-label={narration.playing ? 'Stop reading to me' : 'Read to me'}
                   className="flex min-h-tap-core min-w-tap-core flex-col items-center justify-center gap-0.5 justify-self-start rounded-xl border-2 border-b-4 border-sky-edge bg-sky-soft px-3 py-1 text-child-label font-bold leading-tight text-ink active:translate-y-1 sm:flex-row sm:gap-2"
                 >
@@ -349,6 +402,7 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
               <RecordButton
                 state={checking ? 'checking' : recorder.state === 'recording' ? 'recording' : 'idle'}
                 disabled={!story}
+                invite={turn}
                 onClick={onRecord}
               />
               {story && recorder.state !== 'recording' && !checking ? (

@@ -206,10 +206,12 @@ export type RecordState = 'idle' | 'recording' | 'checking'
 export function RecordButton({
   state = 'idle',
   disabled,
+  invite,
   onClick,
 }: {
   state?: RecordState
   disabled?: boolean
+  invite?: boolean // the child's turn: pulse the idle mic (DESIGN.md §4)
   onClick?: () => void
 }) {
   const label = state === 'recording' ? 'Stop reading' : state === 'checking' ? 'Checking' : 'Read aloud'
@@ -221,15 +223,11 @@ export function RecordButton({
       aria-label={label}
       data-tap="none" // its own start/stop click (sound.ts)
       className="flex size-tap-core items-center justify-center rounded-full border-b-4 border-leaf-edge sm:size-24 bg-leaf text-on-primary transition-colors duration-150 hover:bg-leaf-edge active:translate-y-1 active:border-b-0 disabled:border-ink-3 disabled:bg-ink-4"
-      // §4: slow 1.6s ring pulse while listening
-      style={state === 'recording' ? { animation: 'ring-pulse 1.6s ease-in-out infinite' } : undefined}
+      // §4: slow 1.6s ring pulse while listening, and on the idle mic when it is the child's turn
+      style={state === 'recording' || (invite && state === 'idle' && !disabled) ? { animation: 'ring-pulse 1.6s ease-out infinite' } : undefined}
     >
       {state === 'recording' ? (
         <Square size={36} strokeWidth={1.75} fill="currentColor" />
-      ) : state === 'checking' ? (
-        <span className="[&_span]:bg-on-primary">
-          <DotLoader label="Checking" />
-        </span>
       ) : (
         <Mic size={40} strokeWidth={1.75} />
       )}

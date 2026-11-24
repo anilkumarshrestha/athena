@@ -76,7 +76,8 @@ export const api = {
     }).then(json<components['schemas']['MathsJudgeOut']>),
   teachStart: (learnerId: string, lang: Language) =>
     fetch(`/api/learners/${learnerId}/teach/${lang}`, { method: 'POST' }).then(json<components['schemas']['TeachOut']>),
-  teachAudioUrl: (id: string) => `/api/teach/${id}/audio`,
+  teachNarration: (id: string) =>
+    fetch(`/api/teach/${id}/narration`).then(json<components['schemas']['NarrationSentence'][]>),
   teachWordAudioUrl: (id: string, index: number) => `/api/teach/${id}/words/${index}/audio`,
   teachHints: (id: string) => fetch(`/api/teach/${id}/hints`).then(json<{ left: number[] }>),
   teachTap: (id: string, index: number) =>
