@@ -1,5 +1,5 @@
 import { Lock } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { bi } from '../ui'
 
 // Grown-up question (like Duolingo ABC's parent gate): four numbers spelled out in English
@@ -28,11 +28,21 @@ function remember() {
   }
 }
 
+// A grown-up who just used the grown-ups page and goes back to "change reader" is not asked
+// again: one pass, only while their 10 minutes last.
+let passOnce = false
+export function passNextGate(): void {
+  passOnce = true
+}
+
 const WORDS = ['ZERO', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE']
 const newCode = () => Array.from({ length: 4 }, () => Math.floor(Math.random() * 10))
 
 export function ParentGate({ children, onBack, always = false, art }: { children: ReactNode; onBack: () => void; always?: boolean; art?: ReactNode }) {
-  const [ok, setOk] = useState(() => !always && grownUpOk())
+  const [ok, setOk] = useState(() => grownUpOk() && (passOnce || !always))
+  useEffect(() => {
+    passOnce = false // spent on this gate (read in the initializer, which StrictMode runs twice)
+  }, [])
   const [code, setCode] = useState(newCode)
   const [value, setValue] = useState('')
   const [miss, setMiss] = useState(false)

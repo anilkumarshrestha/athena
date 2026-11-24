@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api, type Language } from './api'
-import { ParentGate } from './components/ParentGate'
+import { ParentGate, passNextGate } from './components/ParentGate'
 import { SwitchReadersHere } from './components/SwitchReaders'
 import { AddLearner } from './screens/AddLearner'
 import { DiagnosticScreen } from './screens/DiagnosticScreen'
@@ -138,7 +138,7 @@ export default function App() {
   if (route.name === 'review')
     return <ParentGate onBack={() => go('/grownups')}><StoryReview learnerId={route.learnerId} storyId={route.storyId} onBack={() => go(`/parent/${route.learnerId}`)} /></ParentGate>
   const grownups = () => go('/grownups')
-  if (route.name === 'grownups') return <ParentGate onBack={() => go('/app')}><GrownUps onBack={() => go('/app')} /></ParentGate>
+  if (route.name === 'grownups') return <ParentGate onBack={() => go('/app')}><GrownUps onBack={() => (passNextGate(), go('/switch'))} /></ParentGate>
   if (route.name === 'child') return <ChildHome key={route.learnerId} learnerId={route.learnerId} onSwitch={() => go('/switch')} />
   if (route.name === 'warmup')
     return <WarmUpScreen key={`${route.learnerId}/${route.lang}`} learnerId={route.learnerId} lang={route.lang} onBack={() => go(`/child/${route.learnerId}`)} />
