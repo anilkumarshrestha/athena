@@ -245,7 +245,7 @@ def generate(
             else:
                 short = [w for w in plan.word_bank if shape_ok([w])]
                 outcome, sentences = "wordlist", [" ".join(short[:12])]
-                title = title or plan.learner_name
+                title = plan.learner_name  # not the failed draft's title: a word list is not that story
         units = verifier.verify("\n".join([title, *sentences])).units_used
 
     final = verifier.verify("\n".join([title, *sentences]))

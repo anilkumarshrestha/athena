@@ -175,6 +175,9 @@ Findings: too easy for class 2-3; English and Nepali mixed ("Leoसंग"); pic
   - size 2: Nepali fallback 37.5% (old 32%), English 0% (old 2%); coherent 100% / 100%; theme word 88% / 83%; mixed script 0 / 0; ~$0.003 per story
   - size 4 (large letter sets): Nepali fallback 62.5%, English 37.5%; coherent 100%; theme word 88% / 88%; mixed script 0
   - story size is now capped by readable words (progression.size_cap): Nepali size 4 with 54 letters fell back 7 of 8
+- [x] P10 Word list instead of a story (2026-11-24, Idika, 9, English): t/o/n/e demoted at once and sat out, and "the/to/a/I" never taught (the letter game shows 4 of 8 tricky words; tricky words aren't in the teaching order). Now: core letters are practised, never sat out (`mastery.CORE`); "a"/"I" come with their letters and the core tricky words come together once 3 are read (`lexicon.implied`); a word list never carries the failed draft's title. Idika: 385 -> 927 readable words; 4 live stories, 0 word lists
+- [ ] P10b A misread word counts against every letter in it: blame only the likely letter(s) (alignment of what was heard)
+- [ ] P10c Teach tricky words to children who read none yet (they're not in the teaching order)
 - [ ] P5b Nepali size 4-6 still falls back often (pruned/template) when a letter or two is missing: try word-bank-first prompts for long stories
 - [x] P6 Speed (2026-11-23): one Flash-Lite review for safety + sense (was two calls in a row; ~1.2-1.7 s now), thinking minimal; prepared stories no longer thrown away for capped children; eval passes the child's gender. Size 2 p50: Nepali 7.5 s (was 11.5-13.3), English 6.4 s (was 9.2-13.0); fallback 25% / 0%
 - [x] P7 Gender everywhere (pilot: a girl was called "him"): English story + maths prompts get she/her or he/him from the recorded gender (or the name when the pronoun isn't readable yet); the review checks pronouns and verbs about the child; parent notes get the gender. Live: 6 English stories, 0 wrong pronouns

@@ -58,3 +58,20 @@ def test_units_not_in_session_untouched():
     u = {"c:क": UnitState("practicing", streak=1, seen=1)}
     apply_session(u, {}, {})
     assert (u["c:क"].streak, u["c:क"].seen) == (1, 1)
+
+
+def test_core_letters_are_practised_not_sat_out():
+    """Pilot 2026-11-24: t, o, n, e demoted at once left a 9-year-old with a word list."""
+    from athena.mastery import CORE, UnitState, allowed
+
+    u = {"g:t": UnitState("practicing", cooldown=1), "g:igh": UnitState("practicing", cooldown=1)}
+    assert "g:t" in CORE and allowed(u) == frozenset({"g:t"})
+
+
+def test_a_and_i_come_with_their_letters_and_core_tricky_words_together():
+    from athena.lexicon import verifier_for
+
+    v = verifier_for("en", frozenset({"g:a", "g:i", "g:t", "g:n", "g:s"}))
+    assert v.verify("I sat in a tin").ok and not v.verify("the").ok
+    v = verifier_for("en", frozenset({"g:s", "g:a", "g:t", "w:she", "w:was", "w:they"}))
+    assert v.verify("the").ok and v.verify("to").ok and v.verify("said").ok
