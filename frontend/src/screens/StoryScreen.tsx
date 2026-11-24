@@ -22,6 +22,7 @@ import { showsLevelNumbers } from '../learner'
 import { levelUpUrl, phraseUrl, say } from '../speech'
 import { inToday, markDone, read as readToday, routeOf } from '../today'
 import { TodayNext } from '../components/TodayPath'
+import { QuestionCard, type Question } from '../components/QuestionCard'
 import { go } from '../nav'
 
 const POLL_MS = 1500
@@ -51,6 +52,9 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
   const [praise, setPraise] = useState<'great' | 'good' | 'try' | null>(null)
   const [fixed, setFixed] = useState<Set<number>>(new Set()) // words got right on a retry
   const [checking, setChecking] = useState(false)
+  // UX-G: after the first reading, did they understand? null = not asked yet / none
+  const [questions, setQuestions] = useState<Question[] | null>(null)
+  const [asked, setAsked] = useState(false) // all questions answered (or none): the path goes on
   const recorder = useRecorder()
   const live = useLiveFollow(story?.id || undefined)
   const narration = useNarration(story?.id || undefined)
@@ -89,6 +93,8 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
     setPraise(null)
     setFixed(new Set())
     setError(null)
+    setQuestions(null)
+    setAsked(false)
     autoShown.current = false
     clearTimeout(autoTimer.current)
     clearTimeout(waitTimer.current)
@@ -161,6 +167,13 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
   const today = useMemo(() => inToday(), [])
   const finish = (c: CloseResult, words: number) => {
     setClosed(c)
+    if (story && story.outcome !== 'letters' && story.outcome !== 'wordlist') {
+      const id = story.id
+      api
+        .questions(id)
+        .then((qs) => (qs.length ? setQuestions(qs) : setAsked(true)))
+        .catch(() => setAsked(true))
+    } else setAsked(true)
     if (today) markDone(learnerId, 'story', { learned: c.changes.filter((x) => x.after === 'mastered').map((x) => x.unit), words })
   }
   const next = () => {
@@ -361,7 +374,13 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
         </p>
       )}
 
-      {closed && today && (
+      {closed && story && questions && !asked && (
+        <div className="mx-auto mt-4 max-w-story">
+          <QuestionCard storyId={story.id} lang={lang} sentences={story.sentences ?? []} questions={questions} onDone={() => setAsked(true)} />
+        </div>
+      )}
+
+      {closed && today && asked && (
         <div className="mx-auto mt-4 max-w-story">
           <TodayNext learnerId={learnerId} lang={lang} />
         </div>

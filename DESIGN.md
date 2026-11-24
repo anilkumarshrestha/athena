@@ -546,6 +546,22 @@ borders, mono tabular numbers.
   "Add to your phone calendar" (`/plan.ics`, a weekly reminder on Nepal's Sunday-Friday week).
 - `AskYourChild`: one question about the latest story, built in code from its title.
 
+### 6.17 `QuestionCard` (did they understand?)
+
+After the first reading of a story (UX_AUDIT §8.5, `athena/questions.py`). Child surface.
+- The buddy speaks the question on show (`useSayOnShow`) with a `SpeakButton`; the question text is
+  shown in `child-label` for the grown-up beside them, never needed by the child.
+- Three picture tiles in one row (a third of the card each, never under the 76px core target at
+  360px): `card`, 2px `line` border with a 4px bottom edge, `lg` radius, square picture, the word
+  under it in `body`. Tap sound on every tap.
+- Right: the tile gets a `correct` border plus a check icon and the word "Yes!"/"हो!", `chime`; then
+  the next question. Wrong: that tile gets a cross icon and dims (shape, not colour alone); the buddy
+  says "Let's look back together" and the story sentence with the answer is shown in a `sun-soft`
+  box with a `sun-edge` left bar; the child taps again. Only the first tap counts.
+- Small dots for "question 1 of N" (done: `leaf` filled with a check; now: `sun` ring; ahead:
+  dashed outline). No score is shown to the child.
+- Shown only for stories (not letters or word lists); no questions → nothing is shown.
+
 ---
 
 ## 7. Screens (composition only)

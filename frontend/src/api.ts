@@ -164,6 +164,18 @@ export const api = {
   choices: (learnerId: string, lang: Language) =>
     fetch(`/api/learners/${learnerId}/choices/${lang}`).then(json<components['schemas']['ChoiceOut'][]>),
   story: (id: string) => fetch(`/api/stories/${id}`).then(json<Story>),
+  // UX-G: did they understand? Questions are written while the child reads.
+  questions: (storyId: string) =>
+    fetch(`/api/stories/${storyId}/questions`).then(
+      json<{ k: number; question: string; options: { word: string; picture_url: string }[] }[]>,
+    ),
+  questionAudioUrl: (storyId: string, k: number) => `/api/stories/${storyId}/questions/${k}/audio`,
+  answerQuestion: (storyId: string, k: number, choice: string) =>
+    fetch(`/api/stories/${storyId}/questions/${k}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ choice }),
+    }).then(json<{ correct: boolean; sentence: number; first_try: boolean }>),
   closeSession: (story_id: string) =>
     fetch('/api/session/close', {
       method: 'POST',
@@ -200,4 +212,6 @@ export type Growth = {
   timeline: { day: string; mastered: number; level: number }[]
   days_per_week: number
   reading_time: number // minutes after midnight
+  understood: number // story questions right on the first tap ...
+  asked: number // ... of this many (UX-G)
 }

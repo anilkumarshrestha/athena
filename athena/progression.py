@@ -47,11 +47,25 @@ def size_cap(language: str, readable_words: int) -> int:
 FLUENT_ACCURACY = 0.95  # one session this accurate, read at a good pace, is enough to move up
 
 
-def next_level(level: int, recent_accuracy: list[float], fluent: bool = False) -> int:
+UNDERSTOOD_WINDOW = 5  # the last first-try answers to story questions (athena/questions.py)
+UNDERSTOOD_MIN = 0.5  # below this, stories don't get bigger: reading words isn't understanding them
+
+
+def understands(answers: list[bool]) -> bool:
+    """Good enough understanding to read bigger stories. Too few answers yet: yes."""
+    recent = answers[-UNDERSTOOD_WINDOW:]
+    return len(recent) < 3 or sum(recent) / len(recent) >= UNDERSTOOD_MIN
+
+
+def next_level(level: int, recent_accuracy: list[float], fluent: bool = False, understood: list[bool] | None = None) -> int:
     """fluent: the last reading was at a good pace (words a minute >= the first speed stop):
-    then one session at FLUENT_ACCURACY moves up, instead of two at UP_ACCURACY."""
+    then one session at FLUENT_ACCURACY moves up, instead of two at UP_ACCURACY.
+    understood: first-try answers to story questions; stories only get bigger if they're understood
+    (UX_AUDIT P7). They never make stories smaller: that's for decoding."""
     if recent_accuracy and recent_accuracy[-1] < DOWN_ACCURACY:
         return max(1, level - 1)
+    if understood is not None and not understands(understood):
+        return level
     if len(recent_accuracy) >= 2 and min(recent_accuracy[-2:]) >= UP_ACCURACY:
         return min(max(LEVELS), level + 1)
     if fluent and recent_accuracy and recent_accuracy[-1] >= FLUENT_ACCURACY:

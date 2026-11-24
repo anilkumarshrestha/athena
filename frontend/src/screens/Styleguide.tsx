@@ -11,6 +11,7 @@ import { WordToken, type Outcome } from '../components/WordToken'
 import { SpeakButton } from '../components/SpeakButton'
 import { phraseUrl } from '../speech'
 import { TodayPath } from '../components/TodayPath'
+import { QuestionCard } from '../components/QuestionCard'
 import { QuestPath } from '../components/QuestPath'
 import type { Step } from '../today'
 
@@ -336,6 +337,23 @@ export function Styleguide() {
             </Panel>
           ))}
         </div>
+      </Section>
+
+      <Section id="questions" title="QuestionCard (§6.17)">
+        <Panel label="tap a picture: the dog is right; a miss shows 'look back' with the sentence">
+          <div className="max-w-story">
+            <QuestionCard
+              storyId="styleguide"
+              lang="en"
+              sentences={['Sam had a cat.', 'Sam ran to the dog.']}
+              questions={[
+                { k: 0, question: 'Who did Sam run to?', options: ['cat', 'dog', 'cow'].map((w) => ({ word: w, picture_url: `/api/pictures/en/${w}` })) },
+                { k: 1, question: 'What did Sam have?', options: ['hen', 'cat', 'fish'].map((w) => ({ word: w, picture_url: `/api/pictures/en/${w}` })) },
+              ]}
+              answer={async (_s, k, choice) => ({ correct: choice === (k === 0 ? 'dog' : 'cat'), sentence: k === 0 ? 1 : 0, first_try: true })}
+            />
+          </div>
+        </Panel>
       </Section>
 
       <Section id="quest" title="QuestPath (§6.14)">

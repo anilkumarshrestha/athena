@@ -60,6 +60,9 @@ CHILD: dict[str, dict[str, str]] = {
         "quest_locked": "पहिले यो सक्नुस्!",  # native review: "सक!" is curt, even to a child
         "stop_up": "नयाँ ठाउँ पुग्यौ!",
         "play_title": "हामी के खेल्ने त?",
+        # after a story: did they understand? (UX-G, questions.py)
+        "q_title": "कथामा के भयो?",
+        "look_back": "सँगै फेरि हेरौँ।",
     },
     "en": {
         "clap_intro": "Clap once for each part of the word. Watch!",
@@ -100,6 +103,8 @@ CHILD: dict[str, dict[str, str]] = {
         "quest_locked": "Finish this one first!",
         "stop_up": "You reached a new stop on your path!",
         "play_title": "What shall we play?",
+        "q_title": "What happened in the story?",
+        "look_back": "Let's look back together.",
     },
 }
 

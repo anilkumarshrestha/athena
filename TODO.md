@@ -201,12 +201,12 @@ Findings: too easy for class 2-3; English and Nepali mixed ("Leoसंग"); pic
 - [ ] F8 2-weekly letter-game check-in inside the Today path [C15]
 
 ### UX-G Checking understanding [P7, C17]
-- [ ] G1 Writer returns 1–3 questions (by age) with answer + 2 wrong options (structured output)
-- [ ] G2 Code checks: answer in story, wrong options not in story, all have pictures (`concrete_noun`, `/api/pictures`); tests
-- [ ] G3 Flash-Lite answerability check; "who" fallback from the main character
-- [ ] G4 `QuestionCard` on `/styleguide`: spoken question, 3 picture tiles / order cards, look-back highlight on a miss
-- [ ] G5 Read-aloud-then-ask when decoding was poor; store first-try results per session
-- [ ] G6 Story size needs comprehension too (`athena/progression.py`); parent "understood x of y"
+- [x] G1 Questions written by Flash-Lite in the background after a story is published (`athena/questions.py`), not by the writer, so stories are never slower; 1 / 2 / 3 by age
+- [x] G2 Code checks: answer in the story (its sentence kept for "look back"), wrong options not in it, all three have pictures (`concrete_noun`), one script, blocklist; tests
+- [x] G3 Flash-Lite answerability check (blind to the answer, must pick it); pure-code fallback "What was in the story?"
+- [x] G4 `QuestionCard` (DESIGN §6.17, on `/styleguide`): spoken question, 3 picture tiles, look-back sentence on a miss; after the first reading, before Today's next step
+- [ ] G5 Read-aloud-then-ask when decoding was poor. Done: first-try results stored per language (`learner.understood`) + a history event per answer
+- [x] G6 Stories only get bigger when the last 5 first-try answers are at least half right (`progression.understands`); parent GrowthCard "understood N of M"
 - [ ] G7 Eval: answerability rate, wrong-option validity, native review
 
 ### UX later

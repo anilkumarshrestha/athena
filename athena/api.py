@@ -600,6 +600,8 @@ class GrowthOut(BaseModel):
     timeline: list[GrowthPoint]
     days_per_week: int  # the parent's plan
     reading_time: int  # minutes after midnight
+    understood: int = 0  # story questions right on the first tap (last 20) ...
+    asked: int = 0  # ... of this many (UX-G)
 
 
 @app.get("/api/learners/{learner_id}/growth/{language}", response_model=GrowthOut)
@@ -611,8 +613,10 @@ def get_growth(learner_id: str, language: Language) -> GrowthOut:
     if not learner:
         raise HTTPException(404, "learner not found")
     g = growth(language, learner.units.get(language, {}), learner.sessions)
+    answers = [ok for _, ok in learner.understood.get(language, [])][-20:]
     return GrowthOut(**g, days_per_week=learner.settings.get("days_per_week", PLAN_DAYS),
-                     reading_time=learner.settings.get("reading_time", PLAN_TIME))
+                     reading_time=learner.settings.get("reading_time", PLAN_TIME),
+                     understood=sum(answers), asked=len(answers))
 
 
 PLAN_DAYS, PLAN_TIME = 5, 18 * 60 + 30  # default plan: 5 days a week, at 6:30 in the evening
@@ -844,6 +848,12 @@ def _publish(learner: Learner, language: Language, result, image_future) -> Stor
 
     image_future.add_done_callback(_done)
     _pool.submit(_prespeak, language, result.sentences)  # tapped words + "read to me" play instantly
+    # questions for after the reading, written while the child reads (athena/questions.py)
+    if result.outcome not in ("wordlist", "letters") and result.sentences:
+        from athena.questions import n_for_age, questions_for
+
+        story.questions = _pool.submit(questions_for, language, result.title, result.sentences,
+                                       n_for_age(learner.profile.get("age")))
     return story
 
 
@@ -1067,7 +1077,7 @@ def close_session(req: CloseRequest) -> CloseOut:
     from athena.quest import SPEED
 
     fluent = bool(a.wcpm) and a.wcpm >= SPEED.get(lang, SPEED["en"])[0]
-    learner.level[lang] = next_level(level_before, history, fluent)
+    learner.level[lang] = next_level(level_before, history, fluent, [ok for _, ok in learner.understood.get(lang, [])])
 
     # Ready for more? Introduce the unseen units that unlock the most words.
     if should_introduce(units, history):
@@ -2256,6 +2266,83 @@ def word_audio(story_id: str, index: int) -> Response:
     """Speak one word of a story. Only story words: never arbitrary text (no open TTS proxy)."""
     s, word = _story_word(story_id, index)
     return Response(tts.speak_word(s.language, word), media_type="audio/wav", headers={"Cache-Control": "public, max-age=86400"})
+
+
+class QuestionOptionOut(BaseModel):
+    word: str
+    picture_url: str
+
+
+class QuestionOut(BaseModel):
+    k: int
+    question: str  # spoken to the child (/audio); its text is shown small for grown-ups
+    options: list[QuestionOptionOut]  # three pictures; the answer is never sent
+
+
+class AnswerIn(BaseModel):
+    choice: str
+
+
+class AnswerOut(BaseModel):
+    correct: bool
+    sentence: int  # the story sentence that holds the answer: "let's look back" highlights it
+    first_try: bool
+
+
+QUESTION_WAIT_S = 12  # questions are written while the child reads; wait this long at most
+
+
+def _story_questions(story_id: str):
+    s = store.get_story(story_id)
+    if not s:
+        raise HTTPException(404, "story not found")
+    if s.questions is None:
+        return s, []
+    try:
+        return s, s.questions.result(timeout=QUESTION_WAIT_S)
+    except Exception:  # noqa: BLE001 - no questions is fine: the child just goes on
+        return s, []
+
+
+@app.get("/api/stories/{story_id}/questions", response_model=list[QuestionOut])
+def story_questions(story_id: str) -> list[QuestionOut]:
+    """Did they understand? 1-3 checked questions with picture answers (athena/questions.py)."""
+    s, qs = _story_questions(story_id)
+    return [QuestionOut(k=k, question=q.question, options=[
+        QuestionOptionOut(word=o, picture_url=f"/api/pictures/{s.language}/{q.pictures[o]}") for o in q.options])
+        for k, q in enumerate(qs)]
+
+
+@app.get("/api/stories/{story_id}/questions/{k}/audio", dependencies=[Depends(tts_limit)])
+def question_audio(story_id: str, k: int) -> Response:
+    """The question, spoken. Only this story's checked questions: no open voice service."""
+    s, qs = _story_questions(story_id)
+    if not 0 <= k < len(qs):
+        raise HTTPException(404, "no such question")
+    return Response(tts.speak_word(s.language, qs[k].question), media_type="audio/wav",
+                    headers={"Cache-Control": "private, max-age=86400"})
+
+
+@app.post("/api/stories/{story_id}/questions/{k}", response_model=AnswerOut)
+def answer_question(story_id: str, k: int, req: AnswerIn) -> AnswerOut:
+    """The child tapped a picture. Only the first tap counts toward 'understood'."""
+    s, qs = _story_questions(story_id)
+    if not 0 <= k < len(qs) or req.choice not in qs[k].options:
+        raise HTTPException(404, "no such question or option")
+    q = qs[k]
+    first = not q.tries
+    q.tries.append(req.choice)
+    correct = req.choice == q.answer
+    if first:
+        learner = store.get_learner(s.learner_id)
+        if learner:
+            learner.understood.setdefault(s.language, []).append([time.time(), correct])
+            learner.understood[s.language] = learner.understood[s.language][-50:]
+            store.save()
+            store.history.append(learner.id, {"type": "question", "story_id": s.id, "at": time.time(), "lang": s.language,
+                                              "k": k, "question": q.question, "answer": q.answer, "choice": req.choice,
+                                              "correct": correct, "source": q.source})
+    return AnswerOut(correct=correct, sentence=q.sentence, first_try=first)
 
 
 picture_limit = RateLimit(per_ip=20, global_=100)

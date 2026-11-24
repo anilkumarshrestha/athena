@@ -30,6 +30,16 @@ def _sense_judge_says_yes(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _no_model_questions(monkeypatch):
+    """Story questions (athena/questions.py) never call the model in tests: the code fallback is used."""
+    from athena import questions
+
+    def _none(*a, **k):
+        raise RuntimeError("no model in tests")
+    monkeypatch.setattr(questions, "_propose", _none)
+
+
+@pytest.fixture(autouse=True)
 def _no_writes_to_real_state(monkeypatch):
     """API tests run against the app's store: never write it to the real state/ directory."""
     from athena.store import store

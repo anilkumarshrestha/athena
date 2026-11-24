@@ -67,6 +67,14 @@ export function GrowthCard({ learnerId, lang }: { learnerId: string; lang: Langu
             <Delta label={bi('पढाइ तह', 'Reading level')} from={g.start.level} to={g.now.level} />
             {g.speed_start != null && <Delta label={bi('मिनेटमा शब्द', 'Words a minute')} from={g.speed_start} to={g.speed_now ?? 0} />}
           </div>
+          {g.asked > 0 && (
+            <p className="m-0 mt-3 text-small text-ink-2 tabular-nums">
+              {bi(
+                `कथा बुझ्यो: ${g.asked} प्रश्नमध्ये ${g.understood} पहिलो पटकमै ठीक`,
+                `Understood the stories: ${g.understood} of ${g.asked} questions right first time`,
+              )}
+            </p>
+          )}
           <LevelLine g={g} />
           {g.speed_now != null && (
             <div className="mt-3">

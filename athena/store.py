@@ -48,6 +48,8 @@ class Learner:
     family: str = ""  # who may see this child (athena/family.py); "" = not assigned yet
     # maths difficulty, per language, separate from reading (athena/maths_progress.py)
     maths: dict[str, dict] = field(default_factory=lambda: {"ne": {"level": 1, "recent": []}, "en": {"level": 1, "recent": []}})
+    # did they understand? [time, right on the first tap] per story question (athena/questions.py)
+    understood: dict[str, list] = field(default_factory=lambda: {"ne": [], "en": []})
 
     @property
     def mastery(self) -> dict[str, frozenset[str]]:
@@ -65,6 +67,7 @@ class Story:
     image_id: str | None = None
     image_latency_ms: int | None = None
     readings: list = field(default_factory=list)  # Assessment per read-aloud attempt (no audio kept)
+    questions: object = None  # Future[list[questions.Question]]: generated while the child reads
     changes: list | None = None  # mastery Changes once the session is closed
     created_at: float = field(default_factory=time.time)
 
@@ -85,6 +88,7 @@ def learner_from_dict(d: dict) -> Learner:
         sessions=d.get("sessions", []),
         settings=d.get("settings", {"daily_minutes": 0}),
         maths=d.get("maths", {"ne": {"level": 1, "recent": []}, "en": {"level": 1, "recent": []}}),
+        understood=d.get("understood", {"ne": [], "en": []}),
         controls={**DEFAULT_CONTROLS, **d.get("controls", {})},
         family=d.get("family", ""),
     )
