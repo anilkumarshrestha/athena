@@ -136,19 +136,17 @@ def my_answer(lang: str, n: int) -> str:
 NUMBERED = {"level_up": (1, 10, lambda lang, n: level_up(lang, n)), "my_answer": (0, 40, my_answer)}
 
 
-def for_learner(lang: str, key: str, name: str, buddy: str, animal: str = "") -> str | None:
-    """Lines with the child's own name, reading buddy or favourite animal, filled from their
+def for_learner(lang: str, key: str, name: str, buddy: str) -> str | None:
+    """Lines with the child's own name or reading buddy, filled from their
     profile (never from the request). None for an unknown key."""
     lines = {
         "ne": {
             "greet": f"नमस्ते {name}! पढ्न तयार हुनुहुन्छ?",
             "teach_first": f"पहिले एउटा कथा पढ्नुस्, अनि {buddy}लाई सिकाउन आउनुस्।",
-            "tomorrow": f"भोलि {animal}को कथा हेर्छौ है त!",
         },
         "en": {
             "greet": f"Hi {name}! Ready to read?",
             "teach_first": f"Read a story first, then come and teach the {buddy}.",
-            "tomorrow": f"Tomorrow: a story about your {animal}!",
         },
     }
     return lines.get(lang, {}).get(key)

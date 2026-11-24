@@ -1248,10 +1248,8 @@ def learner_phrase_audio(learner_id: str, language: Language, key: str) -> Respo
     if not learner:
         raise HTTPException(404, "learner not found")
     ne_buddy, en_buddy = buddy(learner.profile)
-    en_animal, ne_animals, _ = ANIMALS.get(learner.profile.get("favorite_animal", ""), ANIMALS["goat"])
     text = phrases.for_learner(language, key, learner.name.get(language) or learner.name.get("en", ""),
-                               ne_buddy if language == "ne" else en_buddy,
-                               ne_animals[0] if language == "ne" else en_animal)
+                               ne_buddy if language == "ne" else en_buddy)
     if text is None:
         raise HTTPException(404, "no such phrase")
     return _spoken(language, text, cache="private")

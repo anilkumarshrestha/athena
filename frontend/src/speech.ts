@@ -19,7 +19,7 @@ export type PhraseKey =
 export const phraseUrl = (lang: Language, key: PhraseKey) => `/api/phrase/${lang}/${key}`
 export const levelUpUrl = (lang: Language, n: number) => `/api/phrase/${lang}/level_up?n=${n}`
 export const myAnswerUrl = (lang: Language, n: number) => `/api/phrase/${lang}/my_answer?n=${n}`
-export const learnerPhraseUrl = (learnerId: string, lang: Language, key: 'greet' | 'teach_first' | 'tomorrow') =>
+export const learnerPhraseUrl = (learnerId: string, lang: Language, key: 'greet' | 'teach_first') =>
   `/api/learners/${learnerId}/phrase/${lang}/${key}`
 
 let current: HTMLAudioElement | null = null

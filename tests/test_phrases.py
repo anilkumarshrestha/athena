@@ -65,8 +65,7 @@ def test_learner_phrase_uses_their_name_and_buddy_only_in_their_family(monkeypat
     r = c.get(f"/api/learners/{learner.id}/phrase/en/teach_first")
     assert r.status_code == 200 and r.headers["cache-control"].startswith("private")
     assert c.get(f"/api/learners/{learner.id}/phrase/en/nope").status_code == 404
-    assert c.get(f"/api/learners/{learner.id}/phrase/ne/tomorrow").status_code == 200
-    assert spoken[-1] == ("ne", "भोलि बाख्राको कथा हेर्छौ है त!")  # Sita's favourite animal: goat
+    assert c.get(f"/api/learners/{learner.id}/phrase/ne/tomorrow").status_code == 404  # no false promise
 
     import athena.api as api
 

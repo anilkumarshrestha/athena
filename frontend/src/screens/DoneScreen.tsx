@@ -3,21 +3,18 @@ import { useEffect, useState } from 'react'
 import { api, type Learner } from '../api'
 import { DotLoader } from '../components/DotLoader'
 import { SpeakButton } from '../components/SpeakButton'
-import { StepDots } from '../components/TodayPath'
 import { UnitChip } from '../components/UnitChip'
 import { accentOf } from '../learner'
 import { sfx } from '../sound'
-import { learnerPhraseUrl, phraseUrl, say } from '../speech'
+import { phraseUrl, say } from '../speech'
 import { go } from '../nav'
 import { nextRound, routeOf, todayOf } from '../today'
 import { WeekDays } from '../components/WeekDays'
-import { ANIMALS } from '../profileChoices'
 
 // DESIGN.md §6.13, the end of a round of today's reading (/done/<id>): a calm peak-end.
 // "Read more" starts another round if the child wants one; the parent's limit is the only limit.
-// What the child did (words read, new letters), the buddy's goodbye, and a picture of tomorrow's
-// story about their favourite animal (something to come back for, never "or you'll lose it").
-// No autoplay into more: Home is the only way on, and free play is still there.
+// What the child did: this week's reading days, words read, new letters. No teaser for tomorrow:
+// never promise a story the planner may not make. No autoplay into more.
 export function DoneScreen({ learnerId, onHome }: { learnerId: string; onHome: () => void }) {
   const [l, setL] = useState<Learner | null>(null)
 
@@ -26,7 +23,7 @@ export function DoneScreen({ learnerId, onHome }: { learnerId: string; onHome: (
       setL(x)
       const t = todayOf(x)
       setTimeout(sfx.sparkle, 200)
-      setTimeout(() => say(phraseUrl(t.lang, 'done_today'), learnerPhraseUrl(x.id, t.lang, 'tomorrow')), 600)
+      setTimeout(() => say(phraseUrl(t.lang, 'done_today')), 600)
     }).catch(onHome)
   }, [learnerId, onHome])
 
@@ -34,8 +31,7 @@ export function DoneScreen({ learnerId, onHome }: { learnerId: string; onHome: (
   const t = todayOf(l)
   const isNe = t.lang === 'ne'
   const font = isNe ? 'font-story-ne' : 'font-story-en'
-  const animal = ANIMALS.find((a) => a.id === l.profile.favorite_animal) ?? ANIMALS[0]
-  const lines = [phraseUrl(t.lang, 'done_today'), learnerPhraseUrl(l.id, t.lang, 'tomorrow')]
+  const lines = [phraseUrl(t.lang, 'done_today')]
 
   return (
     <main className="mx-auto box-content max-w-story px-4 pb-16 pt-8 md:px-8">
@@ -47,7 +43,6 @@ export function DoneScreen({ learnerId, onHome }: { learnerId: string; onHome: (
           <h1 className={`m-0 ${font} text-child-title font-bold`}>{isNe ? 'आज राम्रो पढ्यौ!' : 'Great reading today!'}</h1>
           <SpeakButton urls={lines} />
         </div>
-        <span className="text-leaf-edge"><StepDots today={t} /></span>
         {/* coming back is what counts: the days read this week (never a streak to lose) */}
         <WeekDays readAt={l.read_at ?? []} lang={t.lang} />
 
@@ -65,13 +60,6 @@ export function DoneScreen({ learnerId, onHome }: { learnerId: string; onHome: (
           </div>
         )}
 
-        {/* tomorrow: something to come back for */}
-        <div className="flex w-full items-center gap-4 rounded-2xl border-2 border-dashed border-line-strong px-4 py-3 text-left">
-          {animal.pic && <img src={animal.pic} alt="" className="size-20 shrink-0 rounded-xl object-cover" />}
-          <p className={`m-0 ${font} text-child-label font-semibold`}>
-            {isNe ? `भोलि ${animal.ne}को कथा हेर्छौ है त!` : `Tomorrow: a story about your ${animal.en.toLowerCase()}!`}
-          </p>
-        </div>
 
         <div className="flex flex-wrap justify-center gap-3">
           {/* more is the child's choice, never autoplay; the parent's time limit is the only limit */}

@@ -541,10 +541,12 @@ On the home it now lives under the current quest stop (§6.14); free play is on 
 
 ### 6.13 Done for today (`DoneScreen`)
 
-The calm end of the path (peak-end): the child's picture, "Great reading today. See you
-tomorrow!" (spoken), words read and new letters as `lg` `UnitChip`s, and a dashed card with
-tomorrow's story about their favourite animal (spoken), as something to look forward to. Never a
-streak or "you'll lose it". One way on: Home. No autoplay into more.
+The calm end of a round (peak-end), one screen, four blocks: the child's picture; "Great reading
+today!" (spoken) with a `SpeakButton`; this week's `WeekDays` (`lg`) with "You read on N days this
+week!"; words read, and new letters as `lg` `UnitChip`s when there are any. No `StepDots` here (the
+round is done, and one row of ticks is enough). No teaser for tomorrow: never promise a story the
+planner may not make. Never a streak or "you'll lose it". Two ways on, both the child's choice:
+"Read more" (`primary`) and Home. No autoplay into more.
 
 ### 6.14 Quest path (`QuestPath`, `QuestScenery`): the child's home
 
