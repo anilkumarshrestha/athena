@@ -427,6 +427,7 @@ The child's page.
 - `card` surface, `radius-lg`, 1px `line`, max-width 720px, centered.
 - Illustration on top: 4:3, `radius-lg` top corners, `paper-sunken` placeholder while loading with a quiet 3-dot loader (no spinner, no skeleton shimmer).
 - Story text below in `WordToken`s, 32px padding.
+- No picture (a grown-up turned story pictures off, or drawing failed): no illustration box and no placeholder; the text starts at the top (64px top padding, clear of the badge).
 - Bottom bar: one **record button** (96px circle, `primary`, mic icon, `radius-full`) centered, with "Next" (`child-label`) on the right only after reading. Nothing else.
 - Language badge top-left (`ने` / `EN`, `caption`, `paper-sunken` pill).
 
@@ -442,6 +443,9 @@ pill), then gives the picture back. After the first reading, Next is a `primary`
 through the questions (§6.17), one per screen, to the result screen: praise, `LevelUpCard`,
 `StageBadge`, the letters that changed, and a pinned bar with "Read it again" (`sky-soft`, ↺) and
 one way on (today's path or "Another story"); the result's middle scrolls if many letters changed.
+With no picture (off or failed), the picture area is gone, not left blank: the `card` sheet fills
+the screen from below the floating top row (`tap-core` top padding, square corners), and praise
+sits at the top of the sheet instead of over the picture.
 
 ### 6.6 `RiverCrossing`
 

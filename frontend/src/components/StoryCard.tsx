@@ -120,14 +120,18 @@ export function StoryCard({
   if (fit)
     return (
       <article ref={card} className="relative flex h-full min-h-0 flex-col bg-paper">
-        {/* the picture takes what the text leaves, never less than a strip */}
-        <div className="relative flex min-h-28 flex-1 basis-0 items-center justify-center overflow-hidden">
-          {picture}
-          {banner && <div className="absolute inset-x-0 bottom-8 flex justify-center px-4">{banner}</div>}
-        </div>
+        {/* the picture takes what the text leaves, never less than a strip; no picture (off or
+            failed): no empty box either, the text sheet takes the screen below the top row */}
+        {picture && (
+          <div className="relative flex min-h-28 flex-1 basis-0 items-center justify-center overflow-hidden">
+            {picture}
+            {banner && <div className="absolute inset-x-0 bottom-8 flex justify-center px-4">{banner}</div>}
+          </div>
+        )}
         {overlay}
-        <div className="relative z-10 -mt-5 flex min-h-0 flex-col rounded-t-xl border-t-2 border-line bg-card">
-          <div ref={text} className="min-h-0 overflow-y-auto px-5 pt-5">
+        <div className={`relative z-10 flex min-h-0 flex-col bg-card ${picture ? '-mt-5 rounded-t-xl border-t-2 border-line' : 'flex-1 pt-tap-core'}`}>
+          {!picture && banner && <div className="flex shrink-0 justify-center px-4 pt-2">{banner}</div>}
+          <div ref={text} className={`min-h-0 overflow-y-auto px-5 pt-5 ${picture ? '' : 'flex-1'}`}>
             <div className="mx-auto max-w-story">{words}</div>
           </div>
           <div className="mx-auto flex w-full max-w-story shrink-0 flex-col items-center gap-1 px-4 pb-4 pt-3">{footer}</div>
@@ -142,11 +146,13 @@ export function StoryCard({
         {lang === 'ne' ? 'ने' : 'EN'}
       </span>
 
-      <div className="flex aspect-4/3 items-center justify-center overflow-hidden rounded-t-xl bg-sky-soft">
-        {picture}
-      </div>
+      {picture && (
+        <div className="flex aspect-4/3 items-center justify-center overflow-hidden rounded-t-xl bg-sky-soft">
+          {picture}
+        </div>
+      )}
 
-      <div className="p-8">{words}</div>
+      <div className={picture ? 'p-8' : 'px-8 pb-8 pt-16'}>{words}</div>
 
       <div className="relative flex items-center justify-center px-4 pb-8 sm:px-8">{footer}</div>
 
