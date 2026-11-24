@@ -1,150 +1,174 @@
-import { BookOpen, Check, Flag, Gauge, Lock, X } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { BookOpen, Check, Flag, Gauge, Lock, Play, X } from 'lucide-react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { api, type Language, type Quest, type QuestStop } from '../api'
-import { unitGlyph } from '../units'
 import { neNum } from './LevelStars'
-import { StepDots } from './TodayPath'
+import { Decor, QuestScenery, type DecorKind } from './QuestScenery'
 import { UnitChip } from './UnitChip'
 import { phraseUrl, say } from '../speech'
 import { go } from '../nav'
-import { nextRound, nextStep, routeOf, type Today } from '../today'
+import { nextRound, nextStep, routeOf, STEPS, type Today } from '../today'
 
 // DESIGN.md §6.14: the quest path on the child's home (UX_AUDIT §8). It climbs from where the
-// letter game placed the child, through the letter levels, bigger stories and faster reading.
-// Stops by shape and icon, never colour alone: done = leaf fill + tick; current = bigger, sun ring,
-// gentle pulse, the child's picture and "Today's reading!" under it; locked = sunken + lock
-// ("Finish this one first!" when tapped). A done stop opens what was learned there.
+// letter game placed the child, through the letter levels, bigger stories and faster reading, over
+// a flat Nepal landscape (QuestScenery): fields at the bottom, hills, the Himalaya at the top.
+// The path scrolls on its own (the home around it never does) and opens centred on the child.
+// Stops by shape and icon, never colour alone: done = gold medal + tick; current = the child's
+// own picture, big, sun ring, gentle pulse, a play badge (tap = today's reading); locked = sunken
+// + lock ("Finish this one first!" when tapped). A done stop opens what was learned there.
 
 const say_ = (lang: Language, ne: string, en: string) => (lang === 'ne' ? ne : en)
 const num = (lang: Language, n: number) => (lang === 'ne' ? neNum(n) : String(n))
 
-/** What a stop is called (shown under it; numbers only for ages 9+). */
+/** What a stop is called under it. Letter levels show no "Level N" (the medal says enough). */
 function label(s: QuestStop, lang: Language, numbers: boolean): string {
   if (s.kind === 'start') return say_(lang, 'यहाँबाट सुरु', 'You started here')
   if (s.kind === 'stories') return say_(lang, 'ठूला कथा', 'Bigger stories')
   if (s.kind === 'speed') return numbers ? say_(lang, `मिनेटमा ${num(lang, s.n)} शब्द`, `${s.n} words a minute`) : say_(lang, 'छिटो पढ', 'Faster reading')
-  return numbers ? say_(lang, `तह ${num(lang, s.n)}`, `Level ${s.n}`) : ''
+  return ''
 }
+/** The full name, for screen readers and the letters sheet. */
+const fullName = (s: QuestStop, lang: Language) => label(s, lang, true) || say_(lang, `तह ${num(lang, s.n)}`, `Level ${s.n}`)
 
-function StopIcon({ s, lang }: { s: QuestStop; lang: Language }) {
+function StopIcon({ s }: { s: QuestStop }) {
   if (s.done) return <Check size={36} strokeWidth={3} />
   if (s.locked) return <Lock size={30} strokeWidth={2} />
   if (s.kind === 'start') return <Flag size={32} />
   if (s.kind === 'stories') return <BookOpen size={32} />
   if (s.kind === 'speed') return <Gauge size={32} />
-  // a letter level: its first letter still to learn
-  const first = s.units.find((u) => u.state !== 'mastered') ?? s.units[0]
-  return <span className={`${lang === 'ne' ? 'font-story-ne' : 'font-story-en'} text-child-title font-bold leading-none`}>{first ? unitGlyph(first.unit) : '?'}</span>
+  return <BookOpen size={32} />
 }
 
 // The trail winds: each stop sits a little left or right of centre (percent of the width).
-const TRAIL = [50, 68, 76, 68, 50, 32, 24, 32]
+const TRAIL = [50, 66, 72, 66, 50, 34, 28, 34]
 const xOf = (i: number) => TRAIL[i % TRAIL.length]
+/** Scenery by height on the climb: pines up high, trees in the middle, bushes by the fields. */
+const decorOf = (i: number, n: number): DecorKind => {
+  const f = n > 1 ? i / (n - 1) : 0
+  return f > 0.66 ? 'pine' : f > 0.33 ? 'tree' : 'bush'
+}
 
 export function QuestPath({ quest, lang, avatarUrl, numbers, today, learnerId }: {
   quest: Quest; lang: Language; avatarUrl: string; numbers: boolean; today: Today | null; learnerId: string
 }) {
   const [open, setOpen] = useState<QuestStop | null>(null)
   const [shake, setShake] = useState<number | null>(null)
+  const scroller = useRef<HTMLDivElement | null>(null)
   const here = useRef<HTMLDivElement | null>(null)
   const current = quest.current
-  useEffect(() => {
-    here.current?.scrollIntoView({ block: 'center' }) // a block body: an effect must not return a value
-  }, [current])
+
+  // open centred on the child's stop (or at the start, at the bottom), without moving the page
+  useLayoutEffect(() => {
+    const box = scroller.current
+    if (!box) return
+    const el = here.current
+    if (!el) return void (box.scrollTop = box.scrollHeight)
+    const a = el.getBoundingClientRect()
+    const b = box.getBoundingClientRect()
+    box.scrollTop += a.top + a.height / 2 - (b.top + b.height / 2)
+  }, [quest, lang])
 
   const font = lang === 'ne' ? 'font-story-ne' : 'font-story-en'
-  const tap = (s: QuestStop, i: number) => {
-    if (s.locked) {
+  const ownPath = !!today && today.lang === lang
+  const finished = ownPath && nextStep(today) === 'done'
+
+  // the child's stop: today's reading; once done, another round (their choice); on the other
+  // language's path, a story in that language outside today's plan
+  const start = () => {
+    if (!today || !ownPath) return go(`/read/${learnerId}/${lang}`)
+    if (finished) {
+      const t = nextRound(learnerId)
+      if (t) go(routeOf(learnerId, t))
+    } else go(routeOf(learnerId, today))
+  }
+  const tap = (s: QuestStop, i: number, isCurrent: boolean) => {
+    if (isCurrent) start()
+    else if (s.locked) {
       say(phraseUrl(lang, 'quest_locked'))
       setShake(i)
       setTimeout(() => setShake(null), 400)
-    } else if (i !== current) setOpen(s)
+    } else setOpen(s)
   }
 
   // drawn top-down from the far end, so the path climbs from the start at the bottom
+  const n = quest.stops.length
   const order = quest.stops.map((s, i) => ({ s, i })).reverse()
   const rows: ReactNode[] = []
   order.forEach(({ s, i }, k) => {
     if (k > 0) {
       rows.push(
-        <div key={`trail-${i}`} aria-hidden className="relative h-10">
-          {[0.25, 0.5, 0.75].map((t) => (
-            <span key={t} className={`absolute size-2 -translate-x-1/2 rounded-full ${i < current ? 'bg-leaf' : 'bg-line-strong'}`}
+        <div key={`trail-${i}`} aria-hidden className="relative h-14">
+          {[0.2, 0.4, 0.6, 0.8].map((t) => (
+            <span key={t} className={`absolute size-3 -translate-x-1/2 rounded-full ${i < current ? 'bg-gold' : 'bg-line-strong'}`}
               style={{ left: `${xOf(i + 1) + (xOf(i) - xOf(i + 1)) * t}%`, top: `${t * 100}%` }} />
           ))}
         </div>,
       )
     }
     const isCurrent = i === current && !s.done
+    const name = fullName(s, lang)
+    const shown = label(s, lang, numbers)
     rows.push(
       <div key={`stop-${i}`} ref={isCurrent ? here : undefined} className="relative flex flex-col" style={{ paddingLeft: `${xOf(i)}%` }}>
+        <Decor kind={decorOf(i, n)} left={(xOf(i) < 50 ? 70 : 4) + (i % 3) * 5} />
         <div className="flex -translate-x-1/2 flex-col items-center gap-1">
-          <div className="relative">
-            {isCurrent && (
-              // the child's picture on the side facing the middle, so it never touches the screen edge
-              <img src={avatarUrl} alt="" className={`absolute top-2 size-12 rounded-full border-4 border-sun bg-card object-cover ${xOf(i) < 50 ? '-right-12' : '-left-12'}`} />
+          <button
+            type="button"
+            onClick={() => tap(s, i, isCurrent)}
+            aria-label={isCurrent
+              ? `${name}, ${say_(lang, finished ? 'अझै पढौँ' : 'आजको पढाइ', finished ? 'read more' : "today's reading")}`
+              : `${name}${s.done ? say_(lang, ', सकियो', ', done') : s.locked ? say_(lang, ', बन्द', ', locked') : ''}`}
+            data-tap={s.locked ? 'none' : isCurrent ? 'choose' : undefined}
+            className={`relative flex items-center justify-center rounded-full border-b-4 transition-transform duration-150 active:translate-y-1 ${
+              isCurrent ? 'size-28 animate-quest-pulse border-primary-hover bg-primary p-1.5 ring-4 ring-sun'
+              : s.done ? 'size-tap-core border-gold-edge bg-gold text-on-sun'
+              : s.locked ? 'size-tap-core border-line-strong bg-paper-sunken text-ink-3'
+              : 'size-tap-core border-2 border-primary-hover bg-card text-primary' // open: bigger stories still to reach
+            } ${shake === i ? 'animate-quest-shake' : ''}`}
+          >
+            {isCurrent ? (
+              <>
+                <img src={avatarUrl} alt="" className="size-full rounded-full bg-card object-cover" />
+                <span aria-hidden className="absolute -bottom-1 -right-1 flex size-11 items-center justify-center rounded-full border-2 border-b-4 border-coral-edge bg-coral text-on-primary">
+                  {ownPath ? <Play size={22} fill="currentColor" /> : <BookOpen size={22} />}
+                </span>
+              </>
+            ) : (
+              <>
+                {/* the medal's rim: a flat inner ring, no gradient */}
+                {s.done && <span aria-hidden className="absolute inset-1.5 rounded-full border-2 border-gold-soft" />}
+                <StopIcon s={s} />
+              </>
             )}
-            <button
-              type="button"
-              onClick={() => tap(s, i)}
-              aria-label={`${label(s, lang, true) || (lang === 'ne' ? 'अक्षर' : 'Letters')}${s.done ? (lang === 'ne' ? ', सकियो' : ', done') : s.locked ? (lang === 'ne' ? ', बन्द' : ', locked') : ''}`}
-              data-tap={s.locked ? 'none' : undefined}
-              className={`flex items-center justify-center rounded-full border-b-4 transition-transform duration-150 active:translate-y-1 ${
-                isCurrent ? 'size-24 animate-quest-pulse border-primary-hover bg-primary text-on-primary ring-4 ring-sun'
-                : s.done ? 'size-tap-core border-leaf-edge bg-leaf text-on-primary'
-                : s.locked ? 'size-tap-core border-line-strong bg-paper-sunken text-ink-3'
-                : 'size-tap-core border-2 border-primary-hover bg-card text-primary' // open: bigger stories still to reach
-              } ${shake === i ? 'animate-quest-shake' : ''}`}
-            >
-              <StopIcon s={s} lang={lang} />
-            </button>
-          </div>
-          {label(s, lang, numbers) && <span className={`${font} text-small font-semibold text-ink-2`}>{label(s, lang, numbers)}</span>}
+          </button>
+          {isCurrent && ownPath && today && (
+            // today's three steps as small pips: done = filled gold with a tick, next = sun ring, ahead = outline
+            <ol aria-hidden className="m-0 mt-1 flex list-none gap-1.5 rounded-full bg-card px-2 py-1">
+              {STEPS.map((st) => {
+                const done = today.done.includes(st)
+                const now = nextStep(today) === st
+                return (
+                  <li key={st} className={`flex size-5 items-center justify-center rounded-full ${
+                    done ? 'bg-gold text-on-sun' : now ? 'bg-card ring-2 ring-sun' : 'border-2 border-line-strong'}`}>
+                    {done && <Check size={12} strokeWidth={4} />}
+                  </li>
+                )
+              })}
+            </ol>
+          )}
+          {shown && <span className={`${font} whitespace-nowrap rounded-full bg-card px-3 py-0.5 text-small font-semibold text-ink-2`}>{shown}</span>}
         </div>
       </div>,
     )
-    if (isCurrent) rows.push(<TodayBubble key="today" learnerId={learnerId} today={today} lang={lang} />)
   })
 
   return (
-    <div className="relative pb-4">
-      {rows}
-      {open && <StopSheet stop={open} lang={lang} onClose={() => setOpen(null)} numbers={numbers} />}
-    </div>
-  )
-}
-
-/** Under the current stop: today's reading (or, once done, the calm goodbye). */
-function TodayBubble({ learnerId, today, lang }: { learnerId: string; today: Today | null; lang: Language }) {
-  const font = lang === 'ne' ? 'font-story-ne' : 'font-story-en'
-  // the path of the other language: a story in this language, outside today's plan
-  if (!today || today.lang !== lang) {
-    return (
-      <a href={`/read/${learnerId}/${lang}`} className="mx-auto mt-3 flex min-h-tap-core w-full max-w-80 items-center justify-center gap-2 rounded-2xl border-2 border-b-4 border-primary-hover bg-primary px-5 text-on-primary active:translate-y-1">
-        <BookOpen size={28} /> <span className={`${font} text-child-label font-bold`}>{lang === 'ne' ? 'नेपाली पढ' : 'Read in English'}</span>
-      </a>
-    )
-  }
-  const finished = nextStep(today) === 'done'
-  if (finished) {
-    // a round is done: praise, and more only if the child wants it (never one-per-day; the parent's
-    // time limit is the only limit)
-    return (
-      <div className="mx-auto mt-3 flex w-full max-w-80 flex-col items-center gap-2 rounded-2xl border-2 border-b-4 border-leaf-edge bg-leaf-soft px-4 py-3 text-center text-ink">
-        <span className={`${font} text-child-label font-bold`}>{lang === 'ne' ? 'आज राम्रो पढ्यौ!' : 'Great reading today!'}</span>
-        <button type="button" onClick={() => { const t = nextRound(learnerId); if (t) go(routeOf(learnerId, t)) }}
-          className="flex min-h-tap-core items-center gap-2 rounded-2xl border-2 border-b-4 border-primary-hover bg-primary px-6 text-child-label font-bold text-on-primary active:translate-y-1">
-          <BookOpen size={26} /> <span className={font}>{lang === 'ne' ? 'अझै पढौँ' : 'Read more'}</span>
-        </button>
+    <div ref={scroller} data-quest-scroll className="h-full overflow-y-auto overflow-x-hidden overscroll-contain rounded-xl border-2 border-line-strong">
+      <div className="relative flex min-h-full flex-col justify-end bg-leaf-soft pb-32 pt-28">
+        <QuestScenery />
+        <div className="relative">{rows}</div>
       </div>
-    )
-  }
-  return (
-    <a href={routeOf(learnerId, today)} data-tap="choose"
-      className="mx-auto mt-3 flex min-h-tap-core w-full max-w-80 flex-col items-center gap-2 rounded-2xl border-2 border-b-4 border-primary-hover bg-primary px-4 py-3 text-center text-on-primary active:translate-y-1">
-      <span className={`${font} text-child-label font-bold`}>{lang === 'ne' ? 'आजको पढाइ!' : "Today's reading!"}</span>
-      <StepDots today={today} size="sm" />
-    </a>
+      {open && <StopSheet stop={open} lang={lang} onClose={() => setOpen(null)} />}
+    </div>
   )
 }
 
@@ -160,7 +184,7 @@ function explain(s: QuestStop, lang: Language): string {
 }
 
 /** What was learned at a stop: its letters, tap to hear. */
-function StopSheet({ stop, lang, onClose, numbers }: { stop: QuestStop; lang: Language; onClose: () => void; numbers: boolean }) {
+function StopSheet({ stop, lang, onClose }: { stop: QuestStop; lang: Language; onClose: () => void }) {
   const playing = useRef<HTMLAudioElement | null>(null)
   useEffect(() => () => playing.current?.pause(), [])
   const play = (unit: string) => {
@@ -172,7 +196,7 @@ function StopSheet({ stop, lang, onClose, numbers }: { stop: QuestStop; lang: La
     <div role="dialog" aria-modal className="fixed inset-x-0 bottom-0 z-10 mx-auto max-w-story rounded-t-2xl border-2 border-b-0 border-line-strong bg-card p-5 shadow-float">
       <div className="mb-3 flex items-center justify-between gap-3">
         <span className={`${lang === 'ne' ? 'font-story-ne' : 'font-story-en'} text-child-label font-bold`}>
-          {label(stop, lang, numbers) || (lang === 'ne' ? 'सिकेका अक्षर' : 'Letters you learned')}
+          {label(stop, lang, true) || (lang === 'ne' ? 'सिकेका अक्षर' : 'Letters you learned')}
         </span>
         <button type="button" onClick={onClose} aria-label={lang === 'ne' ? 'बन्द' : 'Close'} data-tap="nav"
           className="flex size-tap items-center justify-center rounded-full text-ink-2 hover:bg-paper-sunken">

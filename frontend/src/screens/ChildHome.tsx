@@ -62,8 +62,10 @@ export function ChildHome({ learnerId, onSwitch }: { learnerId: string; onSwitch
   const langs = (['ne', 'en'] as const).filter((x) => learns(l, x))
 
   return (
-    <main className="mx-auto box-content max-w-story px-4 pb-8 pt-4 md:px-8">
-      <header className="mb-4 flex items-center gap-3">
+    // one screen, never scrolls: the top stays put and only the quest map scrolls under it
+    <div className="flex h-dvh flex-col overflow-hidden px-4 pb-4 pt-4 md:px-8">
+    <main className="mx-auto flex min-h-0 w-full max-w-story flex-1 flex-col">
+      <header className="mb-3 flex shrink-0 items-center gap-3">
         {/* The child's own picture, top-left (UX_AUDIT §8.1). Changing who reads goes through the
             grown-up gate, so siblings don't read on each other's profile. */}
         <button type="button" onClick={onSwitch} aria-label={bi('अर्को पढ्ने (ठूला मान्छे)', 'Change reader (grown-ups)')}
@@ -90,11 +92,11 @@ export function ChildHome({ learnerId, onSwitch }: { learnerId: string; onSwitch
       </header>
 
       {/* the days they read this week: coming back is rewarded, nothing is ever lost */}
-      <div className="mb-4 flex justify-center"><WeekDays readAt={l.read_at ?? []} lang={homeLang(l)} size="sm" /></div>
+      <div className="mb-3 flex shrink-0 justify-center"><WeekDays readAt={l.read_at ?? []} lang={homeLang(l)} size="sm" /></div>
 
       {/* a child learning both languages: one path each */}
       {langs.length > 1 && (
-        <div role="tablist" className="mb-4 grid grid-cols-2 gap-2 rounded-2xl bg-paper-sunken p-1">
+        <div role="tablist" className="mb-3 grid shrink-0 grid-cols-2 gap-2 rounded-2xl bg-paper-sunken p-1">
           {langs.map((x) => (
             <button key={x} type="button" role="tab" aria-selected={lang === x} onClick={() => setLang(x)}
               className={`min-h-tap rounded-xl text-child-label font-bold ${x === 'ne' ? 'font-story-ne' : 'font-story-en'} ${
@@ -106,24 +108,27 @@ export function ChildHome({ learnerId, onSwitch }: { learnerId: string; onSwitch
       )}
 
       {newStar && (
-        <p className={`m-0 mb-4 flex items-center justify-center gap-2 rounded-2xl bg-sun-soft px-4 py-3 ${newStar.lang === 'ne' ? 'font-story-ne' : 'font-story-en'} text-child-label font-bold`}>
+        <p className={`m-0 mb-3 flex shrink-0 items-center justify-center gap-2 rounded-2xl bg-sun-soft px-4 py-3 ${newStar.lang === 'ne' ? 'font-story-ne' : 'font-story-en'} text-child-label font-bold`}>
           <LevelStars level={newStar.stars} size={20} /> {newStar.lang === 'ne' ? 'गणितमा नयाँ तारा!' : 'A new maths star!'}
         </p>
       )}
 
-      {quest ? (
-        <QuestPath quest={quest} lang={lang} avatarUrl={l.avatar_url} numbers={showsLevelNumbers(l)} today={todayOf(l)} learnerId={l.id} />
-      ) : (
-        <DotLoader />
-      )}
+      <div className="relative min-h-0 flex-1">
+        {quest ? (
+          <QuestPath quest={quest} lang={lang} avatarUrl={l.avatar_url} numbers={showsLevelNumbers(l)} today={todayOf(l)} learnerId={l.id} />
+        ) : (
+          <DotLoader />
+        )}
 
-      {/* everything else: one button, always in reach */}
-      <div className="sticky bottom-4 mt-4 flex justify-center">
+        {/* everything else: one button, always in reach, floating over the map */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center">
         <a href={`/play/${l.id}`}
-          className="flex min-h-tap-core items-center gap-3 rounded-full border-2 border-b-4 border-coral-edge bg-coral px-8 text-child-label font-bold text-on-primary shadow-float active:translate-y-1">
+          className="pointer-events-auto flex min-h-tap-core items-center gap-3 rounded-full border-2 border-b-4 border-coral-edge bg-coral px-8 text-child-label font-bold text-on-primary shadow-float active:translate-y-1">
           <Gamepad2 size={30} /> <span className={homeLang(l) === 'en' ? 'font-story-en' : 'font-story-ne'}>{homeLang(l) === 'en' ? 'Play' : 'खेल'}</span>
         </a>
+        </div>
       </div>
     </main>
+    </div>
   )
 }

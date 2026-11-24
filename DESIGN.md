@@ -81,6 +81,16 @@ backgrounds. Chunky buttons: fill + `border-b-4` in the edge color; pressed =
 `translate-y-1` and `border-b-0`. Cycle accents across learner tiles by index.
 Never use an accent to signal state.
 
+### Medal (quest path only)
+
+| Token | Fill | Edge | Soft |
+|---|---|---|---|
+| `gold` | `#F2B705` | `#B07A00` | `#FFF1C2` |
+
+A finished quest stop is a gold medal (§6.14): `gold` fill, `gold-edge` 3D bottom border, a
+2px `gold-soft` inner rim, and a tick (shape, not colour alone). Text/icons on `gold` use
+`on-sun`. Only for done stops and the trail behind the child; never decoration.
+
 ### Brand
 
 | Token | Hex | Use |
@@ -268,6 +278,10 @@ no raw hex, no arbitrary values like `p-[13px]`.
   --color-sky-edge: #1C86D6;
   --color-sky-soft: #D6EEFF;
   --color-on-sun: #4A3600;
+  /* §2 medal: done quest stops only */
+  --color-gold: #F2B705;
+  --color-gold-edge: #B07A00;
+  --color-gold-soft: #FFF1C2;
 
   --color-correct: #268A3B;
   --color-correct-soft: #DDF6E0;
@@ -511,21 +525,37 @@ tomorrow!" (spoken), words read and new letters as `lg` `UnitChip`s, and a dashe
 tomorrow's story about their favourite animal (spoken), as something to look forward to. Never a
 streak or "you'll lose it". One way on: Home. No autoplay into more.
 
-### 6.14 Quest path (`QuestPath`): the child's home
+### 6.14 Quest path (`QuestPath`, `QuestScenery`): the child's home
 
-The child home is one path, climbing from the bottom (`athena/quest.py`, `GET /api/learners/{id}/quest/{lang}`):
-a "You started here" stop for the letter levels known at placement, then each letter level still to
+The child home is one screen that never scrolls: the child's picture, name, minutes bar, `WeekDays`
+and (both languages) the नेपाली | English switch stay fixed at the top; below them the quest map
+fills the rest and is the only thing that scrolls. It opens centred on the child's stop (switching
+language re-centres). One `coral` Play button floats over the bottom of the map and leads to the
+Play screen with every free-play activity.
+
+The path climbs from the bottom (`athena/quest.py`, `GET /api/learners/{id}/quest/{lang}`): a
+"You started here" stop for the letter levels known at placement, then each letter level still to
 learn (holding its letters), "Bigger stories" (story size 2 and 3, alongside the letters, never
-blocking), then "Faster reading" (words a minute, Nepali 20/30/45). Stops are 76px round buttons on a
-winding dotted trail (`leaf` dots behind the child, `line-strong` ahead). By shape and icon: done =
-`leaf` fill + tick; current = 96px, `primary` with a `sun` ring, a slow breathe (`quest-pulse`) and
-the child's picture beside it; open (bigger stories not reached yet, behind the child) = card with a
-`primary` icon; locked = `paper-sunken` + lucide `Lock` (a tap says "Finish this one first!" and gives
-a small `quest-shake`). Level numbers only for ages 9+. Under the current stop: today's reading
-(`StepDots`) or, done, the goodbye. A done stop opens a sheet of its letters (tap to hear). One
-sticky Play button (`coral`) leads to the Play screen with every free-play activity. A child learning
-both languages switches paths with a नेपाली | English switch.
+blocking), then "Faster reading" (words a minute, Nepali 20/30/45). Stops are 76px round buttons on
+a winding trail of 12px dots (`gold` behind the child, `line-strong` ahead). By shape and icon:
+- done = gold medal (§2 Medal): `gold` fill, `gold-edge` bottom edge, `gold-soft` inner rim, tick;
+- current = 112px disc filled with the child's own picture, `primary` edge, `sun` ring, a slow
+  breathe (`quest-pulse`) and a `coral` play badge (a book badge on the other language's path).
+  Tapping it starts today's reading (next step), another round once today is done, or a story on
+  the other language's path. Under it, today's three steps as small pips in a `card` pill (done = `gold` + tick, next = `sun` ring, ahead = outline);
+- open (bigger stories not reached yet, behind the child) = card with a `primary` icon;
+- locked = `paper-sunken` + lucide `Lock` (a tap says "Finish this one first!" and gives a small
+  `quest-shake`).
+Letter levels show no "Level N" text (screen readers still hear it); "You started here", "Bigger
+stories" and "Faster reading" show as small `card` pills under their stop. A done stop opens a sheet
+of its letters (tap to hear).
 
+`QuestScenery` is the world behind the path, flat inline SVG in tokens only (no gradients, no text):
+sky (`sky-soft`) with `card` clouds, Himalayan peaks (`paper-sunken`, `line-strong` outline, `card`
+snow) and a line of prayer flags at the top; `leaf-soft` hills in the middle with a small pine,
+tree or bush beside each stop (by height); rice terraces (`leaf-soft`/`sun-soft`, `leaf` edges) and
+a small house at the bottom. Bands are cropped at the sides, never stretched. The map is a
+`radius-xl` window with a 2px `line-strong` border.
 
 ### 6.15 `WeekDays`
 

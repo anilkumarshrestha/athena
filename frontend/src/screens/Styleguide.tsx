@@ -363,8 +363,8 @@ export function Styleguide() {
       </Section>
 
       <Section id="quest" title="QuestPath (§6.14)">
-        <Panel label="start, done, current (today's reading), bigger stories done early, locked; numbers on (age 9+)">
-          <div className="max-w-story">
+        <Panel label="scenery; start + done = gold medals; current = child's picture (tap = today's reading); bigger stories done early; locked; no 'Level N'">
+          <div className="h-160 max-w-story">
             <QuestPath
               lang="ne"
               learnerId="sita"

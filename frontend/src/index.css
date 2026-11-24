@@ -51,6 +51,10 @@
   --color-sky-edge: #1C86D6;
   --color-sky-soft: #D6EEFF;
   --color-on-sun: #4A3600;
+  /* §2 medal: done quest stops only */
+  --color-gold: #F2B705;
+  --color-gold-edge: #B07A00;
+  --color-gold-soft: #FFF1C2;
 
   --color-correct: #268A3B;
   --color-correct-soft: #DDF6E0;
