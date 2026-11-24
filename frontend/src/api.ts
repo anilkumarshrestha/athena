@@ -46,6 +46,7 @@ export const api = {
       body: JSON.stringify({ days_per_week, reading_time }),
     }).then(json<Learner>),
   planCalendarUrl: (id: string) => `/api/learners/${id}/plan.ics`,
+  planEvent: (id: string) => fetch(`/api/learners/${id}/plan/event`).then(json<components['schemas']['PlanEventOut']>),
   closeLetters: (learnerId: string, language: Language, results: Record<string, boolean>) =>
     fetch(`/api/learners/${learnerId}/letters/close`, {
       method: 'POST',

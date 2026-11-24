@@ -1,6 +1,7 @@
-import { CalendarPlus, MessageCircle, TrendingUp } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { CalendarCheck, CalendarPlus, Clock, Download, MessageCircle, TrendingUp } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { api, type Growth, type Language, type Learner } from '../api'
+import { addPlanToGoogle, preloadGoogle } from '../googleCalendar'
 import { bi } from '../ui'
 import { WeekDays, weekDays } from './WeekDays'
 
@@ -105,17 +106,44 @@ const TIMES = [
   { m: 20 * 60, ne: 'सुत्नुअघि ८:००', en: 'Bedtime 8:00' },
 ]
 
-/** The parent's plan (days a week, a usual time), the week so far, and a calendar reminder. */
+const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
+
+/** The parent's plan (days a week, a usual time or their own), the week so far, and a calendar
+ * reminder: straight into Google Calendar when signed in with Google, else (and always) a .ics file. */
 export function PlanCard({ learner, lang }: { learner: Learner; lang: Language }) {
   const [days, setDays] = useState(Number(learner.settings.days_per_week ?? 5))
   const [time, setTime] = useState(Number(learner.settings.reading_time ?? 18 * 60 + 30))
+  const [custom, setCustom] = useState(() => !TIMES.some((t) => t.m === time))
+  const [google, setGoogle] = useState<{ clientId: string; email: string } | null>(null)
+  const [cal, setCal] = useState<{ state: 'idle' | 'busy' | 'done' | 'error'; link?: string | null }>({ state: 'idle' })
+  useEffect(() => {
+    api.family()
+      .then((f) => {
+        if (f.email && f.google_client_id) {
+          setGoogle({ clientId: f.google_client_id, email: f.email })
+          preloadGoogle()
+        }
+      })
+      .catch(() => {})
+  }, [])
+  const saving = useRef<Promise<unknown>>(Promise.resolve())
   const save = (d: number, t: number) => {
     setDays(d)
     setTime(t)
-    api.setPlan(learner.id, d, t).catch(() => {})
+    if (cal.state !== 'busy') setCal({ state: 'idle' }) // the calendar has the old plan now
+    saving.current = api.setPlan(learner.id, d, t).catch(() => {})
+  }
+  const toGoogle = () => {
+    if (!google) return
+    setCal({ state: 'busy' })
+    saving.current
+      .then(() => addPlanToGoogle(learner.id, google.clientId, google.email))
+      .then((link) => setCal({ state: 'done', link }))
+      .catch(() => setCal({ state: 'error' }))
   }
   const read = weekDays(learner.read_at ?? []).filter((x) => x.read).length
   const chip = (on: boolean) => `min-h-10 rounded-md border px-3 text-body ${on ? 'border-primary bg-primary-soft text-primary' : 'border-line-strong hover:bg-paper-sunken'}`
+  const button = 'inline-flex min-h-10 items-center gap-2 rounded-md border border-line-strong px-3 text-body hover:bg-paper-sunken'
   return (
     <section className="mb-6 rounded-md border border-line bg-card p-4">
       <h2 className="m-0 mb-1 flex items-center gap-2 text-h2 font-semibold"><CalendarPlus size={20} /> {bi('पढ्ने योजना', 'Reading plan')}</h2>
@@ -133,14 +161,52 @@ export function PlanCard({ learner, lang }: { learner: Learner; lang: Language }
       <div className="mb-2 text-small font-semibold">{bi('कहिले', 'When')}</div>
       <div className="mb-3 flex flex-wrap gap-2">
         {TIMES.map((t) => (
-          <button key={t.m} type="button" aria-pressed={time === t.m} onClick={() => save(days, t.m)} className={chip(time === t.m)}>
+          <button key={t.m} type="button" aria-pressed={!custom && time === t.m} onClick={() => { setCustom(false); save(days, t.m) }} className={chip(!custom && time === t.m)}>
             {bi(t.ne, t.en)}
           </button>
         ))}
+        <button type="button" aria-pressed={custom} onClick={() => setCustom(true)} className={`${chip(custom)} inline-flex items-center gap-1`}>
+          <Clock size={16} /> {bi('आफ्नै समय', 'Own time')}
+        </button>
       </div>
-      <a href={api.planCalendarUrl(learner.id)} download className="inline-flex min-h-10 items-center gap-2 rounded-md border border-line-strong px-3 text-body hover:bg-paper-sunken">
-        <CalendarPlus size={18} /> {bi('फोनको क्यालेन्डरमा राख्नुहोस्', 'Add to your phone calendar')}
-      </a>
+      {custom && (
+        <label className="mb-3 flex items-center gap-2 text-small text-ink-2">
+          {bi('समय', 'Time')}
+          <input type="time" value={hhmm(time)} step={300}
+            onChange={(e) => {
+              const [h, m] = e.target.value.split(':').map(Number)
+              if (Number.isFinite(h) && Number.isFinite(m)) save(days, h * 60 + m)
+            }}
+            className="min-h-10 rounded-md border border-line-strong bg-card px-3 font-mono text-body tabular-nums focus-visible:border-primary" />
+        </label>
+      )}
+      <div className="flex flex-wrap items-center gap-2">
+        {google && (
+          <button type="button" onClick={toGoogle} disabled={cal.state === 'busy'} className={`${button} disabled:opacity-60`}>
+            {cal.state === 'done' ? <CalendarCheck size={18} /> : <CalendarPlus size={18} />}
+            {cal.state === 'done'
+              ? bi('Google क्यालेन्डरमा राखियो', 'Added to Google Calendar')
+              : cal.state === 'busy'
+                ? bi('राख्दै...', 'Adding...')
+                : bi('Google क्यालेन्डरमा राख्नुहोस्', 'Add to Google Calendar')}
+          </button>
+        )}
+        <a href={api.planCalendarUrl(learner.id)} download className={button}>
+          {google ? <Download size={18} /> : <CalendarPlus size={18} />}
+          {google ? bi('क्यालेन्डर फाइल (.ics)', 'Calendar file (.ics)') : bi('फोनको क्यालेन्डरमा राख्नुहोस्', 'Add to your phone calendar')}
+        </a>
+      </div>
+      {cal.state === 'done' && cal.link && (
+        <p className="m-0 mt-2 text-small text-ink-2">
+          {bi(`${google?.email} मा।`, `In ${google?.email}.`)}{' '}
+          <a href={cal.link} target="_blank" rel="noreferrer" className="text-primary underline">{bi('हेर्नुहोस्', 'Open it')}</a>
+        </p>
+      )}
+      {cal.state === 'error' && (
+        <p className="m-0 mt-2 text-small text-omitted">
+          {bi('Google क्यालेन्डरमा राख्न सकिएन। फेरि प्रयास गर्नुहोस्, वा फाइल डाउनलोड गर्नुहोस्।', 'Could not add to Google Calendar. Try again, or download the file.')}
+        </p>
+      )}
     </section>
   )
 }

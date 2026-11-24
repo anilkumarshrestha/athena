@@ -203,6 +203,8 @@ Findings: too easy for class 2-3; English and Nepali mixed ("Leoसंग"); pic
 - [x] F5 `GrowthCard` (start → now, level line, speed vs a guide), `WeekDays` ("N of M planned days"), `AskYourChild` (DESIGN §6.15-6.16)
 - [x] F6 Parent view: growth, plan and one thing first; only the languages the child learns [A4, A5]
 - [x] F7 .ics calendar export (`/plan.ics`, Nepal's Sunday-Friday week)
+- [x] F7b Google sign-in: "Add to Google Calendar" straight in (browser token, `calendar.events`, stable event id updates on re-add; `/plan/event`), .ics kept beside it; "Own time" custom reading time. Console scope added 2026-11-25
+- [ ] F7c Check Google Calendar add end-to-end in a browser (consent popup, update on plan change); `PlanCard` on `/styleguide`
 - [ ] F8 2-weekly letter-game check-in inside the Today path [C15]
 
 ### UX-G Checking understanding [P7, C17]

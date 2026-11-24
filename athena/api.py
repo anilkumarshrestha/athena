@@ -685,32 +685,61 @@ PLAN_WEEKDAYS = {1: "SA", 2: "MO,TH", 3: "SU,TU,TH", 4: "SU,MO,WE,TH", 5: "SU,MO
                  6: "SU,MO,TU,WE,TH,FR", 7: "SU,MO,TU,WE,TH,FR,SA"}
 
 
-@app.get("/api/learners/{learner_id}/plan.ics")
-def plan_calendar(learner_id: str) -> Response:
-    """The plan as a calendar file the parent adds to their phone: a weekly reading time with a
-    reminder. Floating local time, so it follows the phone's time zone."""
+def _plan_event(learner_id: str) -> dict:
+    """The plan as one weekly event, shared by the .ics file and Google Calendar. Start is a
+    floating local time (no zone): the .ics follows the phone's zone, the browser adds its own for Google."""
     learner = store.get_learner(learner_id)
     if not learner:
         raise HTTPException(404, "learner not found")
     days = learner.settings.get("days_per_week", PLAN_DAYS)
     t = learner.settings.get("reading_time", PLAN_TIME)
     mins = learner.settings.get("daily_minutes", 0) or 15
-    start = datetime.now() + timedelta(days=1)
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    first = start.replace(hour=t // 60, minute=t % 60, second=0, microsecond=0)
+    first = (datetime.now() + timedelta(days=1)).replace(hour=t // 60, minute=t % 60, second=0, microsecond=0)
     name = f"{learner.name.get('ne', '')} · {learner.name.get('en', '')}".strip(" ·")
+    return {"learner": learner, "start": first, "end": first + timedelta(minutes=mins), "minutes": mins,
+            "rrule": f"RRULE:FREQ=WEEKLY;BYDAY={PLAN_WEEKDAYS[days]}",
+            "summary": f"Athena: {name} पढ्ने समय / reading time",
+            "description": "Open Athena and read today's story together."}
+
+
+@app.get("/api/learners/{learner_id}/plan.ics")
+def plan_calendar(learner_id: str) -> Response:
+    """The plan as a calendar file the parent adds to their phone: a weekly reading time with a
+    reminder. Floating local time, so it follows the phone's time zone."""
+    e = _plan_event(learner_id)
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     lines = [
         "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Athena//reading plan//EN", "CALSCALE:GREGORIAN",
-        "BEGIN:VEVENT", f"UID:athena-{learner.id}@athena", f"DTSTAMP:{stamp}",
-        f"DTSTART:{first.strftime('%Y%m%dT%H%M%S')}", f"DURATION:PT{mins}M",
-        f"RRULE:FREQ=WEEKLY;BYDAY={PLAN_WEEKDAYS[days]}",
-        f"SUMMARY:Athena: {name} पढ्ने समय / reading time",
-        "DESCRIPTION:Open Athena and read today's story together.",
+        "BEGIN:VEVENT", f"UID:athena-{e['learner'].id}@athena", f"DTSTAMP:{stamp}",
+        f"DTSTART:{e['start'].strftime('%Y%m%dT%H%M%S')}", f"DURATION:PT{e['minutes']}M",
+        e["rrule"], f"SUMMARY:{e['summary']}", f"DESCRIPTION:{e['description']}",
         "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Athena reading time", "TRIGGER:-PT0M", "END:VALARM",
         "END:VEVENT", "END:VCALENDAR",
     ]
     return Response("\r\n".join(lines) + "\r\n", media_type="text/calendar",
                     headers={"Content-Disposition": 'attachment; filename="athena-reading.ics"', "Cache-Control": "private"})
+
+
+class PlanEventOut(BaseModel):
+    """A Google Calendar event body (events.insert), less the time zone the browser adds."""
+    id: str  # stable per learner, so adding again updates the one event instead of a copy
+    summary: str
+    description: str
+    start: str  # local date-time, no zone
+    end: str
+    recurrence: list[str]
+
+
+@app.get("/api/learners/{learner_id}/plan/event", response_model=PlanEventOut)
+def plan_event(learner_id: str) -> PlanEventOut:
+    """The plan for Google Calendar. The browser writes it with the parent's own Google token
+    (calendar.events scope, asked for only on this tap); the server never sees that token."""
+    e = _plan_event(learner_id)
+    # Google event ids: 5-1024 chars of base32hex (0-9, a-v); a hex digest fits
+    eid = "athena" + hashlib.sha256(f"plan:{e['learner'].id}".encode()).hexdigest()[:32]
+    return PlanEventOut(id=eid, summary=e["summary"], description=e["description"],
+                        start=e["start"].strftime("%Y-%m-%dT%H:%M:%S"), end=e["end"].strftime("%Y-%m-%dT%H:%M:%S"),
+                        recurrence=[e["rrule"]])
 
 
 @app.get("/api/learners/{learner_id}", response_model=LearnerOut)

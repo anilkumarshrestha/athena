@@ -572,8 +572,12 @@ borders, mono tabular numbers.
   "start → now" tiles; a single `primary` line of the level by day (one series, DESIGN §2 dataviz);
   speed against a guide (Nepali 45 a minute by grade 3, English 60), always labelled "a guide, not a test".
   Computed in code from what each reading changed (`athena/growth.py`).
-- `PlanCard`: days a week (3-7) and a usual time, the week strip ("N of M planned days"), and
-  "Add to your phone calendar" (`/plan.ics`, a weekly reminder on Nepal's Sunday-Friday week).
+- `PlanCard`: days a week (3-7) and a usual time (four presets, or "Own time": a `type="time"`
+  field, mono tabular), the week strip ("N of M planned days"), and the reminder, a weekly event on
+  Nepal's Sunday-Friday week. Signed in with Google: "Add to Google Calendar" writes it straight in
+  (browser-side token, `calendar.events` scope, asked on the tap; stable event id, so re-adding after
+  a plan change updates it), with "Calendar file (.ics)" beside it. Otherwise "Add to your phone
+  calendar" (`/plan.ics`). Added = `CalendarCheck` icon + "Added" text, never colour alone.
 - `AskYourChild`: one question about the latest story, built in code from its title.
 
 ### 6.17 `QuestionCard` (did they understand?)

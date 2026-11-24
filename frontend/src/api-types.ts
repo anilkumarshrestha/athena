@@ -282,6 +282,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/learners/{learner_id}/plan/event": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Plan Event
+         * @description The plan for Google Calendar. The browser writes it with the parent's own Google token
+         *     (calendar.events scope, asked for only on this tap); the server never sees that token.
+         */
+        get: operations["plan_event_api_learners__learner_id__plan_event_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/session/start": {
         parameters: {
             query?: never;
@@ -2054,6 +2075,24 @@ export interface components {
                 [key: string]: number;
             };
         };
+        /**
+         * PlanEventOut
+         * @description A Google Calendar event body (events.insert), less the time zone the browser adds.
+         */
+        PlanEventOut: {
+            /** Id */
+            id: string;
+            /** Summary */
+            summary: string;
+            /** Description */
+            description: string;
+            /** Start */
+            start: string;
+            /** End */
+            end: string;
+            /** Recurrence */
+            recurrence: string[];
+        };
         /** PlanIn */
         PlanIn: {
             /** Days Per Week */
@@ -2899,6 +2938,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plan_event_api_learners__learner_id__plan_event_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                learner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanEventOut"];
                 };
             };
             /** @description Validation Error */

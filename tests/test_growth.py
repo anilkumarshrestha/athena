@@ -44,3 +44,8 @@ def test_plan_and_calendar(own, monkeypatch):
     assert "RRULE:FREQ=WEEKLY;BYDAY=SU,TU,TH" in ics.text and "T190000" in ics.text and "\r\n" in ics.text
     assert c.put(f"/api/learners/{learner.id}/plan", json={"days_per_week": 8, "reading_time": 0}).status_code == 422
     assert TestClient(api.app).get(f"/api/learners/{learner.id}/plan.ics").status_code == 404  # family only
+    ev = c.get(f"/api/learners/{learner.id}/plan/event").json()  # the same plan, for Google Calendar
+    assert ev["recurrence"] == ["RRULE:FREQ=WEEKLY;BYDAY=SU,TU,TH"] and ev["start"].endswith("T19:00:00")
+    assert ev["id"] == c.get(f"/api/learners/{learner.id}/plan/event").json()["id"]  # stable: re-adding updates
+    assert set(ev["id"]) <= set("0123456789abcdefghijklmnopqrstuv")  # Google's base32hex ids
+    assert TestClient(api.app).get(f"/api/learners/{learner.id}/plan/event").status_code == 404
