@@ -18,7 +18,7 @@ export function QuestScenery() {
 
 function Mountains() {
   return (
-    <svg className="absolute inset-x-0 top-0 h-80 w-full bg-sky-soft" viewBox="0 0 800 320" preserveAspectRatio="xMidYMax slice">
+    <svg className="absolute inset-x-0 top-0 h-80 w-full bg-sky-soft lg:h-128" viewBox="0 0 800 320" preserveAspectRatio="xMidYMax slice">
       {/* clouds */}
       <g fill={c('card')}>
         <ellipse cx="130" cy="52" rx="46" ry="16" /><ellipse cx="160" cy="40" rx="28" ry="18" />
@@ -60,7 +60,7 @@ function Fields() {
   // rice terraces: curved strips, each edged in leaf
   const rows = [0, 1, 2, 3, 4]
   return (
-    <svg className="absolute inset-x-0 bottom-0 h-64 w-full" viewBox="0 0 800 256" preserveAspectRatio="xMidYMin slice">
+    <svg className="absolute inset-x-0 bottom-0 h-64 w-full lg:h-104" viewBox="0 0 800 256" preserveAspectRatio="xMidYMin slice">
       {rows.map((r) => {
         const y = 40 + r * 44
         return (
@@ -70,7 +70,7 @@ function Fields() {
       })}
       {/* a small house and trees, muted */}
       <g opacity="0.4">
-      <g transform="translate(470 70)">
+      <g transform="translate(520 70)">
         <rect x="0" y="22" width="56" height="38" fill={c('card')} stroke={c('ink-3')} strokeWidth="2" />
         <polygon points="-8,24 28,0 64,24" fill={c('coral')} stroke={c('coral-edge')} strokeWidth="2" strokeLinejoin="round" />
         <rect x="22" y="38" width="12" height="22" fill={c('sky')} />
@@ -95,10 +95,11 @@ function RoundTree({ x, y, small }: { x: number; y: number; small?: boolean }) {
 export type DecorKind = 'pine' | 'tree' | 'bush'
 
 /** A small piece of scenery beside a stop, on the side away from the trail. `wide` ones show only
- * on wider screens, where the map would otherwise be a plain field. */
-export function Decor({ kind, left, wide }: { kind: DecorKind; left: number; wide?: boolean }) {
+ * on wider screens, where the map would otherwise be a plain field; `far` ones sit outside the path's
+ * column on large screens. */
+export function Decor({ kind, left, wide, far }: { kind: DecorKind; left: number; wide?: boolean; far?: boolean }) {
   return (
-    <svg aria-hidden className={`pointer-events-none absolute size-16 opacity-40 ${wide ? 'top-10 hidden md:block' : 'top-2'}`} style={{ left: `${left}%` }} viewBox="0 0 64 64">
+    <svg aria-hidden className={`pointer-events-none absolute size-16 opacity-40 ${far ? 'top-6 hidden lg:block' : wide ? 'top-10 hidden md:block' : 'top-2'}`} style={{ left: `${left}%` }} viewBox="0 0 64 64">
       {kind === 'pine' && (
         <g stroke={c('leaf-edge')} strokeWidth="2" strokeLinejoin="round">
           <rect x="29" y="50" width="6" height="12" fill={c('on-sun')} stroke="none" />

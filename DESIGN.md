@@ -531,11 +531,16 @@ streak or "you'll lose it". One way on: Home. No autoplay into more.
 
 ### 6.14 Quest path (`QuestPath`, `QuestScenery`): the child's home
 
-The child home is one screen that never scrolls: the child's picture, name, minutes bar, `WeekDays`
-and (both languages) the नेपाली | English switch stay fixed at the top; below them the quest map
-fills the rest and is the only thing that scrolls. It opens centred on the child's stop (switching
-language re-centres). One `coral` Play button floats over the bottom of the map and leads to the
-Play screen with every free-play activity.
+The child home is one screen that never scrolls. The quest map fills the whole screen, edge to edge
+(the sky runs under the top of the phone, the fields reach the bottom), and is the only thing that
+scrolls. Over it floats one `card` top bar (`radius-xl`, 2px `line` border, `shadow-float`): the
+child's picture, name and minutes bar, a round `sky` gamepad button (76px, icon only, "Play" for
+screen readers) on the right that leads to the Play screen with every free-play activity, and (both
+languages) the नेपाली | English switch. The map leaves room for the bar at its top and opens with the
+child's stop centred in the part below the bar (switching language re-centres). On wide screens the
+scenery spans the full width while the path stays in a `max-w-story` column, with a few more trees
+and bushes out to the sides. `WeekDays` is not on the child home (it belongs to the done screen and
+the parent).
 
 The path climbs from the bottom (`athena/quest.py`, `GET /api/learners/{id}/quest/{lang}`): a
 "You started here" stop for the letter levels known at placement, then each letter level still to
@@ -558,15 +563,15 @@ of its letters (tap to hear).
 sky (`sky-soft`) with `card` clouds, Himalayan peaks (`paper-sunken`, `line-strong` outline, `card`
 snow) and a line of prayer flags at the top; `leaf-soft` hills in the middle with a small pine,
 tree or bush beside each stop (by height), and two more per stop on wider screens (`md` and up) so the field never looks empty; rice terraces (`leaf-soft`/`sun-soft`, `leaf` edges) and
-a small house at the bottom. Bands are cropped at the sides, never stretched. The scenery is muted so the stops, at full colour, are what the eye goes to: soft fills only at full strength, outlines in `line` or at 35% opacity, trees, bushes, the house and the prayer flags at 40%. The map is a
-`radius-xl` window with a 2px `line-strong` border.
+a small house at the bottom. Bands are cropped at the sides, never stretched. The scenery is muted so the stops, at full colour, are what the eye goes to: soft fills only at full strength, outlines in `line` or at 35% opacity, trees, bushes, the house and the prayer flags at 40%. Bands grow on large screens
+(`lg`) so the peaks are never cut off.
 
 ### 6.15 `WeekDays`
 
 The days a child read this week, Sunday to Saturday (Nepal's week). Read = `leaf` fill with a tick;
 today = a `sun` ring; other days = outline. Counts up and starts fresh each week: never a streak, never
 "lost". From the server's reading times (`learner.read_at`), so every device agrees. `lg` on the done
-screen with "You read on N days this week!", `sm` on the child home and in the parent plan card.
+screen with "You read on N days this week!", `sm` in the parent plan card (not on the child home).
 
 ### 6.16 Parent: `GrowthCard`, `PlanCard`, `AskYourChild`
 

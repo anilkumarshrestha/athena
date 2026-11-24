@@ -49,8 +49,10 @@ const decorOf = (i: number, n: number): DecorKind => {
 
 const WIDE: DecorKind[] = ['bush', 'tree', 'pine']
 
-export function QuestPath({ quest, lang, avatarUrl, numbers, today, learnerId }: {
+export function QuestPath({ quest, lang, avatarUrl, numbers, today, learnerId, topInset = 0 }: {
   quest: Quest; lang: Language; avatarUrl: string; numbers: boolean; today: Today | null; learnerId: string
+  /** px covered by a bar floating over the map's top: room is left for it, and centring skips it */
+  topInset?: number
 }) {
   const [open, setOpen] = useState<QuestStop | null>(null)
   const [shake, setShake] = useState<number | null>(null)
@@ -66,8 +68,8 @@ export function QuestPath({ quest, lang, avatarUrl, numbers, today, learnerId }:
     if (!el) return void (box.scrollTop = box.scrollHeight)
     const a = el.getBoundingClientRect()
     const b = box.getBoundingClientRect()
-    box.scrollTop += a.top + a.height / 2 - (b.top + b.height / 2)
-  }, [quest, lang])
+    box.scrollTop += a.top + a.height / 2 - (b.top + topInset + (b.height - topInset) / 2)
+  }, [quest, lang, topInset])
 
   const font = lang === 'ne' ? 'font-story-ne' : 'font-story-en'
   const ownPath = !!today && today.lang === lang
@@ -114,6 +116,7 @@ export function QuestPath({ quest, lang, avatarUrl, numbers, today, learnerId }:
         <Decor kind={decorOf(i, n)} left={(xOf(i) < 50 ? 70 : 4) + (i % 3) * 5} />
         <Decor kind={WIDE[(i + 1) % WIDE.length]} left={xOf(i) < 50 ? 50 + (i % 2) * 4 : 18 + (i % 2) * 6} wide />
         <Decor kind={WIDE[i % WIDE.length]} left={xOf(i) < 50 ? 90 : 88} wide />
+        <Decor kind={WIDE[(i + 2) % WIDE.length]} left={i % 2 ? -26 : 118} far />
         <div className="flex -translate-x-1/2 flex-col items-center gap-1">
           <button
             type="button"
@@ -166,10 +169,11 @@ export function QuestPath({ quest, lang, avatarUrl, numbers, today, learnerId }:
   })
 
   return (
-    <div ref={scroller} data-quest-scroll className="h-full overflow-y-auto overflow-x-hidden overscroll-contain rounded-xl border-2 border-line-strong">
-      <div className="relative flex min-h-full flex-col justify-end bg-leaf-soft pb-32 pt-28">
+    <div ref={scroller} data-quest-scroll className="h-full overflow-y-auto overflow-x-hidden overscroll-contain">
+      <div className="relative flex min-h-full flex-col justify-end bg-leaf-soft pb-12" style={{ paddingTop: topInset + 96 }}>
         <QuestScenery />
-        <div className="relative">{rows}</div>
+        {/* the path keeps a phone-wide column; the scenery spans the whole screen */}
+        <div className="relative mx-auto w-full max-w-story px-4">{rows}</div>
       </div>
       {open && <StopSheet stop={open} lang={lang} onClose={() => setOpen(null)} />}
     </div>

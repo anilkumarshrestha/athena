@@ -1,10 +1,9 @@
 import { Gamepad2, VolumeX } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { api, type Language, type Learner, type Quest } from '../api'
 import { DotLoader } from '../components/DotLoader'
 import { LevelStars } from '../components/LevelStars'
 import { QuestPath } from '../components/QuestPath'
-import { WeekDays } from '../components/WeekDays'
 import { accentOf, gainedStar, goalOf, learns, setLastLearner, showsLevelNumbers } from '../learner'
 import { sfx, soundOn } from '../sound'
 import { learnerPhraseUrl, say } from '../speech'
@@ -25,6 +24,16 @@ export function ChildHome({ learnerId, onSwitch }: { learnerId: string; onSwitch
   const [newStar, setNewStar] = useState<{ lang: 'ne' | 'en'; stars: number } | null>(null)
   const [lang, setLang] = useState<Language | null>(null)
   const [quest, setQuest] = useState<Quest | null>(null)
+  // the floating top bar's height: the map leaves this much room above its first stop
+  const bar = useRef<HTMLDivElement | null>(null)
+  const [barH, setBarH] = useState(0)
+  useLayoutEffect(() => {
+    const el = bar.current
+    if (!el) return
+    const ro = new ResizeObserver(() => setBarH(el.getBoundingClientRect().bottom))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [l])
 
   useEffect(() => {
     api.warm(learnerId).catch(() => {}) // a story ready in each language before the child taps
@@ -62,10 +71,18 @@ export function ChildHome({ learnerId, onSwitch }: { learnerId: string; onSwitch
   const langs = (['ne', 'en'] as const).filter((x) => learns(l, x))
 
   return (
-    // one screen, never scrolls: the top stays put and only the quest map scrolls under it
-    <div className="flex h-dvh flex-col overflow-hidden px-4 pb-4 pt-4 md:px-8">
-    <main className="mx-auto flex min-h-0 w-full max-w-story flex-1 flex-col">
-      <header className="mb-3 flex shrink-0 items-center gap-3">
+    // one screen, never scrolls: the map fills it edge to edge and is the only thing that scrolls;
+    // the child's bar floats over its top
+    <main className="relative h-dvh overflow-hidden">
+      {quest ? (
+        <QuestPath quest={quest} lang={lang} avatarUrl={l.avatar_url} numbers={showsLevelNumbers(l)} today={todayOf(l)} learnerId={l.id} topInset={barH} />
+      ) : (
+        <div className="p-8 pt-40"><DotLoader /></div>
+      )}
+
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 px-3 pt-3 md:px-8">
+      <div ref={bar} className="pointer-events-auto mx-auto flex max-w-story flex-col gap-2 rounded-2xl border-2 border-line bg-card p-2 shadow-float">
+      <header className="flex items-center gap-3">
         {/* The child's own picture, top-left (UX_AUDIT §8.1). Changing who reads goes through the
             grown-up gate, so siblings don't read on each other's profile. */}
         <button type="button" onClick={onSwitch} aria-label={bi('अर्को पढ्ने (ठूला मान्छे)', 'Change reader (grown-ups)')}
@@ -89,14 +106,18 @@ export function ChildHome({ learnerId, onSwitch }: { learnerId: string; onSwitch
             </span>
           </div>
         </div>
+        {/* everything else (free play): one round button, top right, an icon only (pre-readers
+            can't read "Play"); sky, not coral, so the only coral on screen is the child's stop */}
+        <a href={`/play/${l.id}`} aria-label={homeLang(l) === 'en' ? 'Play' : 'खेल'}
+          className="flex size-tap-core shrink-0 items-center justify-center rounded-full border-2 border-b-4 border-sky-edge bg-sky text-on-primary active:translate-y-1">
+          <Gamepad2 size={36} />
+        </a>
       </header>
 
-      {/* the days they read this week: coming back is rewarded, nothing is ever lost */}
-      <div className="mb-3 flex shrink-0 justify-center"><WeekDays readAt={l.read_at ?? []} lang={homeLang(l)} size="sm" /></div>
 
       {/* a child learning both languages: one path each */}
       {langs.length > 1 && (
-        <div role="tablist" className="mb-3 grid shrink-0 grid-cols-2 gap-2 rounded-2xl bg-paper-sunken p-1">
+        <div role="tablist" className="grid grid-cols-2 gap-2 rounded-2xl bg-paper-sunken p-1">
           {langs.map((x) => (
             <button key={x} type="button" role="tab" aria-selected={lang === x} onClick={() => setLang(x)}
               className={`min-h-tap rounded-xl text-child-label font-bold ${x === 'ne' ? 'font-story-ne' : 'font-story-en'} ${
@@ -108,27 +129,13 @@ export function ChildHome({ learnerId, onSwitch }: { learnerId: string; onSwitch
       )}
 
       {newStar && (
-        <p className={`m-0 mb-3 flex shrink-0 items-center justify-center gap-2 rounded-2xl bg-sun-soft px-4 py-3 ${newStar.lang === 'ne' ? 'font-story-ne' : 'font-story-en'} text-child-label font-bold`}>
+        <p className={`m-0 flex items-center justify-center gap-2 rounded-2xl bg-sun-soft px-4 py-3 ${newStar.lang === 'ne' ? 'font-story-ne' : 'font-story-en'} text-child-label font-bold`}>
           <LevelStars level={newStar.stars} size={20} /> {newStar.lang === 'ne' ? 'गणितमा नयाँ तारा!' : 'A new maths star!'}
         </p>
       )}
 
-      <div className="relative min-h-0 flex-1">
-        {quest ? (
-          <QuestPath quest={quest} lang={lang} avatarUrl={l.avatar_url} numbers={showsLevelNumbers(l)} today={todayOf(l)} learnerId={l.id} />
-        ) : (
-          <DotLoader />
-        )}
-
-        {/* everything else: one button, always in reach, floating over the map */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center">
-        <a href={`/play/${l.id}`}
-          className="pointer-events-auto flex min-h-tap-core items-center gap-3 rounded-full border-2 border-b-4 border-coral-edge bg-coral px-8 text-child-label font-bold text-on-primary shadow-float active:translate-y-1">
-          <Gamepad2 size={30} /> <span className={homeLang(l) === 'en' ? 'font-story-en' : 'font-story-ne'}>{homeLang(l) === 'en' ? 'Play' : 'खेल'}</span>
-        </a>
-        </div>
+      </div>
       </div>
     </main>
-    </div>
   )
 }
