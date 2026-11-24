@@ -6,6 +6,7 @@ import type { components } from '../api-types'
 import { api, type Language } from '../api'
 import { DotLoader } from '../components/DotLoader'
 import { ContentControls } from '../components/ContentControls'
+import { ProfileSettings } from '../components/ProfileSettings'
 import { StageBadge } from '../components/StageBadge'
 import { LevelStars } from '../components/LevelStars'
 import { MathsProgress } from '../components/MathsProgress'
@@ -194,6 +195,7 @@ export function ParentScreen({ learnerId, onBack }: { learnerId: string; onBack:
         </>
       )}
 
+      <ProfileSettings learner={d.learner} onSaved={(learner) => setD({ ...d, learner })} />
       <ContentControls learnerId={learnerId} initial={d.learner.controls} />
 
       {/* Time control */}

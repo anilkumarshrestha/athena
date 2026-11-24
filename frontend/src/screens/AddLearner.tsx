@@ -1,98 +1,18 @@
-import { ArrowLeft, ArrowRight, Bike, Check, Music, Palette, PartyPopper } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
-import type { components } from '../api-types'
+import { ArrowLeft, ArrowRight, Check } from 'lucide-react'
+import { useState } from 'react'
 import { api } from '../api'
 import { SpeakButton } from '../components/SpeakButton'
 import { sfx } from '../sound'
 import { phraseUrl, useSayOnShow, type PhraseKey } from '../speech'
 import { bi, uiLang } from '../ui'
-
-type Create = components['schemas']['LearnerCreate']
+import { ACTIVITIES, AGES, ANIMALS, AVATARS, BUDDIES, FOODS, GENDERS, LANGS, SETTINGS, pic, type Create, type Friend, type Tile } from '../profileChoices'
+import { FriendsInput, cleanFriends, friendsOk } from '../components/FriendsInput'
 
 // Onboarding, one question per screen (like Duolingo ABC): the reading buddy asks, the
 // grown-up and child tap big picture tiles, a bar shows how far along they are. Every answer
 // is a fixed choice (they reach the model prompt); first name only, a general setting, no
 // exact place (PLAN §11). Then the card check finds where to start.
 
-type Tile<T extends string> = { id: T; ne: string; en: string; pic?: string; icon?: ReactNode }
-
-const pic = (noun: string) => `/api/pictures/ne/${noun}`
-
-const GENDERS: Tile<NonNullable<Create['gender']>>[] = [
-  { id: 'boy', ne: 'छोरा', en: 'Boy' },
-  { id: 'girl', ne: 'छोरी', en: 'Girl' },
-  { id: 'unspecified', ne: 'नभन्ने', en: 'Prefer not to say' },
-]
-const AGES: Tile<NonNullable<Create['age']>>[] = [
-  { id: '4', ne: '४', en: '4' }, { id: '5', ne: '५', en: '5' }, { id: '6', ne: '६', en: '6' },
-  { id: '7', ne: '७', en: '7' }, { id: '8', ne: '८', en: '8' }, { id: '9', ne: '९', en: '9' },
-  { id: '10', ne: '१०+', en: '10+' },
-]
-const LANGS: Tile<NonNullable<Create['languages']>>[] = [
-  { id: 'ne', ne: 'नेपाली', en: 'Nepali' },
-  { id: 'en', ne: 'अङ्ग्रेजी', en: 'English' },
-  { id: 'both', ne: 'दुवै', en: 'Both' },
-]
-export const ANIMALS: Tile<Create['favorite_animal']>[] = [
-  { id: 'goat', ne: 'बाख्रा', en: 'Goat', pic: pic('बाख्रा') },
-  { id: 'cat', ne: 'बिरालो', en: 'Cat', pic: pic('बिरालो') },
-  { id: 'dog', ne: 'कुकुर', en: 'Dog', pic: pic('कुकुर') },
-  { id: 'hen', ne: 'कुखुरा', en: 'Hen', pic: pic('कुखुरा') },
-  { id: 'cow', ne: 'गाई', en: 'Cow', pic: pic('गाई') },
-  { id: 'buffalo', ne: 'भैंसी', en: 'Buffalo', pic: pic('भैंसी') },
-  { id: 'bird', ne: 'चरा', en: 'Bird', pic: pic('चरा') },
-  { id: 'yak', ne: 'याक', en: 'Yak', pic: pic('याक') },
-]
-const FOODS: Tile<Create['favorite_food']>[] = [
-  { id: 'dal_bhat', ne: 'दाल भात', en: 'Dal bhat', pic: pic('भात') },
-  { id: 'momo', ne: 'मोमो', en: 'Momo', pic: pic('मोमो') },
-  { id: 'roti', ne: 'रोटी', en: 'Roti', pic: pic('रोटी') },
-  { id: 'mango', ne: 'आँप', en: 'Mango', pic: pic('आँप') },
-  { id: 'banana', ne: 'केरा', en: 'Banana', pic: pic('केरा') },
-  { id: 'milk', ne: 'दूध', en: 'Milk', pic: pic('दूध') },
-  { id: 'corn', ne: 'मकै', en: 'Corn', pic: pic('मकै') },
-  { id: 'egg', ne: 'अण्डा', en: 'Egg', pic: pic('अण्डा') },
-]
-const ACTIVITIES: Tile<NonNullable<Create['activity']>>[] = [
-  { id: 'kite', ne: 'चङ्गा उडाउने', en: 'Flying kites', pic: pic('चङ्गा') },
-  { id: 'football', ne: 'फुटबल', en: 'Football', pic: pic('बल') },
-  { id: 'dancing', ne: 'नाच्ने', en: 'Dancing', icon: <PartyPopper size={48} strokeWidth={1.5} /> },
-  { id: 'drawing', ne: 'चित्र कोर्ने', en: 'Drawing', icon: <Palette size={48} strokeWidth={1.5} /> },
-  { id: 'singing', ne: 'गीत गाउने', en: 'Singing', icon: <Music size={48} strokeWidth={1.5} /> },
-  { id: 'cycling', ne: 'साइकल चलाउने', en: 'Cycling', icon: <Bike size={48} strokeWidth={1.5} /> },
-]
-const SETTINGS: Tile<Create['setting']>[] = [
-  { id: 'hills', ne: 'पहाड', en: 'Hills', pic: pic('पहाड') },
-  { id: 'terai', ne: 'तराई', en: 'Terai', pic: pic('खेत') },
-  { id: 'mountains', ne: 'हिमाल', en: 'Mountains', pic: pic('हिमाल') },
-  { id: 'city', ne: 'सहर', en: 'City', pic: pic('बजार') },
-]
-const BUDDIES: Tile<NonNullable<Create['buddy']>>[] = [
-  { id: 'cat', ne: 'बिरालो', en: 'Cat', pic: pic('बिरालो') },
-  { id: 'dog', ne: 'कुकुर', en: 'Dog', pic: pic('कुकुर') },
-  { id: 'goat', ne: 'बाख्रा', en: 'Goat', pic: pic('बाख्रा') },
-  { id: 'bird', ne: 'चरा', en: 'Bird', pic: pic('चरा') },
-  { id: 'rabbit', ne: 'खरायो', en: 'Rabbit', pic: pic('खरायो') },
-]
-// The child's own picture (athena/profile.py AVATARS): 15 cartoon characters, static files.
-const av = (id: string) => `/avatars/${id}.jpg`
-const AVATARS: Tile<NonNullable<Create['avatar']>>[] = [
-  { id: 'unicorn', ne: 'युनिकर्न', en: 'Unicorn', pic: av('unicorn') },
-  { id: 'frog', ne: 'भ्यागुतो', en: 'Frog', pic: av('frog') },
-  { id: 'panda', ne: 'पान्डा', en: 'Panda', pic: av('panda') },
-  { id: 'fox', ne: 'फ्याउरो', en: 'Fox', pic: av('fox') },
-  { id: 'red_panda', ne: 'हाब्रे', en: 'Red panda', pic: av('red_panda') },
-  { id: 'crocodile', ne: 'गोही', en: 'Crocodile', pic: av('crocodile') },
-  { id: 'gorilla', ne: 'गोरिल्ला', en: 'Gorilla', pic: av('gorilla') },
-  { id: 'whale', ne: 'ह्वेल', en: 'Whale', pic: av('whale') },
-  { id: 'tiger', ne: 'बाघ', en: 'Tiger', pic: av('tiger') },
-  { id: 'hippo', ne: 'हिप्पो', en: 'Hippo', pic: av('hippo') },
-  { id: 'octopus', ne: 'अक्टोपस', en: 'Octopus', pic: av('octopus') },
-  { id: 'rabbit', ne: 'खरायो', en: 'Rabbit', pic: av('rabbit') },
-  { id: 'hen', ne: 'कुखुरा', en: 'Hen', pic: av('hen') },
-  { id: 'monkey', ne: 'बाँदर', en: 'Monkey', pic: av('monkey') },
-  { id: 'giraffe', ne: 'जिराफ', en: 'Giraffe', pic: av('giraffe') },
-]
 // The daily time, chosen by the grown-up: it is also the daily time limit (one setting).
 const GOALS: Tile<NonNullable<Create['daily_goal']>>[] = [
   { id: '15', ne: '१५ मिनेट', en: '15 min' },
@@ -106,6 +26,7 @@ type Answers = {
   gender?: Create['gender']; age?: Create['age']; languages?: Create['languages']
   animal?: Create['favorite_animal']; food?: Create['favorite_food']; activity?: Create['activity']
   setting?: Create['setting']; buddy?: Create['buddy']; goal?: Create['daily_goal']; avatar?: Create['avatar']
+  friends: Friend[]
 }
 
 type Step = { key: keyof Answers | 'hello' | 'name' | 'done'; ne: string; en: string }
@@ -119,6 +40,7 @@ const STEPS: Step[] = [
   { key: 'animal', ne: 'तिमीलाई कुन जनावर मन पर्छ?', en: 'Which animal do you like best?' },
   { key: 'food', ne: 'कुन खाना मन पर्छ?', en: 'Which food do you like best?' },
   { key: 'activity', ne: 'के गर्न मन पर्छ?', en: 'What do you love doing?' },
+  { key: 'friends', ne: 'तिम्रा मिल्ने साथी को को हुन्?', en: 'Who are your best friends?' },
   { key: 'setting', ne: 'तिमी कहाँ बस्छौ?', en: 'Where do you live?' },
   { key: 'buddy', ne: 'आफ्नो पढ्ने साथी छान्नुस्!', en: 'Pick your reading buddy!' },
   { key: 'goal', ne: 'दिनमा कति बेर पढ्ने?', en: 'How long will you read each day?' },
@@ -136,6 +58,7 @@ const NOTE: Partial<Record<Step['key'], string>> = {
   age: 'The youngest start with the shortest stories.',
   animal: 'Stories will often be about it.',
   activity: 'Stories will sometimes be about it, too.',
+  friends: 'Up to 3, first names only. Fill Nepali, English or both: a friend is in stories of the script given. Skip if you like; change it any time in For grown-ups.',
   setting: 'Only a general setting, never an exact place.',
   buddy: 'The buddy is on the learner card, and the child teaches it in "Teach the buddy".',
   goal: "For the grown-up: the daily time limit. After it, the child sees \"see you tomorrow\". Change it any time in For grown-ups.",
@@ -143,7 +66,7 @@ const NOTE: Partial<Record<Step['key'], string>> = {
 
 export function AddLearner({ onDone, onBack }: { onDone: (learnerId: string, languages: string) => void; onBack: () => void }) {
   const [i, setI] = useState(0)
-  const [a, setA] = useState<Answers>({ nameNe: '', nameEn: '' })
+  const [a, setA] = useState<Answers>({ nameNe: '', nameEn: '', friends: [{ name_ne: '', name_en: '', gender: 'unspecified' }] })
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const step = STEPS[i]
@@ -179,6 +102,7 @@ export function AddLearner({ onDone, onBack }: { onDone: (learnerId: string, lan
         buddy: a.buddy ?? 'cat',
         daily_goal: a.goal ?? '30',
         avatar: a.avatar ?? null, // none chosen: the server gives a steady default
+        friends: cleanFriends(a.friends),
         start: 'beginner', // the card check right after sets the real starting point
       })
       sfx.sparkle()
@@ -190,7 +114,7 @@ export function AddLearner({ onDone, onBack }: { onDone: (learnerId: string, lan
   }
 
   const input = 'min-h-16 w-full rounded-xl border-2 border-line-strong bg-card px-4 text-child-label focus-visible:border-primary'
-  const chosen = step.key in a ? (a[step.key as keyof Answers] as string | undefined) : undefined
+  const chosen = step.key !== 'friends' && step.key in a ? (a[step.key as keyof Answers] as string | undefined) : undefined
 
   return (
     <main className="mx-auto box-content max-w-story px-4 pb-16 pt-4 md:px-8">
@@ -243,6 +167,22 @@ export function AddLearner({ onDone, onBack }: { onDone: (learnerId: string, lan
         </>
       )}
 
+      {step.key === 'friends' && (
+        <>
+          <FriendsInput value={a.friends} onChange={(friends) => setA({ ...a, friends })} />
+          <div className="mt-6 flex items-center gap-3">
+            <button type="button" onClick={() => { setA({ ...a, friends: [] }); next() }}
+              className="flex min-h-tap-core items-center rounded-xl px-4 text-child-label font-semibold text-ink-2 hover:bg-paper-sunken">
+              {bi('छोडौँ', 'Skip')}
+            </button>
+            <button type="button" disabled={!friendsOk(a.friends)} onClick={next}
+              className="flex min-h-16 flex-1 items-center justify-center gap-2 rounded-xl border-b-4 border-primary-hover bg-primary text-child-label font-bold text-on-primary active:translate-y-1 disabled:border-ink-3 disabled:bg-ink-4">
+              {bi("अगाडि", "Next")} <ArrowRight size={26} />
+            </button>
+          </div>
+        </>
+      )}
+
       {tiles && (
         <div role="radiogroup" className={`grid gap-3 ${tiles.length > 4 ? 'grid-cols-2 sm:grid-cols-3' : tiles.length === 3 ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-2'}`}>
           {tiles.map((t) => {
@@ -283,6 +223,7 @@ export function AddLearner({ onDone, onBack }: { onDone: (learnerId: string, lan
               ['जनावर', ANIMALS.find((x) => x.id === a.animal)?.ne],
               ['खाना', FOODS.find((x) => x.id === a.food)?.ne],
               ['मन पर्ने काम', ACTIVITIES.find((x) => x.id === a.activity)?.ne],
+              ['साथी', cleanFriends(a.friends).map((f) => f.name_ne || f.name_en).join(', ')],
               ['भाषा', LANGS.find((x) => x.id === a.languages)?.ne],
               ['लक्ष्य', GOALS.find((x) => x.id === a.goal)?.ne],
             ].filter(([, v]) => v).map(([k, v]) => (

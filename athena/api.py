@@ -9,7 +9,7 @@ import asyncio
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 import hashlib
 import threading
@@ -29,7 +29,7 @@ from athena.assess.align import assess, discount_hesitant, fold, tokens
 from athena.assess.parts import word_parts
 from athena import phrases, tts
 from athena.config import settings
-from athena.generate import generate
+from athena.generate import generate, name_tokens
 from athena.lexicon import verifier_for
 from athena.mastery import Change, UnitState, allowed, apply_session, practice_targets
 from athena.progression import MAX_PRACTICING, next_level, next_units, should_introduce, size_cap
@@ -97,13 +97,58 @@ class LearnerOut(BaseModel):
     used_today: int = 0  # minutes today (reading + maths): the daily goal on the card
     read_at: list[float] = []  # when the child read in the last 8 days (the week strip: days they came)
     controls: dict  # {"maths", "teach", "pictures": bool, "avoid_themes": [theme text]}
+    friends: list[dict] = []  # [{"ne", "en", "gender"}], up to 3
+
+
+EN_NAME = r"^[A-Za-z][A-Za-z ]*$"
+
+
+def devanagari_name(v: str) -> str:
+    """A first name in Devanagari letters only, well formed (it reaches the model prompt)."""
+    v = normalize(v.strip())
+    try:
+        for part in v.split():
+            decompose(part)
+    except DecomposeError as e:
+        raise ValueError("name must be written in Devanagari") from e
+    return v
+
+
+class FriendIn(BaseModel):
+    """A best friend: first name in one script or both; a friend is only in stories of a script given."""
+
+    name_ne: str = Field(default="", max_length=20)
+    name_en: str = Field(default="", max_length=20)
+    gender: GenderId = "unspecified"
+
+    @field_validator("name_ne")
+    @classmethod
+    def _ne(cls, v: str) -> str:
+        return devanagari_name(v) if v.strip() else ""
+
+    @field_validator("name_en")
+    @classmethod
+    def _en(cls, v: str) -> str:
+        v = " ".join(v.split())
+        if v and not re.match(EN_NAME, v):
+            raise ValueError("name must be written in letters A-Z")
+        return v
+
+    @model_validator(mode="after")
+    def _named(self) -> "FriendIn":
+        if not self.name_ne and not self.name_en:
+            raise ValueError("a friend needs a name")
+        return self
+
+    def stored(self) -> dict:
+        return {"ne": self.name_ne, "en": self.name_en, "gender": self.gender}
 
 
 class LearnerCreate(BaseModel):
     """Fixed choices only: these values reach the model prompt."""
 
     name_ne: str = Field(min_length=1, max_length=20)
-    name_en: str = Field(min_length=1, max_length=20, pattern=r"^[A-Za-z][A-Za-z ]*$")
+    name_en: str = Field(min_length=1, max_length=20, pattern=EN_NAME)
     favorite_animal: AnimalId
     favorite_food: FoodId
     gender: GenderId = "unspecified"
@@ -116,17 +161,12 @@ class LearnerCreate(BaseModel):
     buddy: BuddyId = "cat"
     daily_goal: GoalId = "10"
     avatar: AvatarId | None = None  # the child's own picture; a steady default if not chosen
+    friends: list[FriendIn] = Field(default_factory=list, max_length=3)
 
     @field_validator("name_ne")
     @classmethod
-    def devanagari_name(cls, v: str) -> str:
-        v = normalize(v.strip())
-        try:
-            for part in v.split():
-                decompose(part)  # Devanagari letters only, well formed
-        except DecomposeError as e:
-            raise ValueError("name must be written in Devanagari") from e
-        return v
+    def _ne(cls, v: str) -> str:
+        return devanagari_name(v)
 
 
 class ChangeOut(BaseModel):
@@ -240,6 +280,7 @@ def learner_out(learner: Learner) -> LearnerOut:
         settings=learner.settings,
         maths_level={lang: st.get("level", 1) for lang, st in learner.maths.items()},
         controls=learner.controls,
+        friends=learner.friends,
         used_today=_used_today(learner),
         read_at=[x["at"] for x in learner.sessions if x.get("at") and time.time() - x["at"] < 8 * 86400],
     )
@@ -528,6 +569,7 @@ def create_learner(req: LearnerCreate) -> LearnerOut:
         profile["activity"] = req.activity
     learner = new_learner(req.name_ne, req.name_en.strip(), profile, req.start)
     learner.avatar = avatar_of(learner.id, req.avatar)
+    learner.friends = [f.stored() for f in req.friends]
     # The daily time asked at onboarding IS the parent's limit (it used to be a separate "goal",
     # so the grown-ups page showed "no limit" after a parent had chosen 15 minutes).
     learner.settings = {**learner.settings, "daily_minutes": int(req.daily_goal)}
@@ -721,6 +763,16 @@ def effective_size(learner: Learner, language: Language) -> int:
     return min(learner.level[language], size_cap(language, words))
 
 
+def learner_names(learner: Learner, language: str) -> frozenset[str]:
+    """Names always allowed in this child's stories: their own and their best friends'."""
+    return name_tokens([learner.name.get(language, ""), *(f.get(language, "") for f in learner.friends)])
+
+
+def friends_in(learner: Learner, language: str) -> list[dict]:
+    """Best friends named in this language, for the story plan."""
+    return [{"name": f[language], "gender": f.get("gender", "unspecified")} for f in learner.friends if f.get(language)]
+
+
 def _compose(learner: Learner, language: Language, theme: str | None = None, engine: str | None = None,
              budget_s: float = STORY_BUDGET_S):
     """Plan + generate + verify a story, with its picture started in parallel. Not stored yet."""
@@ -741,6 +793,7 @@ def _compose(learner: Learner, language: Language, theme: str | None = None, eng
         recent=recent_themes,
         recent_titles=recent_titles,
         revisit_words=revisit,
+        friends=friends_in(learner, language),
     )
     # Image starts now from the theme; text is generated + verified meanwhile.
     if learner.controls.get("pictures", True):
@@ -754,8 +807,7 @@ def _compose(learner: Learner, language: Language, theme: str | None = None, eng
         # can read beats a bare list of words. The verifier decides, against the child's letters.
         from athena import shelf
 
-        name = learner.name[language]
-        names = frozenset(name.split()) | frozenset(name.lower().split())
+        names = learner_names(learner, language)
         if (found := shelf.readable(learner, language, verifier_for(language, allowed(units), names))):
             image_future.cancel()
             return found
@@ -787,8 +839,7 @@ def _recent(learner: Learner, language: Language) -> tuple[list[str], frozenset[
     recent = records[:RECENT_STORIES]
     themes = frozenset(base_theme(r["theme"]) for r in recent if r.get("theme"))
     titles = [r["title"] for r in recent if r.get("title")]
-    name = learner.name[language]
-    names = frozenset(name.split()) | frozenset(name.lower().split())
+    names = learner_names(learner, language)
     v = verifier_for(language, allowed(learner.units[language]), names)
     revisit: list[str] = []
     for r in records[:5]:
@@ -965,8 +1016,7 @@ def _take_prefetched(learner: Learner, language: Language, theme: str | None = N
     # comparing with the stored one threw every prepared story away for capped children)
     if result.plan.level != effective_size(learner, language) or result.outcome == "wordlist":
         return None
-    name = learner.name[language]
-    names = frozenset(name.split()) | frozenset(name.lower().split())
+    names = learner_names(learner, language)
     v = verifier_for(language, allowed(learner.units[language]), names)
     if not v.verify("\n".join([result.title, *result.sentences])).ok:
         log.info("prefetched story no longer readable for %s: discarded", learner.id)
@@ -1000,8 +1050,7 @@ def read_session(
         raise HTTPException(413, "recording too long")
 
     learner = store.get_learner(s.learner_id)
-    name = learner.name[s.language] if learner else ""
-    names = frozenset(name.split()) | frozenset(name.lower().split())
+    names = learner_names(learner, s.language) if learner else frozenset()
     reference = " ".join(s.result.sentences)
     phrases = sorted(set(tokens(s.language, reference)))
 
@@ -1266,6 +1315,53 @@ def set_controls(learner_id: str, req: ControlsIn) -> LearnerOut:
         raise HTTPException(404, "learner not found")
     learner.controls = req.model_dump()
     _prefetch.pop((learner.id, "ne"), None)  # a prepared story may use a now-avoided theme or picture
+    _prefetch.pop((learner.id, "en"), None)
+    store.save()
+    return learner_out(learner)
+
+
+class ProfileIn(BaseModel):
+    """The onboarding answers, changed later by the grown-up. Only the fields sent change;
+    fixed choices only (they reach the model prompt), names validated like at onboarding."""
+
+    name_ne: str | None = Field(default=None, min_length=1, max_length=20)
+    name_en: str | None = Field(default=None, min_length=1, max_length=20, pattern=EN_NAME)
+    gender: GenderId | None = None
+    age: AgeId | None = None
+    languages: LanguagesId | None = None
+    favorite_animal: AnimalId | None = None
+    favorite_food: FoodId | None = None
+    activity: ActivityId | None = None
+    setting: SettingId | None = None
+    buddy: BuddyId | None = None
+    friends: list[FriendIn] | None = Field(default=None, max_length=3)
+
+    @field_validator("name_ne")
+    @classmethod
+    def _ne(cls, v: str | None) -> str | None:
+        return None if v is None else devanagari_name(v)
+
+
+PROFILE_KEYS = ("gender", "age", "languages", "favorite_animal", "favorite_food", "activity", "setting", "buddy")
+
+
+@app.put("/api/learners/{learner_id}/profile", response_model=LearnerOut)
+def set_profile(learner_id: str, req: ProfileIn) -> LearnerOut:
+    learner = store.get_learner(learner_id)
+    if not learner:
+        raise HTTPException(404, "learner not found")
+    sent = req.model_fields_set
+    if "name_ne" in sent and req.name_ne:
+        learner.name = {**learner.name, "ne": req.name_ne}
+    if "name_en" in sent and req.name_en:
+        learner.name = {**learner.name, "en": req.name_en.strip()}
+    for key in PROFILE_KEYS:
+        if key in sent and (value := getattr(req, key)) is not None:
+            learner.profile = {**learner.profile, key: value}
+    if "friends" in sent and req.friends is not None:
+        learner.friends = [f.stored() for f in req.friends]
+    # a prepared story may carry the old name, favourite or friends
+    _prefetch.pop((learner.id, "ne"), None)
     _prefetch.pop((learner.id, "en"), None)
     store.save()
     return learner_out(learner)

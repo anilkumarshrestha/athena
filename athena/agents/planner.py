@@ -96,6 +96,7 @@ def base_theme(theme_text: str) -> str:
 
 WORD_BANK_MAX = 150
 PERSONAL_SHARE = 0.6
+FRIEND_SHARE = 0.5  # stories with one of the child's best friends in them
 
 
 def _resolve(theme: Theme, language: Language, mastery: frozenset[str]) -> tuple[bool, list[str], list[str]]:
@@ -134,11 +135,13 @@ def plan(
     recent: frozenset[str] = frozenset(),
     recent_titles: list[str] | None = None,
     revisit_words: list[str] | None = None,
+    friends: list[dict] | None = None,
 ) -> StoryPlan:
     """personal: themes from the child's favourites, preferred when readable.
     setting: where the child lives, e.g. "a hill village in Nepal" (story + picture).
     recent: base themes of the child's last stories, skipped when another theme is readable.
-    revisit_words: readable words the child misread recently, kept in the word bank."""
+    revisit_words: readable words the child misread recently, kept in the word bank.
+    friends: best friends named in this language [{"name", "gender"}]; one joins some stories."""
     rng = random.Random(seed)
 
     if theme:  # explicit theme (e.g. the child picked it): honour it, personal ones included
@@ -190,4 +193,14 @@ def plan(
         mastery=sorted(mastery),
         revisit_words=revisit,
         recent_titles=list(recent_titles or []),
+        friends=_friend(friends, rng),
     )
+
+
+def _friend(friends: list[dict] | None, rng: random.Random) -> list[dict]:
+    """One best friend, some of the time: a small prompt, and not every story the same."""
+    named = [f for f in friends or [] if f.get("name")]
+    if not named or rng.random() >= FRIEND_SHARE:
+        return []
+    f = rng.choice(named)
+    return [{"name": f["name"], "gender": f.get("gender", "unspecified")}]

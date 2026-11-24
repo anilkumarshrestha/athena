@@ -50,6 +50,9 @@ class Learner:
     maths: dict[str, dict] = field(default_factory=lambda: {"ne": {"level": 1, "recent": []}, "en": {"level": 1, "recent": []}})
     # did they understand? [time, right on the first tap] per story question (athena/questions.py)
     understood: dict[str, list] = field(default_factory=lambda: {"ne": [], "en": []})
+    # best friends (up to 3), named by the grown-up: {"ne": "रीता", "en": "Rita", "gender": "girl"};
+    # either name may be "": a friend is only in stories of the script given
+    friends: list[dict] = field(default_factory=list)
 
     @property
     def mastery(self) -> dict[str, frozenset[str]]:
@@ -91,6 +94,7 @@ def learner_from_dict(d: dict) -> Learner:
         understood=d.get("understood", {"ne": [], "en": []}),
         controls={**DEFAULT_CONTROLS, **d.get("controls", {})},
         family=d.get("family", ""),
+        friends=d.get("friends", []),
     )
 
 

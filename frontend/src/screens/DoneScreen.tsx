@@ -11,7 +11,7 @@ import { learnerPhraseUrl, phraseUrl, say } from '../speech'
 import { go } from '../nav'
 import { nextRound, routeOf, todayOf } from '../today'
 import { WeekDays } from '../components/WeekDays'
-import { ANIMALS } from './AddLearner'
+import { ANIMALS } from '../profileChoices'
 
 // DESIGN.md §6.13, the end of a round of today's reading (/done/<id>): a calm peak-end.
 // "Read more" starts another round if the child wants one; the parent's limit is the only limit.

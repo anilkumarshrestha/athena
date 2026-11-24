@@ -53,6 +53,7 @@ class StoryPlan(BaseModel):
     mastery: list[str]
     revisit_words: list[str] = []  # readable words the child misread recently: spaced practice
     recent_titles: list[str] = []  # the child's last stories in this language: write something new
+    friends: list[dict] = []  # [{"name", "gender"}] best friend(s) in this story, named in this language
 
 
 class GenerationResult(BaseModel):

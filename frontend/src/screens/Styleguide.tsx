@@ -13,6 +13,8 @@ import { phraseUrl } from '../speech'
 import { TodayPath } from '../components/TodayPath'
 import { QuestionCard } from '../components/QuestionCard'
 import { QuestPath } from '../components/QuestPath'
+import { FriendsInput } from '../components/FriendsInput'
+import type { Friend } from '../profileChoices'
 import type { Step } from '../today'
 
 // DESIGN.md §6: every signature component, every state, on dummy data.
@@ -135,6 +137,10 @@ function Panel({ label, children }: { label?: string; children: ReactNode }) {
 
 export function Styleguide() {
   const [tapped, setTapped] = useState<string | null>(null)
+  const [friends, setFriends] = useState<Friend[]>([
+    { name_ne: 'रीता', name_en: 'Rita', gender: 'girl' },
+    { name_ne: 'हरि', name_en: 'Hari1', gender: 'unspecified' }, // invalid English: the cross + message
+  ])
 
   return (
     <main className="mx-auto box-content max-w-page px-4 py-8 md:px-8">
@@ -379,6 +385,17 @@ export function Styleguide() {
             />
           </div>
         </Panel>
+      </Section>
+
+      <Section id="friends" title="FriendsInput (§6.18)">
+        <div className="grid gap-4 md:grid-cols-2">
+          <Panel label="child · onboarding">
+            <FriendsInput value={friends} onChange={setFriends} />
+          </Panel>
+          <Panel label="adult · For grown-ups">
+            <FriendsInput size="adult" value={friends.slice(0, 1)} onChange={() => {}} />
+          </Panel>
+        </div>
       </Section>
 
       <Section id="storywait" title="StoryWait (§6.9)">

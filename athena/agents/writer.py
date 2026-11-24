@@ -23,6 +23,26 @@ def name_endings(language: str, name: str) -> str:
     return f" Attach Nepali case endings directly: {name}ले, {name}को, {name}लाई, {name}मा, {name}सँग"
 
 
+def verb_gender_rule(name: str, gender: str) -> str:
+    """Nepali verb agreement for a child in the story (the reader, or a friend: plain forms)."""
+    return {
+        "boy": f"- {name} is a BOY: masculine verbs for him: past \"{name} बजार गयो\", \"{name} खुसी भयो\", \"{name}ले भात खायो\"; present \"{name} भात खान्छ\", \"{name} खेल्छ\". Never गइन्/भइन्/खाइन्/खान्छिन् for him.\n",
+        "girl": f"- {name} is a GIRL: feminine verbs for her: past \"{name} बजार गइन्\", \"{name} खुसी भइन्\", \"{name}ले भात खाइन्\"; present \"{name} भात खान्छिन्\", \"{name} खेल्छिन्\". Never गयो/भयो/खायो/खान्छ for her.\n",
+    }.get(gender, f"- {name}'s gender is not given: avoid gendered past-tense verbs for {name}; use present tense (\"{name} खुसी छ\", \"{name} बजार जान्छ\").\n")
+
+
+def friend_lines(plan: StoryPlan) -> str:
+    """The child's best friend(s) in this story: always allowed, like the child's own name."""
+    out = ""
+    for f in plan.friends:
+        name = f["name"]
+        out += (f"{plan.learner_name}'s best friend: {name} (always allowed; spell it EXACTLY like this."
+                f"{name_endings(plan.language, name)}). Put {name} in the story with {plan.learner_name}.\n")
+        rule = pronoun_rule(plan.language, name, f.get("gender", "unspecified"), plan.word_bank)
+        out += rule + "\n" if rule else ""
+    return out
+
+
 def pronoun_rule(language: str, name: str, gender: str, word_bank: list[str] | None = None) -> str:
     """English pronouns for the child, from their recorded gender (pilot 2026-11-23: a girl was
     called "him"). If the child can't read the right pronoun yet, use the name instead."""
@@ -99,10 +119,8 @@ def build_prompt(plan: StoryPlan, feedback: list[ViolationOut] | None = None) ->
         if plan.language == "ne"
         else "Every word in the title and story MUST come from the word bank (case-insensitive)."
     )
-    gender_rule = {
-        "boy": f"- {plan.learner_name} is a BOY: masculine verbs for him: past \"{plan.learner_name} बजार गयो\", \"{plan.learner_name} खुसी भयो\", \"{plan.learner_name}ले भात खायो\"; present \"{plan.learner_name} भात खान्छ\", \"{plan.learner_name} खेल्छ\". Never गइन्/भइन्/खाइन्/खान्छिन् for him.\n",
-        "girl": f"- {plan.learner_name} is a GIRL: feminine verbs for her: past \"{plan.learner_name} बजार गइन्\", \"{plan.learner_name} खुसी भइन्\", \"{plan.learner_name}ले भात खाइन्\"; present \"{plan.learner_name} भात खान्छिन्\", \"{plan.learner_name} खेल्छिन्\". Never गयो/भयो/खायो/खान्छ for her.\n",
-    }.get(plan.child_gender, f"- {plan.learner_name}'s gender is not given: avoid gendered past-tense verbs for {plan.learner_name}; use present tense (\"{plan.learner_name} खुसी छ\", \"{plan.learner_name} बजार जान्छ\").\n")
+    gender_rule = verb_gender_rule(plan.learner_name, plan.child_gender) + "".join(
+        verb_gender_rule(f["name"], f.get("gender", "unspecified")) for f in plan.friends)
     grammar = (
         """
 Nepali grammar and idiom (a native speaker will read this):
@@ -135,7 +153,7 @@ Nepali grammar and idiom (a native speaker will read this):
 Child's name: {plan.learner_name} (always allowed; spell it EXACTLY like this.{name_endings(plan.language, plan.learner_name)})
 Write ONLY in {lang}, in its own script: never mix Nepali and English letters, not even in names.
 {pronoun_rule(plan.language, plan.learner_name, plan.child_gender, plan.word_bank)}
-Theme: {plan.theme}
+{friend_lines(plan)}Theme: {plan.theme}
 Focus units to practise often: {", ".join(u.split(":", 1)[1] for u in plan.target_units)}
 {key_line}
 {bank_rule}

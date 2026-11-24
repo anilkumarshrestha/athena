@@ -132,6 +132,12 @@ export const api = {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(controls),
     }).then(json<Learner>),
+  setProfile: (id: string, body: components['schemas']['ProfileIn']) => // only the fields sent change
+    fetch(`/api/learners/${id}/profile`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    }).then(json<Learner>),
   setDailyMinutes: (id: string, daily_minutes: number) => // 0 = no limit, up to 240
     fetch(`/api/learners/${id}/settings`, {
       method: 'PUT',

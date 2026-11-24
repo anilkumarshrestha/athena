@@ -563,6 +563,21 @@ After the first reading of a story (UX_AUDIT §8.5, `athena/questions.py`). Chil
   dashed outline). No score is shown to the child.
 - Shown only for stories (not letters or word lists); no questions → nothing is shown.
 
+### 6.18 `FriendsInput` and `ProfileSettings` (best friends, the child's answers)
+
+- `FriendsInput`: up to 3 friend rows, each a 1px `line` fieldset ("Friend N") with two name boxes
+  (Nepali in `font-story-ne`, English in `font-story-en`; `line-strong` 2px border, `primary` on
+  focus) and optional Boy/Girl chips (chosen: `primary-soft` + check icon; tap again to clear).
+  A wrong-script name gets an `omitted` border plus a cross icon and a sentence saying which box,
+  never colour alone. "Add a friend" is a dashed `line-strong` button while fewer than 3. Sizes:
+  `child` (onboarding: 56px boxes, `tap-core` buttons, `child-label`) and `adult` (40px, `body`).
+- Onboarding step "Who are your best friends?" after "What do you love doing?": one empty row,
+  Skip + Next (Next disabled while a box is wrong).
+- `ProfileSettings` (Parent, adult surface, above `ContentControls`): a row of small chips per
+  onboarding answer (gender, age, languages, animal, food, activity, setting, buddy), saved on tap
+  with a check on the chosen one; name boxes and `FriendsInput` saved with one Save button, then
+  "Saved" (check) or "Could not save" (cross).
+
 ---
 
 ## 7. Screens (composition only)
@@ -575,7 +590,7 @@ After the first reading of a story (UX_AUDIT §8.5, `athena/questions.py`). Chil
 | Result | Child | `StoryCard` with outcomes + `LevelUpCard` when the child moved forward + a compact strip of `lg` `UnitChip`s that changed |
 | Mastery | Adult | `MasteryGrid` (ne/en tabs) + `SkillGraph` (next units, units waiting with each prerequisite as icon + "known"/"not yet", maths chain of status cards: icon + word) + `MathsProgress` with `detail` (every recent problem, the child's taps, outcome as icon + word) |
 | Teach the cat | Child | Cat avatar (`sun` ring) + speech bubble (`sun-soft`), story of `WordToken`s (caught = `self_corrected`, shown = `substituted`, shape not colour alone), "cat reads" button, found counter. Maths: the cat's answer bubble, then ✓ / ✗ tiles (icon + word) |
-| Parent | Adult | Stat row, `UnitChip`s, `MathsProgress` (week stats, struggle callout, mistake kinds with a home tip), `ContentControls` (on/off cards with a check mark and the word On/Off; theme chips ticked to avoid) |
+| Parent | Adult | Stat row, `UnitChip`s, `MathsProgress` (week stats, struggle callout, mistake kinds with a home tip), `ProfileSettings` (§6.18), `ContentControls` (on/off cards with a check mark and the word On/Off; theme chips ticked to avoid) |
 | Generation detail | Adult | `VerifierLog` + illustration thumb + cost/latency stats |
 | Teacher | Adult | Learner × unit heatmap table built from `sm` `UnitChip`s, sticky first column |
 | Eval | Adult | Stat row + two-series bar chart (§2 dataviz) |

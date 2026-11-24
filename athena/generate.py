@@ -71,6 +71,16 @@ JUDGE_S = 4.0  # the review never holds a story longer than this (sense fails op
 SENSE = "the story does not make sense"
 
 
+def name_tokens(names) -> frozenset[str]:
+    """People's names, always allowed in a story: each word, as written and lower-cased."""
+    return frozenset(w for n in names if n for w in (*n.split(), *n.lower().split()))
+
+
+def plan_names(plan: StoryPlan) -> frozenset[str]:
+    """The child's name and the best friend(s) in this story."""
+    return name_tokens([plan.learner_name, *(f["name"] for f in plan.friends)])
+
+
 def generate(
     plan: StoryPlan,
     log: bool = True,
@@ -108,7 +118,7 @@ def generate(
         text = " ".join(sentences)
         return not plan.key_words or any(k in text for k in plan.key_words)
 
-    names = frozenset(plan.learner_name.split()) | frozenset(plan.learner_name.lower().split())
+    names = plan_names(plan)
     verifier = verifier_for(plan.language, mastery, names)
     limits = LEVELS[plan.level]
 
