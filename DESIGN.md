@@ -638,6 +638,20 @@ After the first reading of a story (UX_AUDIT §8.5, `athena/questions.py`). Chil
   with a check on the chosen one; name boxes and `FriendsInput` saved with one Save button, then
   "Saved" (check) or "Could not save" (cross).
 
+### 6.20 `SwitchReaders` (change reader, on the grown-up gate)
+
+- Replaces the lock icon on the grown-up gate before "Who's reading?" in switch mode (the child
+  tapped their picture on the child home). The gate asks every time there, not once per 10 minutes.
+- Left: the child reading now (last child on this device), avatar (80px, accent ring) on a 112px
+  `paper-sunken` tile, `radius-lg`, tilted −6°. Middle: a dashed `line-strong` arc (3px, 8/8 dashes)
+  with a 32px `card` circle holding a 16px lock. Right: the same tile tilted +6° with who could read
+  next: one sibling's avatar, up to three overlapping 48px avatars, or a dashed `line-strong` "+"
+  circle when there is no other child yet.
+- Below `sm` (phone): 96px tiles, 64px avatars (40px when overlapping), a 56px arc, so it fits the
+  gate card at 360px.
+- Static: it is decoration (§4), `aria-hidden`; the gate's heading and question carry the meaning.
+  Until the learners load, or when this device has no last child, the plain lock shows.
+
 ---
 
 ## 7. Screens (composition only)

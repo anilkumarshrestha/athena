@@ -14,6 +14,7 @@ import { TodayPath } from '../components/TodayPath'
 import { QuestionCard } from '../components/QuestionCard'
 import { QuestPath } from '../components/QuestPath'
 import { FriendsInput } from '../components/FriendsInput'
+import { SwitchReaders } from '../components/SwitchReaders'
 import type { Friend } from '../profileChoices'
 import type { Step } from '../today'
 
@@ -394,6 +395,21 @@ export function Styleguide() {
           </Panel>
           <Panel label="adult · For grown-ups">
             <FriendsInput size="adult" value={friends.slice(0, 1)} onChange={() => {}} />
+          </Panel>
+        </div>
+      </Section>
+
+      <Section id="switchreaders" title="SwitchReaders (§6.20)">
+        <div className="grid gap-4 md:grid-cols-3">
+          <Panel label="one sibling">
+            <SwitchReaders from={{ id: 'a', avatarUrl: '/avatars/fox.jpg' }} to={[{ id: 'b', avatarUrl: '/avatars/panda.jpg' }]} />
+          </Panel>
+          <Panel label="three siblings">
+            <SwitchReaders from={{ id: 'a', avatarUrl: '/avatars/fox.jpg' }}
+              to={[{ id: 'b', avatarUrl: '/avatars/panda.jpg' }, { id: 'c', avatarUrl: '/avatars/tiger.jpg' }, { id: 'd', avatarUrl: '/avatars/hen.jpg' }]} />
+          </Panel>
+          <Panel label="only child">
+            <SwitchReaders from={{ id: 'a', avatarUrl: '/avatars/fox.jpg' }} to={[]} />
           </Panel>
         </div>
       </Section>

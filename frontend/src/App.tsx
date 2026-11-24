@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, type Language } from './api'
 import { ParentGate } from './components/ParentGate'
+import { SwitchReadersHere } from './components/SwitchReaders'
 import { AddLearner } from './screens/AddLearner'
 import { DiagnosticScreen } from './screens/DiagnosticScreen'
 import { LearnerPick } from './screens/LearnerPick'
@@ -143,7 +144,7 @@ export default function App() {
     return <WarmUpScreen key={`${route.learnerId}/${route.lang}`} learnerId={route.learnerId} lang={route.lang} onBack={() => go(`/child/${route.learnerId}`)} />
   if (route.name === 'play') return <PlayScreen key={route.learnerId} learnerId={route.learnerId} onBack={() => go(`/child/${route.learnerId}`)} />
   if (route.name === 'done') return <DoneScreen key={route.learnerId} learnerId={route.learnerId} onHome={() => go(`/child/${route.learnerId}`)} />
-  if (route.name === 'switch') return <ParentGate onBack={() => back('/app')}><LearnerPick mode="switch" /></ParentGate>
+  if (route.name === 'switch') return <ParentGate always art={<SwitchReadersHere />} onBack={() => back('/app')}><LearnerPick mode="switch" /></ParentGate>
   if (route.name === 'parent')
     return <ParentGate onBack={grownups}><ParentScreen learnerId={route.learnerId} onBack={grownups} /></ParentGate>
   if (route.name === 'mastery')
