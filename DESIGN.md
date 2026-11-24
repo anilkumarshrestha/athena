@@ -551,9 +551,10 @@ borders, mono tabular numbers.
 After the first reading of a story (UX_AUDIT §8.5, `athena/questions.py`). Child surface.
 - The buddy speaks the question on show (`useSayOnShow`) with a `SpeakButton`; the question text is
   shown in `child-label` for the grown-up beside them, never needed by the child.
-- Three picture tiles in one row (a third of the card each, never under the 76px core target at
-  360px): `card`, 2px `line` border with a 4px bottom edge, `lg` radius, square picture, the word
-  under it in `body`. Tap sound on every tap.
+- Three option tiles in one row (a third of the card each, never under the 76px core target at
+  360px): `card`, 2px `line` border with a 4px bottom edge, `lg` radius, the word in `child-label`.
+  A square picture above the word only when the child can't read that word yet (the server sends
+  `picture_url` only then: pictures cost an image the first time a noun is drawn). Tap sound on every tap.
 - Right: the tile gets a `correct` border plus a check icon and the word "Yes!"/"हो!", `chime`; then
   the next question. Wrong: that tile gets a cross icon and dims (shape, not colour alone); the buddy
   says "Let's look back together" and the story sentence with the answer is shown in a `sun-soft`

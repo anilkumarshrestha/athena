@@ -340,7 +340,7 @@ export function Styleguide() {
       </Section>
 
       <Section id="questions" title="QuestionCard (§6.17)">
-        <Panel label="tap a picture: the dog is right; a miss shows 'look back' with the sentence">
+        <Panel label="1: pictures (words this child can't read yet); 2: words only (the usual case). Dog, then cat, are right">
           <div className="max-w-story">
             <QuestionCard
               storyId="styleguide"
@@ -348,7 +348,7 @@ export function Styleguide() {
               sentences={['Sam had a cat.', 'Sam ran to the dog.']}
               questions={[
                 { k: 0, question: 'Who did Sam run to?', options: ['cat', 'dog', 'cow'].map((w) => ({ word: w, picture_url: `/api/pictures/en/${w}` })) },
-                { k: 1, question: 'What did Sam have?', options: ['hen', 'cat', 'fish'].map((w) => ({ word: w, picture_url: `/api/pictures/en/${w}` })) },
+                { k: 1, question: 'What did Sam have?', options: ['hen', 'cat', 'fish'].map((w) => ({ word: w })) },
               ]}
               answer={async (_s, k, choice) => ({ correct: choice === (k === 0 ? 'dog' : 'cat'), sentence: k === 0 ? 1 : 0, first_try: true })}
             />

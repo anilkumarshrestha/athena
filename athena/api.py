@@ -852,8 +852,10 @@ def _publish(learner: Learner, language: Language, result, image_future) -> Stor
     if result.outcome not in ("wordlist", "letters") and result.sentences:
         from athena.questions import n_for_age, questions_for
 
+        # options are words; a picture only for a word this child can't read yet
+        v = verifier_for(language, allowed(learner.units[language]))
         story.questions = _pool.submit(questions_for, language, result.title, result.sentences,
-                                       n_for_age(learner.profile.get("age")))
+                                       n_for_age(learner.profile.get("age")), readable=lambda w: v.verify(w).ok)
     return story
 
 
@@ -2270,7 +2272,7 @@ def word_audio(story_id: str, index: int) -> Response:
 
 class QuestionOptionOut(BaseModel):
     word: str
-    picture_url: str
+    picture_url: str | None = None  # only when the child can't read the word yet
 
 
 class QuestionOut(BaseModel):
@@ -2309,7 +2311,8 @@ def story_questions(story_id: str) -> list[QuestionOut]:
     """Did they understand? 1-3 checked questions with picture answers (athena/questions.py)."""
     s, qs = _story_questions(story_id)
     return [QuestionOut(k=k, question=q.question, options=[
-        QuestionOptionOut(word=o, picture_url=f"/api/pictures/{s.language}/{q.pictures[o]}") for o in q.options])
+        QuestionOptionOut(word=o, picture_url=f"/api/pictures/{s.language}/{q.pictures[o]}" if o in q.pictures else None)
+        for o in q.options])
         for k, q in enumerate(qs)]
 
 

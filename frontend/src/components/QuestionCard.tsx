@@ -5,7 +5,7 @@ import { sfx } from '../sound'
 import { phraseUrl, say, useSayOnShow } from '../speech'
 import { SpeakButton } from './SpeakButton'
 
-export type Question = { k: number; question: string; options: { word: string; picture_url: string }[] }
+export type Question = { k: number; question: string; options: { word: string; picture_url?: string | null }[] }
 
 const TEXT = {
   ne: { title: 'कथामा के भयो?', yes: 'हो!', look: 'सँगै फेरि हेरौँ।' },
@@ -13,7 +13,7 @@ const TEXT = {
 } as const
 
 // DESIGN.md §6.17: after the first reading, the buddy asks 1-3 questions aloud; the child taps a
-// picture. A miss shows the sentence with the answer ("let's look back") and lets them try again.
+// word (with a picture only when they can't read that word yet). A miss shows the sentence with the answer ("let's look back") and lets them try again.
 // Only the first tap counts (the server records it). No score is shown to the child.
 export function QuestionCard({
   storyId,
@@ -98,12 +98,12 @@ export function QuestionCard({
               onClick={() => tap(o.word)}
               disabled={isWrong}
               aria-label={o.word}
-              className={`relative flex min-h-tap-core flex-col items-center gap-2 rounded-xl border-2 border-b-4 bg-card p-2 transition-transform duration-150 active:translate-y-1 ${
+              className={`relative flex min-h-tap-core flex-col items-center justify-center gap-2 rounded-xl border-2 border-b-4 bg-card p-2 transition-transform duration-150 active:translate-y-1 ${
                 isRight ? 'border-correct' : isWrong ? 'border-line opacity-50' : 'border-line'
               }`}
             >
-              <img src={o.picture_url} alt="" className="aspect-square w-full rounded-lg object-cover" />
-              <span className={`${font} text-body font-semibold text-ink`}>{o.word}</span>
+              {o.picture_url && <img src={o.picture_url} alt="" className="aspect-square w-full rounded-lg object-cover" />}
+              <span className={`${font} ${o.picture_url ? 'text-body' : 'py-3 text-child-label'} font-semibold text-ink`}>{o.word}</span>
               {isRight && (
                 <span className="absolute right-1 top-1 flex items-center gap-1 rounded-full bg-correct px-2 py-0.5 text-body font-bold text-on-primary">
                   <Check size={18} strokeWidth={3} /> {t.yes}

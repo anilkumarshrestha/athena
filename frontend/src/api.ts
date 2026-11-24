@@ -167,7 +167,7 @@ export const api = {
   // UX-G: did they understand? Questions are written while the child reads.
   questions: (storyId: string) =>
     fetch(`/api/stories/${storyId}/questions`).then(
-      json<{ k: number; question: string; options: { word: string; picture_url: string }[] }[]>,
+      json<{ k: number; question: string; options: { word: string; picture_url?: string | null }[] }[]>,
     ),
   questionAudioUrl: (storyId: string, k: number) => `/api/stories/${storyId}/questions/${k}/audio`,
   answerQuestion: (storyId: string, k: number, choice: string) =>

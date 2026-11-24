@@ -17,7 +17,25 @@ def test_n_for_age():
 def test_a_good_question_passes_and_knows_its_sentence():
     q = check("en", EN, _Q(question="Who did Sam run to?", answer="dog", wrong=["cow", "hen"]), random.Random(1))
     assert q and q.answer == "dog" and sorted(q.options) == ["cow", "dog", "hen"]
-    assert q.sentence == 1 and set(q.pictures) == set(q.options)
+    assert q.sentence == 1 and q.pictures == {}  # words by default: no pictures to draw
+
+
+def test_pictures_only_for_words_the_child_cant_read():
+    reads = {"dog", "cow"}.__contains__
+    q = check("en", EN, _Q(question="Who did Sam run to?", answer="dog", wrong=["cow", "hen"]), random.Random(1), reads)
+    assert q and q.pictures == {"hen": "hen"}
+    # can't read it and nothing to picture: the question is dropped
+    assert check("en", EN, _Q(question="Who did Sam run to?", answer="dog", wrong=["cow", "zebu"]), random.Random(1), reads) is None
+
+
+def test_any_story_word_can_be_the_answer_not_only_picturable_ones():
+    q = check("en", ["Mia sat on a mat."], _Q(question="Who sat on the mat?", answer="Mia", wrong=["Tom", "Pam"]), random.Random(1))
+    assert q and q.answer == "Mia" and q.sentence == 0
+
+
+def test_nepali_case_endings_still_find_the_answer():
+    q = check("ne", ["भालुले मह खायो।"], _Q(question="कसले मह खायो?", answer="भालु", wrong=["बाघ", "बिरालो"]), random.Random(1))
+    assert q and q.sentence == 0
 
 
 def test_answer_not_in_story_or_wrong_ones_in_story_fail():
@@ -33,6 +51,7 @@ def test_mixed_script_fails():
 def test_fallback_is_pure_code():
     q = fallback("en", EN, random.Random(2))
     assert q and q.source == "fallback" and q.answer in {"cat", "dog"} and len(set(q.options)) == 3
+    assert q.pictures == {}
 
 
 def test_unanswerable_questions_are_dropped(monkeypatch):
@@ -74,6 +93,7 @@ def test_endpoints_hide_the_answer_and_count_the_first_tap(own, monkeypatch):
 
     got = c.get(f"/api/stories/{story.id}/questions").json()
     assert len(got) == 1 and "answer" not in got[0] and {o["word"] for o in got[0]["options"]} == {"cow", "dog", "hen"}
+    assert all(o["picture_url"] is None for o in got[0]["options"])
     wrong = c.post(f"/api/stories/{story.id}/questions/0", json={"choice": "cow"}).json()
     assert wrong == {"correct": False, "sentence": 1, "first_try": True}
     right = c.post(f"/api/stories/{story.id}/questions/0", json={"choice": "dog"}).json()
