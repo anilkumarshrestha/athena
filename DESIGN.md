@@ -430,6 +430,19 @@ The child's page.
 - Bottom bar: one **record button** (96px circle, `primary`, mic icon, `radius-full`) centered, with "Next" (`child-label`) on the right only after reading. Nothing else.
 - Language badge top-left (`ने` / `EN`, `caption`, `paper-sunken` pill).
 
+**Full page (`fit`, the story screen).** The reading screen never scrolls. The picture runs edge to
+edge on top (`object-contain` on `paper`, so the whole picture shows) and takes whatever the text
+leaves, never less than a 112px strip. The text sits below on a `card` sheet (`radius-xl` top
+corners, 2px `line` top border) in a `max-w-story` column; the bar (Read to me | mic | Next) is
+pinned at the sheet's bottom. Only when the picture is at its smallest does the text scroll, and
+then it follows the word being read, so the child never scrolls. Back and the language badge float
+top-left over the picture as round `card` buttons; a round ⓘ top-right opens the grown-ups' sheet
+(English translation, how the story was made). Praise floats over the picture for 4 s (`sun-soft`
+pill), then gives the picture back. After the first reading, Next is a `primary` button and leads
+through the questions (§6.17), one per screen, to the result screen: praise, `LevelUpCard`,
+`StageBadge`, the letters that changed, and a pinned bar with "Read it again" (`sky-soft`, ↺) and
+one way on (today's path or "Another story"); the result's middle scrolls if many letters changed.
+
 ### 6.6 `RiverCrossing`
 
 Progress for the card check (placement game): the child's favourite animal crosses a river.
@@ -629,8 +642,8 @@ After the first reading of a story (UX_AUDIT §8.5, `athena/questions.py`). Chil
 |---|---|---|
 | Learner pick | Child | Avatar tiles (`lg` radius, 120px), name in `child-title`, `compact` `StageBadge` per language |
 | Child home | Child | Reading tiles with a `full` `StageBadge` per language; maths tiles keep `LevelStars` |
-| Story / read | Child | `StoryCard`, `WordToken`; `StoryWait` while the story is written |
-| Result | Child | `StoryCard` with outcomes + `LevelUpCard` when the child moved forward + a compact strip of `lg` `UnitChip`s that changed |
+| Story / read | Child | One screen, never scrolls: full-page `StoryCard` (`fit`, §6.5), `WordToken`; `StoryWait` while the story is written; then questions, then the result, one at a time |
+| Result | Child | After the questions, its own screen: praise, `LevelUpCard` when the child moved forward, `StageBadge`, `lg` `UnitChip`s that changed; pinned Read it again + one way on |
 | Mastery | Adult | `MasteryGrid` (ne/en tabs) + `SkillGraph` (next units, units waiting with each prerequisite as icon + "known"/"not yet", maths chain of status cards: icon + word) + `MathsProgress` with `detail` (every recent problem, the child's taps, outcome as icon + word) |
 | Teach the cat | Child | Cat avatar (`sun` ring) + speech bubble (`sun-soft`), story of `WordToken`s (caught = `self_corrected`, shown = `substituted`, shape not colour alone), "cat reads" button, found counter. Maths: the cat's answer bubble, then ✓ / ✗ tiles (icon + word) |
 | Parent | Adult | Stat row, `UnitChip`s, `MathsProgress` (week stats, struggle callout, mistake kinds with a home tip), `ProfileSettings` (§6.18), `ContentControls` (on/off cards with a check mark and the word On/Off; theme chips ticked to avoid) |

@@ -29,6 +29,9 @@ export function StoryCard({
   onDismiss,
   live,
   footer,
+  fit = false,
+  overlay,
+  banner,
 }: {
   lang: Language
   title?: string
@@ -44,11 +47,94 @@ export function StoryCard({
   onDismiss?: () => void // Escape / tap outside
   live?: { heard: Set<number>; next: number | null } // follow-along while reading aloud
   footer?: ReactNode
+  /** Full page (DESIGN §7 Story): picture edge to edge on top, text on a sheet below, footer pinned.
+   * The picture gives way to the text; only when it is at its smallest does the text scroll. */
+  fit?: boolean
+  overlay?: ReactNode // fit: floats over the top of the picture (back, info)
+  banner?: ReactNode // fit: floats over the bottom of the picture (praise)
 }) {
   const card = useRef<HTMLElement>(null)
   const lines: DisplayWord[][] | undefined =
     (display?.length ? display : undefined) ??
     sentences?.map((s) => s.split(/\s+/).filter(Boolean).map((text) => ({ text, indices: [] })))
+
+  const text = useRef<HTMLDivElement>(null)
+  // read-along in a scrolling sheet: keep the word being read in view, so the child never scrolls
+  const following = live?.next
+  useEffect(() => {
+    if (!fit || following == null) return
+    text.current?.querySelector(`[data-word="${following}"]`)?.scrollIntoView({ block: 'nearest' })
+  }, [fit, following])
+
+  const words = lines ? (
+    <>
+      {title && (
+        <h1 className={`${fit ? 'mb-2' : 'mb-4'} text-child-title font-semibold ${lang === 'ne' ? 'font-story-ne' : 'font-story-en'}`}>
+          {title}
+        </h1>
+      )}
+      <div className="story-spacing text-story-md md:text-story-lg lg:text-story-xl">
+        {lines.map((line, i) => (
+          <p key={i} className={wordPractice ? 'm-0 flex flex-wrap gap-x-8 gap-y-2' : 'm-0'}>
+            {line.map((w, j) => (
+              // Real space text nodes: word-spacing needs them to act on.
+              <Fragment key={j}>
+                {j > 0 && ' '}
+                <WordToken
+                  text={w.text}
+                  lang={lang}
+                  outcome={
+                    outcomes
+                      ? worst(w.indices, outcomes)
+                      : live && w.indices.length && w.indices.every((i) => live.heard.has(i))
+                        ? 'correct' // heard just now (live guide; final scoring comes after)
+                        : 'pending'
+                  }
+                  active={!outcomes && live?.next != null && w.indices.includes(live.next)}
+                  dataWord={w.indices[0]}
+                  selected={selectedWord !== null && w.indices.includes(selectedWord)}
+                  onTap={onWordTap && w.indices.length ? () => onWordTap(w.indices[0]) : undefined}
+                />
+              </Fragment>
+            ))}
+          </p>
+        ))}
+      </div>
+    </>
+  ) : (
+    <div className="flex min-h-48 items-center justify-center">
+      <DotLoader label="Writing your story" />
+    </div>
+  )
+  const picture = imageUrl ? (
+    <img src={imageUrl} alt="" className={`size-full ${fit ? 'object-contain' : 'object-cover'}`} />
+  ) : imageStatus === 'failed' || imageStatus === 'off' ? null : (
+    <DotLoader label="Drawing the picture" />
+  )
+  const popover = wordPopover && selectedWord !== null && (
+    <WordPopover card={card} word={selectedWord} onDismiss={onDismiss}>
+      {wordPopover}
+    </WordPopover>
+  )
+
+  if (fit)
+    return (
+      <article ref={card} className="relative flex h-full min-h-0 flex-col bg-paper">
+        {/* the picture takes what the text leaves, never less than a strip */}
+        <div className="relative flex min-h-28 flex-1 basis-0 items-center justify-center overflow-hidden">
+          {picture}
+          {banner && <div className="absolute inset-x-0 bottom-8 flex justify-center px-4">{banner}</div>}
+        </div>
+        {overlay}
+        <div className="relative z-10 -mt-5 flex min-h-0 flex-col rounded-t-xl border-t-2 border-line bg-card">
+          <div ref={text} className="min-h-0 overflow-y-auto px-5 pt-5">
+            <div className="mx-auto max-w-story">{words}</div>
+          </div>
+          <div className="mx-auto flex w-full max-w-story shrink-0 flex-col items-center gap-1 px-4 pb-4 pt-3">{footer}</div>
+        </div>
+        {popover}
+      </article>
+    )
 
   return (
     <article ref={card} className="relative mx-auto w-full max-w-story rounded-xl border-2 border-sky bg-card">
@@ -57,63 +143,14 @@ export function StoryCard({
       </span>
 
       <div className="flex aspect-4/3 items-center justify-center overflow-hidden rounded-t-xl bg-sky-soft">
-        {imageUrl ? (
-          <img src={imageUrl} alt="" className="size-full object-cover" />
-        ) : imageStatus === 'failed' || imageStatus === 'off' ? null : (
-          <DotLoader label="Drawing the picture" />
-        )}
+        {picture}
       </div>
 
-      <div className="p-8">
-        {lines ? (
-          <>
-            {title && (
-              <h1 className={`mb-4 text-child-title font-semibold ${lang === 'ne' ? 'font-story-ne' : 'font-story-en'}`}>
-                {title}
-              </h1>
-            )}
-            <div className="story-spacing text-story-md md:text-story-lg lg:text-story-xl">
-              {lines.map((line, i) => (
-                <p key={i} className={wordPractice ? 'm-0 flex flex-wrap gap-x-8 gap-y-2' : 'm-0'}>
-                  {line.map((w, j) => (
-                    // Real space text nodes: word-spacing needs them to act on.
-                    <Fragment key={j}>
-                      {j > 0 && ' '}
-                      <WordToken
-                        text={w.text}
-                        lang={lang}
-                        outcome={
-                          outcomes
-                            ? worst(w.indices, outcomes)
-                            : live && w.indices.length && w.indices.every((i) => live.heard.has(i))
-                              ? 'correct' // heard just now (live guide; final scoring comes after)
-                              : 'pending'
-                        }
-                        active={!outcomes && live?.next != null && w.indices.includes(live.next)}
-                        dataWord={w.indices[0]}
-                        selected={selectedWord !== null && w.indices.includes(selectedWord)}
-                        onTap={onWordTap && w.indices.length ? () => onWordTap(w.indices[0]) : undefined}
-                      />
-                    </Fragment>
-                  ))}
-                </p>
-              ))}
-            </div>
-          </>
-        ) : (
-          <div className="flex min-h-48 items-center justify-center">
-            <DotLoader label="Writing your story" />
-          </div>
-        )}
-      </div>
+      <div className="p-8">{words}</div>
 
       <div className="relative flex items-center justify-center px-4 pb-8 sm:px-8">{footer}</div>
 
-      {wordPopover && selectedWord !== null && (
-        <WordPopover card={card} word={selectedWord} onDismiss={onDismiss}>
-          {wordPopover}
-        </WordPopover>
-      )}
+      {popover}
     </article>
   )
 }

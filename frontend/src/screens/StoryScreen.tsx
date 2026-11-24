@@ -1,8 +1,9 @@
-import { ArrowLeft, ArrowRight, Square, Volume2 } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Info, RotateCcw, Square, Volume2, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { components } from '../api-types'
 import { LevelUpCard, StageBadge } from '../components/StageBadge'
 import { api, type CloseResult, type Language, type ReadResult, type Story } from '../api'
+import { DotLoader } from '../components/DotLoader'
 import { ReadingLog } from '../components/ReadingLog'
 import { LetterPractice } from '../components/LetterPractice'
 import { EnglishGloss } from '../components/EnglishGloss'
@@ -54,11 +55,18 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
   const autoShown = useRef(false) // the help card opens by itself at most once per story
   const autoTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const [praise, setPraise] = useState<'great' | 'good' | 'try' | null>(null)
+  // the praise floats over the picture for a moment (it is spoken, and the result repeats it)
+  const [praiseShown, setPraiseShown] = useState(false)
+  const praiseTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const [fixed, setFixed] = useState<Set<number>>(new Set()) // words got right on a retry
   const [checking, setChecking] = useState(false)
   // UX-G: after the first reading, did they understand? null = not asked yet / none
   const [questions, setQuestions] = useState<Question[] | null>(null)
   const [asked, setAsked] = useState(false) // all questions answered (or none): the path goes on
+  // one thing at a time after a reading: the story (help, re-read), its questions, then the result
+  const [view_, setView] = useState<'story' | 'questions' | 'result'>('story')
+  const view = view_ === 'questions' && asked ? 'result' : view_ // questions answered (or none): the result
+  const [info, setInfo] = useState(false) // the grown-ups' sheet: English, how the story was made
   const recorder = useRecorder()
   const live = useLiveFollow(story?.id || undefined)
   const narration = useNarration(story?.id || undefined)
@@ -122,6 +130,8 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
     setError(null)
     setQuestions(null)
     setAsked(false)
+    setView('story')
+    setInfo(false)
     autoShown.current = false
     clearTimeout(autoTimer.current)
     clearTimeout(waitTimer.current)
@@ -147,6 +157,8 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
     setHelpWord(null)
     setPraise(null)
     setError(null)
+    setView('story')
+    setInfo(false)
     clearTimeout(autoTimer.current)
     api
       .warm(learnerId) // the prepared story (a shelf story for demo children) becomes the "ready" tile
@@ -200,8 +212,18 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
         .questions(id)
         .then((qs) => (qs.length ? setQuestions(qs) : setAsked(true)))
         .catch(() => setAsked(true))
-    } else setAsked(true)
+    } else {
+      setAsked(true)
+      if (story?.outcome === 'letters') setView('result') // letter practice ends on what moved forward
+    }
     if (today) markDone(learnerId, 'story', { learned: c.changes.filter((x) => x.after === 'mastered').map((x) => x.unit), words })
+  }
+  /** After the first reading, Next goes through the questions and the result, not to a new story. */
+  const afterRead = () => {
+    narration.stop()
+    clearTimeout(autoTimer.current)
+    setHelpWord(null)
+    setView(asked ? 'result' : 'questions')
   }
   const next = () => {
     const t = today && closed ? readToday(learnerId) : null
@@ -252,6 +274,9 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
       const acc = r.words.length ? r.words_correct / r.words.length : 0
       const tier = acc >= 0.9 ? 'great' : acc >= 0.6 ? 'good' : 'try'
       setPraise(tier)
+      setPraiseShown(true)
+      clearTimeout(praiseTimer.current)
+      praiseTimer.current = setTimeout(() => setPraiseShown(false), 4000)
       if (!instant) sfx.chime()
       const praised = new Promise<void>((done) =>
         setTimeout(() => say(api.praiseUrl(lang, tier)).then(done), instant ? 0 : 350), // chime, then praise
@@ -300,49 +325,39 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
     return () => clearInterval(t)
   }, [recorder.state, quietMs, lastWord])
 
-  return (
-    <main className="mx-auto box-content max-w-story px-4 pb-16 pt-4 md:px-8">
-      <button
-        type="button"
-        onClick={onBack}
-        aria-label="Back"
-        className="mb-4 flex size-tap-core items-center justify-center rounded-full text-ink-2 transition-colors duration-150 hover:bg-paper-sunken"
-      >
-        <ArrowLeft size={32} strokeWidth={1.75} />
-      </button>
+  const font = lang === 'ne' ? 'font-story-ne' : 'font-story-en'
+  const reading_ = !!story && story.outcome !== 'letters' && view === 'story' && !error
+  const round = 'flex size-tap items-center justify-center rounded-full border-2 border-line bg-card text-ink-2 shadow-float active:translate-y-1'
+  // back and the grown-ups' info float over the top (of the picture, while reading)
+  const topRow = (
+    <div className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between p-3">
+      <div className="pointer-events-auto flex items-center gap-2">
+        <button type="button" onClick={onBack} aria-label="Back" className={round}>
+          <ArrowLeft size={30} strokeWidth={1.75} />
+        </button>
+        <span className="rounded-full bg-sun px-3 py-1 text-caption font-semibold text-on-sun">{lang === 'ne' ? 'ने' : 'EN'}</span>
+      </div>
+      {story && story.outcome !== 'letters' && (
+        <button type="button" onClick={() => setInfo(true)} aria-label="For grown-ups: English and how this story was made" className={`pointer-events-auto ${round}`}>
+          <Info size={28} strokeWidth={1.75} />
+        </button>
+      )}
+    </div>
+  )
 
-      {error === 'daily_limit' ? (
-        <TimeUp lang={lang} />
-      ) : error ? (
-        <p className="rounded-lg border border-line bg-card p-8 text-child-label text-omitted">{error}</p>
-      ) : choices ? (
-        <StoryChoice
-          lang={lang}
-          choices={choices}
-          onPick={(theme) => {
-            setPicked(choices.find((c) => c.theme === theme) ?? null)
-            load(theme)
-          }}
-        />
-      ) : !story && waiting ? (
-        <StoryWait lang={lang} choice={picked} units={units} />
-      ) : story?.outcome === 'letters' ? (
-        closed ? (
-          <div className="flex justify-center">
-            <button type="button" onClick={next} className="flex min-h-tap-core items-center gap-2 rounded-xl border-2 border-b-4 border-primary-hover bg-primary px-8 text-child-label font-bold text-on-primary">
-              {lang === 'ne' ? 'अर्को' : 'Next'} <ArrowRight size={28} />
-            </button>
-          </div>
-        ) : (
-          <LetterPractice
-            learnerId={learnerId}
-            lang={lang}
-            cards={(story.letters ?? []) as { unit: string; example: string; practising: boolean }[]}
-            onClosed={(c) => finish(c, 0)}
-          />
-        )
-      ) : (
+  return (
+    // one screen, never scrolls (DESIGN §7 Story): the picture on top, the text on a sheet, the
+    // buttons pinned at the bottom; after a reading, one thing at a time
+    <main className="relative flex h-dvh flex-col overflow-hidden bg-paper">
+      {reading_ ? (
         <StoryCard
+          fit
+          overlay={topRow}
+          banner={praise && praiseShown && (
+            <p aria-live="polite" className={`m-0 rounded-full border-2 border-b-4 border-sun-edge bg-sun-soft px-5 py-2 text-center ${font} text-child-label font-bold text-ink`}>
+              {PRAISE[lang][praise]}
+            </p>
+          )}
           lang={lang}
           title={story?.title}
           sentences={story?.sentences}
@@ -383,128 +398,181 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
                 : undefined
           }
           footer={
-            // 3 columns so nothing overlaps at phone width: read-to-me | mic | next
-            <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-3">
-              {story && recorder.state !== 'recording' && !checking ? (
-                <button
-                  type="button"
-                  onClick={narration.playing ? narration.stop : readToMe}
-                  aria-label={narration.playing ? 'Stop reading to me' : 'Read to me'}
-                  className="flex min-h-tap-core min-w-tap-core flex-col items-center justify-center gap-0.5 justify-self-start rounded-xl border-2 border-b-4 border-sky-edge bg-sky-soft px-3 py-1 text-child-label font-bold leading-tight text-ink active:translate-y-1 sm:flex-row sm:gap-2"
-                >
-                  {narration.playing ? <Square size={26} fill="currentColor" /> : <Volume2 size={28} strokeWidth={2} />}
-                  {/* the label stays on phones too (icon over word): never an icon alone for a key action */}
-                  <span className={`whitespace-nowrap text-body sm:text-child-label ${lang === 'ne' ? 'font-story-ne' : 'font-story-en'}`}>{lang === 'ne' ? 'सुनाउनुस्' : 'Read to me'}</span>
-                </button>
-              ) : (
-                <span />
-              )}
-              <RecordButton
-                state={checking ? 'checking' : recorder.state === 'recording' ? 'recording' : 'idle'}
-                disabled={!story}
-                invite={turn}
-                onClick={onRecord}
-              />
-              {story && recorder.state !== 'recording' && !checking ? (
-                <button
-                  type="button"
-                  onClick={next}
-                  className="flex min-h-tap-core items-center gap-1 justify-self-end rounded-lg px-2 text-child-label font-semibold text-primary transition-colors duration-150 hover:bg-primary-soft"
-                >
-                  {lang === 'ne' ? 'अर्को' : 'Next'}
-                  <ArrowRight size={32} strokeWidth={1.75} />
-                </button>
-              ) : (
-                <span />
-              )}
-            </div>
+            <>
+              {recorder.error && <p className="m-0 text-small text-omitted">Microphone: {recorder.error}</p>}
+              {/* 3 columns so nothing overlaps at phone width: read-to-me | mic | next */}
+              <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-3">
+                {recorder.state !== 'recording' && !checking ? (
+                  <button
+                    type="button"
+                    onClick={narration.playing ? narration.stop : readToMe}
+                    aria-label={narration.playing ? 'Stop reading to me' : 'Read to me'}
+                    className="flex min-h-tap-core min-w-tap-core flex-col items-center justify-center gap-0.5 justify-self-start rounded-xl border-2 border-b-4 border-sky-edge bg-sky-soft px-3 py-1 text-child-label font-bold leading-tight text-ink active:translate-y-1 sm:flex-row sm:gap-2"
+                  >
+                    {narration.playing ? <Square size={26} fill="currentColor" /> : <Volume2 size={28} strokeWidth={2} />}
+                    {/* the label stays on phones too (icon over word): never an icon alone for a key action */}
+                    <span className={`whitespace-nowrap text-body sm:text-child-label ${font}`}>{lang === 'ne' ? 'सुनाउनुस्' : 'Read to me'}</span>
+                  </button>
+                ) : (
+                  <span />
+                )}
+                <RecordButton
+                  state={checking ? 'checking' : recorder.state === 'recording' ? 'recording' : 'idle'}
+                  disabled={!story}
+                  invite={turn}
+                  onClick={onRecord}
+                />
+                {recorder.state !== 'recording' && !checking ? (
+                  <button
+                    type="button"
+                    onClick={closed ? afterRead : next}
+                    className={`flex min-h-tap-core items-center gap-1 justify-self-end rounded-lg px-2 text-child-label font-semibold transition-colors duration-150 ${
+                      closed ? 'border-2 border-b-4 border-primary-hover bg-primary text-on-primary active:translate-y-1' : 'text-primary hover:bg-primary-soft'}`}
+                  >
+                    {lang === 'ne' ? 'अर्को' : 'Next'}
+                    <ArrowRight size={32} strokeWidth={1.75} />
+                  </button>
+                ) : (
+                  <span />
+                )}
+              </div>
+            </>
           }
         />
-      )}
-
-      {praise && (
-        <p aria-live="polite" className={`mx-auto mt-6 max-w-story text-center ${lang === 'ne' ? 'font-story-ne' : 'font-story-en'} text-child-title font-bold text-ink`}>
-          {PRAISE[lang][praise]}
-        </p>
-      )}
-
-      {closed && story && questions && !asked && (
-        <div className="mx-auto mt-4 max-w-story">
-          <QuestionCard storyId={story.id} lang={lang} sentences={story.sentences ?? []} questions={questions} onDone={() => setAsked(true)} />
-        </div>
-      )}
-
-      {closed && today && asked && (
-        <div className="mx-auto mt-4 max-w-story">
-          <TodayNext learnerId={learnerId} lang={lang} />
-        </div>
-      )}
-
-      {closed && (
-        <div className="mx-auto mt-4 max-w-story">
-          <LevelUpCard
-            numbers={numbers}
-            before={closed.stage_before}
-            after={closed.stage_after}
-            sizeUp={closed.level_after > closed.level_before}
-            learned={closed.changes.filter((c) => c.after === 'mastered').map((c) => c.unit)}
-            lang={lang}
-          />
-          {/* progress after every reading: how close the next stage is */}
-          <div className="rounded-2xl border-2 border-b-4 border-line bg-card px-5 py-4 text-center">
-            <StageBadge stage={closed.stage_after} lang={lang} variant="full" numbers={numbers} />
-          </div>
-        </div>
-      )}
-
-      {closed && closed.changes.length > 0 && (
-        <div className="mx-auto mt-4 flex max-w-story flex-col gap-4 rounded-2xl border-2 border-b-4 border-line bg-card p-5">
-          {(() => {
-            const up = closed.changes.filter((c) => c.after === 'mastered' || c.before === 'unseen')
-            const practise = closed.changes.filter((c) => !(c.after === 'mastered' || c.before === 'unseen'))
-            const group = (label: string, items: typeof up, changed: 'promoted' | 'demoted') =>
-              items.length > 0 && (
-                <div>
-                  <p className={`m-0 mb-2 ${lang === 'ne' ? 'font-story-ne' : 'font-story-en'} text-child-label font-semibold text-ink-2`}>{label}</p>
-                  <div className="flex flex-wrap gap-3">
-                    {items.map((c) => (
-                      <UnitChip key={c.unit} unit={c.unit} size="lg" lang={lang} state={c.after as 'mastered' | 'practicing'} changed={changed} />
-                    ))}
-                  </div>
-                </div>
-              )
-            return (
-              <>
-                {group(lang === 'ne' ? 'नयाँ अक्षर! पढ्न सक्छौ।' : 'New letters you can read!', up, 'promoted')}
-                {group(lang === 'ne' ? 'अझ अभ्यास गरौँ:' : "Let's practise these:", practise, 'demoted')}
-              </>
-            )
-          })()}
-        </div>
-      )}
-
-      {story && story.outcome !== 'letters' && lang === 'ne' && (
-        <EnglishGloss key={story.id} load={() => api.storyGloss(story.id)} />
-      )}
-
-      {story && story.outcome !== 'letters' && (
-        <div className="mt-8">
-          <button
-            type="button"
-            onClick={() => setShowLog((v) => !v)}
-            className="mb-3 text-body text-ink-3 underline underline-offset-4 hover:text-ink-2"
-          >
-            {showLog ? 'Hide' : 'Show'} how this story was made
-          </button>
-          {showLog && (
-            <div className="flex flex-col gap-3">
-              {reading && <ReadingLog result={reading} />}
-              <VerifierLog story={story} />
+      ) : (
+        <>
+          {topRow}
+          {/* every other step: one panel under the top row; it scrolls only if a phone is too short */}
+          <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-24 md:px-8">
+            <div className="mx-auto flex min-h-full max-w-story flex-col">
+              {error === 'daily_limit' ? (
+                <TimeUp lang={lang} />
+              ) : error ? (
+                <p className="rounded-lg border border-line bg-card p-8 text-child-label text-omitted">{error}</p>
+              ) : choices ? (
+                <StoryChoice
+                  lang={lang}
+                  choices={choices}
+                  onPick={(theme) => {
+                    setPicked(choices.find((c) => c.theme === theme) ?? null)
+                    load(theme)
+                  }}
+                />
+              ) : !story && waiting ? (
+                <StoryWait lang={lang} choice={picked} units={units} />
+              ) : !story ? (
+                <div className="flex flex-1 items-center justify-center"><DotLoader label="Writing your story" /></div>
+              ) : story.outcome === 'letters' && view === 'story' ? (
+                <LetterPractice
+                  learnerId={learnerId}
+                  lang={lang}
+                  cards={(story.letters ?? []) as { unit: string; example: string; practising: boolean }[]}
+                  onClosed={(c) => finish(c, 0)}
+                />
+              ) : view === 'questions' ? (
+                questions ? (
+                  <div className="my-auto"><QuestionCard storyId={story.id} lang={lang} sentences={story.sentences ?? []} questions={questions} onDone={() => setAsked(true)} /></div>
+                ) : (
+                  <div className="flex flex-1 items-center justify-center"><DotLoader /></div>
+                )
+              ) : closed ? (
+                result()
+              ) : null}
             </div>
-          )}
-          {recorder.error && <p className="mt-3 text-body text-omitted">Microphone: {recorder.error}</p>}
+          </div>
+          {view === 'result' && closed && <div className="mx-auto w-full max-w-story shrink-0 px-4 pb-4 pt-2 md:px-8">{resultActions()}</div>}
+        </>
+      )}
+
+      {info && story && (
+        <div role="dialog" aria-modal aria-label="For grown-ups" className="absolute inset-x-0 bottom-0 top-16 z-40 flex flex-col rounded-t-xl border-t-2 border-line-strong bg-card shadow-float">
+          <div className="flex shrink-0 items-center justify-between px-5 pt-3">
+            <span className="text-body font-semibold text-ink-2">For grown-ups</span>
+            <button type="button" onClick={() => setInfo(false)} aria-label="Close" data-tap="nav" className="flex size-tap items-center justify-center rounded-full text-ink-2 hover:bg-paper-sunken">
+              <X size={28} />
+            </button>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-6">
+            <div className="mx-auto flex max-w-story flex-col gap-3">
+              {lang === 'ne' && <EnglishGloss key={story.id} load={() => api.storyGloss(story.id)} />}
+              <button type="button" onClick={() => setShowLog((v) => !v)} className="self-start text-body text-ink-3 underline underline-offset-4 hover:text-ink-2">
+                {showLog ? 'Hide' : 'Show'} how this story was made
+              </button>
+              {showLog && (
+                <>
+                  {reading && <ReadingLog result={reading} />}
+                  <VerifierLog story={story} />
+                </>
+              )}
+            </div>
+          </div>
         </div>
       )}
     </main>
   )
+
+  /** After the reading and its questions: what moved forward, then one way on. */
+  function result() {
+    if (!closed) return null
+    const up = closed.changes.filter((c) => c.after === 'mastered' || c.before === 'unseen')
+    const practise = closed.changes.filter((c) => !(c.after === 'mastered' || c.before === 'unseen'))
+    const group = (label: string, items: typeof up, changed: 'promoted' | 'demoted') =>
+      items.length > 0 && (
+        <div>
+          <p className={`m-0 mb-2 ${font} text-child-label font-semibold text-ink-2`}>{label}</p>
+          <div className="flex flex-wrap gap-3">
+            {items.map((c) => (
+              <UnitChip key={c.unit} unit={c.unit} size="lg" lang={lang} state={c.after as 'mastered' | 'practicing'} changed={changed} />
+            ))}
+          </div>
+        </div>
+      )
+    return (
+      <div className="flex flex-1 flex-col gap-4">
+        {praise && <p className={`m-0 text-center ${font} text-child-title font-bold text-ink`}>{PRAISE[lang][praise]}</p>}
+        <LevelUpCard
+          numbers={numbers}
+          before={closed.stage_before}
+          after={closed.stage_after}
+          sizeUp={closed.level_after > closed.level_before}
+          learned={[]} // the letters show once, in the card below
+          lang={lang}
+        />
+        {/* progress after every reading: how close the next stage is */}
+        <div className="rounded-2xl border-2 border-b-4 border-line bg-card px-5 py-4 text-center">
+          <StageBadge stage={closed.stage_after} lang={lang} variant="full" numbers={numbers} />
+        </div>
+        {closed.changes.length > 0 && (
+          <div className="flex flex-col gap-4 rounded-2xl border-2 border-b-4 border-line bg-card p-5">
+            {group(lang === 'ne' ? 'नयाँ अक्षर! पढ्न सक्छौ।' : 'New letters you can read!', up, 'promoted')}
+            {group(lang === 'ne' ? 'अझ अभ्यास गरौँ:' : "Let's practise these:", practise, 'demoted')}
+          </div>
+        )}
+      </div>
+    )
+  }
+
+  /** One way on after the result (pinned under it): read it again, or the path / another story. */
+  function resultActions() {
+    return (
+        <div className="flex items-center gap-3">
+          {story && story.outcome !== 'letters' && (
+            <button type="button" onClick={() => setView('story')} aria-label={lang === 'ne' ? 'फेरि पढ' : 'Read it again'}
+              className="flex size-tap-core shrink-0 items-center justify-center rounded-2xl border-2 border-b-4 border-sky-edge bg-sky-soft text-ink active:translate-y-1">
+              <RotateCcw size={30} />
+            </button>
+          )}
+          <div className="flex-1">
+            {today ? (
+              <TodayNext learnerId={learnerId} lang={lang} />
+            ) : (
+              <button type="button" onClick={next}
+                className="flex min-h-tap-core w-full items-center justify-center gap-2 rounded-2xl border-2 border-b-4 border-primary-hover bg-primary px-6 text-child-label font-bold text-on-primary active:translate-y-1">
+                <span className={font}>{lang === 'ne' ? 'अर्को कथा' : 'Another story'}</span> <ArrowRight size={28} />
+              </button>
+            )}
+          </div>
+        </div>
+    )
+  }
 }
