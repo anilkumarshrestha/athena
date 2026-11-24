@@ -33,7 +33,8 @@ export function LearnerPick({ mode = 'open' }: { mode?: 'open' | 'switch' }) {
   }, [mode])
 
   const who = phraseUrl(uiLang() === 'en' ? 'en' : 'ne', 'who_reading')
-  useSayOnShow(learners && learners.length > 0 && who) // only when the picker really shows
+  // only when the picker really shows, and only to a child: a grown-up switching is not read to
+  useSayOnShow(mode === 'open' && learners && learners.length > 0 && who)
 
   return (
     <main className="mx-auto box-content max-w-[960px] px-4 py-10 md:px-8">
@@ -62,7 +63,7 @@ export function LearnerPick({ mode = 'open' }: { mode?: 'open' | 'switch' }) {
         <h1 className="m-0 font-story-ne text-child-title font-bold">
           {uiLang() === 'en' ? <span className="font-story-en">Who's reading today?</span> : <>आज को पढ्छ? <span className="font-story-en text-child-label font-semibold text-ink-3">· Who's reading today?</span></>}
         </h1>
-        <SpeakButton urls={[who]} />
+        {mode === 'open' && <SpeakButton urls={[who]} />}
       </div>
 
       {error && <p className="text-omitted">{error}</p>}
