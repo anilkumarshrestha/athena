@@ -54,7 +54,7 @@ CHILD: dict[str, dict[str, str]] = {
         "teach_hello": "म यो कथा पढ्छु। मेरो गल्ती समात्न सक्छौ?",
         "teach_not_this": "यो त मैले ठीक पढेँ जस्तो लाग्छ। फेरि सुन्नुस्!",
         "teach_done": "तिमी राम्रो शिक्षक हौ!",
-        "teach_tap": "मैले गलत पढेका शब्दमा थिच!",  # after the buddy has read the story
+        "teach_tap": "मैले कुन शब्दमा गल्ती गरेँ? थिच्नुहोस्!",  # after the buddy has read the story
         # today's reading: warm-up -> story -> one game -> done for today (UX-D)
         "today_go": "आजको पढाइ!",
         "warm_up": "तयार हुऔँ! अक्षर छोएर सुन्नुस्।",

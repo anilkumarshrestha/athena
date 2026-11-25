@@ -157,3 +157,11 @@ The reviewer asked for -नुस् forms instead of plain commands (सुन,
 | आज कुन कथा? | आज कुन कथा पढ्ने? |
 
 The bare question read clipped; पढ्ने makes it a full, natural ask. Screen and spoken line changed together.
+
+## 2026-11-25 — teach the buddy, tap prompt
+
+| Was | Now |
+|---|---|
+| मैले गलत पढेका शब्दमा थिच! | मैले कुन शब्दमा गल्ती गरेँ? थिच्नुहोस्! |
+
+Bare थिच is curt; the buddy now asks which word it got wrong, then a polite थिच्नुहोस्. Screen and spoken line changed together.
