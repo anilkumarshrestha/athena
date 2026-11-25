@@ -848,7 +848,8 @@ def _compose(learner: Learner, language: Language, theme: str | None = None, eng
         from athena import shelf
 
         names = learner_names(learner, language)
-        if (found := shelf.readable(learner, language, verifier_for(language, allowed(units), names))):
+        v = verifier_for(language, allowed(units), names)
+        if (found := shelf.readable(learner, language, v, _read_titles(learner, language))):
             image_future.cancel()
             return found
     text = " ".join([result.title, *result.sentences])
@@ -859,6 +860,16 @@ def _compose(learner: Learner, language: Language, theme: str | None = None, eng
         image_future.cancel()
         image_future = _pool.submit(illustrator.illustrate, " ".join([result.title, *result.sentences]))
     return result, image_future
+
+
+def _read_titles(learner: Learner, language: Language) -> list[str]:
+    """Titles of the stories this child was given in this language, newest first (for the shelf)."""
+    try:
+        return [r["title"] for r in store.history.stories(learner.id)
+                if r.get("lang") == language and r.get("title")]
+    except Exception:  # noqa: BLE001 - history is a nice-to-have, never a blocker
+        log.exception("history unavailable for %s", learner.id)
+        return []
 
 
 REVISIT_MAX = 3  # misread words brought back per story
@@ -1009,7 +1020,7 @@ def _warm(learner: Learner, language: Language) -> str:
     with _prefetch_lock:
         if key in _prefetch:
             return "ready"
-    if (item := shelf.take(learner, language)) is not None:
+    if (item := shelf.take(learner, language, _read_titles(learner, language))) is not None:
         done: Future = Future()
         done.set_result(item)
         with _prefetch_lock:
