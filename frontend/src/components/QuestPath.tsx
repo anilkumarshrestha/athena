@@ -2,7 +2,7 @@ import { BookOpen, Check, Flag, Gauge, Lock, Play, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { api, type Language, type Quest, type QuestStop } from '../api'
 import { neNum } from './LevelStars'
-import { Decor, QuestScenery, type DecorKind } from './QuestScenery'
+import { HIMALAYA_FOOT, QuestScenery, Summit } from './QuestScenery'
 import { UnitChip } from './UnitChip'
 import { phraseUrl, say } from '../speech'
 import { go } from '../nav'
@@ -10,7 +10,7 @@ import { nextRound, nextStep, routeOf, STEPS, type Today } from '../today'
 
 // DESIGN.md §6.14: the quest path on the child's home (UX_AUDIT §8). It climbs from where the
 // letter game placed the child, through the letter levels, bigger stories and faster reading, over
-// a flat Nepal landscape (QuestScenery): fields at the bottom, hills, the Himalaya at the top.
+// a cartoon meadow seen from above (QuestScenery).
 // The path scrolls on its own (the home around it never does) and opens centred on the child.
 // Stops by shape and icon, never colour alone: done = gold medal + tick; current = the child's
 // own picture, big, sun ring, gentle pulse, a play badge (tap = today's reading); locked = sunken
@@ -19,15 +19,16 @@ import { nextRound, nextStep, routeOf, STEPS, type Today } from '../today'
 const say_ = (lang: Language, ne: string, en: string) => (lang === 'ne' ? ne : en)
 const num = (lang: Language, n: number) => (lang === 'ne' ? neNum(n) : String(n))
 
-/** What a stop is called under it. Letter levels show no "Level N" (the medal says enough). */
-function label(s: QuestStop, lang: Language, numbers: boolean): string {
-  if (s.kind === 'start') return say_(lang, 'यहाँबाट सुरु', 'You started here')
+/** What a stop is called under it. The first stop of every path is Basecamp, where the climb to the
+ * Himalaya starts. Letter levels show no "Level N" (the medal says enough). */
+function label(s: QuestStop, lang: Language, numbers: boolean, first = false): string {
+  if (first || s.kind === 'start') return say_(lang, 'बेस क्याम्प', 'Basecamp')
   if (s.kind === 'stories') return say_(lang, 'ठूला कथा', 'Bigger stories')
   if (s.kind === 'speed') return numbers ? say_(lang, `मिनेटमा ${num(lang, s.n)} शब्द`, `${s.n} words a minute`) : say_(lang, 'छिटो पढ', 'Faster reading')
   return ''
 }
 /** The full name, for screen readers and the letters sheet. */
-const fullName = (s: QuestStop, lang: Language) => label(s, lang, true) || say_(lang, `तह ${num(lang, s.n)}`, `Level ${s.n}`)
+const fullName = (s: QuestStop, lang: Language, first = false) => label(s, lang, true, first) || say_(lang, `तह ${num(lang, s.n)}`, `Level ${s.n}`)
 
 function StopIcon({ s }: { s: QuestStop }) {
   if (s.done) return <Check size={46} strokeWidth={3} />
@@ -41,13 +42,6 @@ function StopIcon({ s }: { s: QuestStop }) {
 // The trail winds: each stop sits a little left or right of centre (percent of the width).
 const TRAIL = [50, 64, 70, 64, 50, 36, 30, 36]
 const xOf = (i: number) => TRAIL[i % TRAIL.length]
-/** Scenery by height on the climb: pines up high, trees in the middle, bushes by the fields. */
-const decorOf = (i: number, n: number): DecorKind => {
-  const f = n > 1 ? i / (n - 1) : 0
-  return f > 0.66 ? 'pine' : f > 0.33 ? 'tree' : 'bush'
-}
-
-const WIDE: DecorKind[] = ['bush', 'tree', 'pine']
 
 export function QuestPath({ quest, lang, avatarUrl, numbers, today, learnerId, topInset = 0 }: {
   quest: Quest; lang: Language; avatarUrl: string; numbers: boolean; today: Today | null; learnerId: string
@@ -94,14 +88,27 @@ export function QuestPath({ quest, lang, avatarUrl, numbers, today, learnerId, t
   }
 
   // drawn top-down from the far end, so the path climbs from the start at the bottom
-  const n = quest.stops.length
   const order = quest.stops.map((s, i) => ({ s, i })).reverse()
   const rows: ReactNode[] = []
+  // where the path is going: a stupa with prayer flags at the foot of the Himalaya, above the last stop
+  const top = quest.stops.length - 1
+  if (top >= 0) {
+    rows.push(
+      <div key="summit" aria-hidden className="relative h-28">
+        <Summit className="absolute bottom-0 w-40 -translate-x-1/2" style={{ left: `${xOf(top)}%` }} />
+      </div>,
+      <div key="trail-summit" aria-hidden className="relative h-10">
+        {[0.3, 0.65].map((t) => (
+          <span key={t} className="absolute size-3 -translate-x-1/2 rounded-full bg-line-strong" style={{ left: `${xOf(top)}%`, top: `${t * 100}%` }} />
+        ))}
+      </div>,
+    )
+  }
   order.forEach(({ s, i }, k) => {
     if (k > 0) {
       rows.push(
-        <div key={`trail-${i}`} aria-hidden className="relative h-14">
-          {[0.2, 0.4, 0.6, 0.8].map((t) => (
+        <div key={`trail-${i}`} aria-hidden className="relative h-24">
+          {[1 / 6, 2 / 6, 3 / 6, 4 / 6, 5 / 6].map((t) => (
             <span key={t} className={`absolute size-3 -translate-x-1/2 rounded-full ${i < current ? 'bg-gold' : 'bg-line-strong'}`}
               style={{ left: `${xOf(i + 1) + (xOf(i) - xOf(i + 1)) * t}%`, top: `${t * 100}%` }} />
           ))}
@@ -109,14 +116,10 @@ export function QuestPath({ quest, lang, avatarUrl, numbers, today, learnerId, t
       )
     }
     const isCurrent = i === current && !s.done
-    const name = fullName(s, lang)
-    const shown = label(s, lang, numbers)
+    const name = fullName(s, lang, i === 0)
+    const shown = label(s, lang, numbers, i === 0)
     rows.push(
       <div key={`stop-${i}`} ref={isCurrent ? here : undefined} className="relative flex flex-col" style={{ paddingLeft: `${xOf(i)}%` }}>
-        <Decor kind={decorOf(i, n)} left={(xOf(i) < 50 ? 70 : 4) + (i % 3) * 5} />
-        <Decor kind={WIDE[(i + 1) % WIDE.length]} left={xOf(i) < 50 ? 50 + (i % 2) * 4 : 18 + (i % 2) * 6} wide />
-        <Decor kind={WIDE[i % WIDE.length]} left={xOf(i) < 50 ? 90 : 88} wide />
-        <Decor kind={WIDE[(i + 2) % WIDE.length]} left={i % 2 ? -26 : 118} far />
         <div className="flex -translate-x-1/2 flex-col items-center gap-1">
           <button
             type="button"
@@ -170,12 +173,12 @@ export function QuestPath({ quest, lang, avatarUrl, numbers, today, learnerId, t
 
   return (
     <div ref={scroller} data-quest-scroll className="h-full overflow-y-auto overflow-x-hidden overscroll-contain">
-      <div className="relative flex min-h-full flex-col justify-end bg-leaf-soft pb-12" style={{ paddingTop: topInset + 96 }}>
-        <QuestScenery />
+      <div className="relative flex min-h-full flex-col justify-end bg-leaf-soft pb-12" style={{ paddingTop: `calc(${topInset - 132}px + ${HIMALAYA_FOOT})` }}> {/* the stupa at the foot of the range */}
+        <QuestScenery topInset={topInset} />
         {/* the path keeps a phone-wide column; the scenery spans the whole screen */}
         <div className="relative mx-auto w-full max-w-story px-4">{rows}</div>
       </div>
-      {open && <StopSheet stop={open} lang={lang} onClose={() => setOpen(null)} />}
+      {open && <StopSheet stop={open} first={open === quest.stops[0]} lang={lang} onClose={() => setOpen(null)} />}
     </div>
   )
 }
@@ -192,7 +195,7 @@ function explain(s: QuestStop, lang: Language): string {
 }
 
 /** What was learned at a stop: its letters, tap to hear. */
-function StopSheet({ stop, lang, onClose }: { stop: QuestStop; lang: Language; onClose: () => void }) {
+function StopSheet({ stop, first, lang, onClose }: { stop: QuestStop; first: boolean; lang: Language; onClose: () => void }) {
   const playing = useRef<HTMLAudioElement | null>(null)
   useEffect(() => () => playing.current?.pause(), [])
   const play = (unit: string) => {
@@ -204,7 +207,7 @@ function StopSheet({ stop, lang, onClose }: { stop: QuestStop; lang: Language; o
     <div role="dialog" aria-modal className="fixed inset-x-0 bottom-0 z-10 mx-auto max-w-story rounded-t-2xl border-2 border-b-0 border-line-strong bg-card p-5 shadow-float">
       <div className="mb-3 flex items-center justify-between gap-3">
         <span className={`${lang === 'ne' ? 'font-story-ne' : 'font-story-en'} text-child-label font-bold`}>
-          {label(stop, lang, true) || (lang === 'ne' ? 'सिकेका अक्षर' : 'Letters you learned')}
+          {label(stop, lang, true, first) || (lang === 'ne' ? 'सिकेका अक्षर' : 'Letters you learned')}
         </span>
         <button type="button" onClick={onClose} aria-label={lang === 'ne' ? 'बन्द' : 'Close'} data-tap="nav"
           className="flex size-tap items-center justify-center rounded-full text-ink-2 hover:bg-paper-sunken">

@@ -557,15 +557,14 @@ child's picture, name and minutes bar, a round `sky` gamepad button (76px, icon 
 screen readers) on the right that leads to the Play screen with every free-play activity, and (both
 languages) the नेपाली | English switch. The map leaves room for the bar at its top and opens with the
 child's stop centred in the part below the bar (switching language re-centres). On wide screens the
-scenery spans the full width while the path stays in a `max-w-story` column, with a few more trees
-and bushes out to the sides. `WeekDays` is not on the child home (it belongs to the done screen and
+scenery spans the full width while the path stays in a `max-w-story` column. `WeekDays` is not on the child home (it belongs to the done screen and
 the parent).
 
-The path climbs from the bottom (`athena/quest.py`, `GET /api/learners/{id}/quest/{lang}`): a
-"You started here" stop for the letter levels known at placement, then each letter level still to
-learn (holding its letters), "Bigger stories" (story size 2 and 3, alongside the letters, never
+The path climbs from the bottom (`athena/quest.py`, `GET /api/learners/{id}/quest/{lang}`):
+"Basecamp" (बेस क्याम्प), always the first stop (the letter levels known at placement, when placed
+above level 1), then each letter level still to learn (holding its letters), "Bigger stories" (story size 2 and 3, alongside the letters, never
 blocking), then "Faster reading" (words a minute, Nepali 20/30/45). Stops are 96px round buttons on
-a winding trail of 12px dots (`gold` behind the child, `line-strong` ahead). By shape and icon:
+a winding trail of 12px dots (five per 96px gap, so levels have room) (`gold` behind the child, `line-strong` ahead). By shape and icon:
 - done = gold medal (§2 Medal): `gold` fill, `gold-edge` bottom edge, `gold-soft` inner rim, tick;
 - current = 144px disc filled with the child's own picture, `primary` edge, `sun` ring, a slow
   breathe (`quest-pulse`) and a `coral` play badge (a book badge on the other language's path).
@@ -574,16 +573,31 @@ a winding trail of 12px dots (`gold` behind the child, `line-strong` ahead). By 
 - open (bigger stories not reached yet, behind the child) = card with a `primary` icon;
 - locked = `paper-sunken` + lucide `Lock` (a tap says "Finish this one first!" and gives a small
   `quest-shake`).
-Letter levels show no "Level N" text (screen readers still hear it); "You started here", "Bigger
+Letter levels show no "Level N" text (screen readers still hear it); "Basecamp", "Bigger
 stories" and "Faster reading" show as small `card` pills under their stop. A done stop opens a sheet
 of its letters (tap to hear).
 
-`QuestScenery` is the world behind the path, flat inline SVG in tokens only (no gradients, no text):
-sky (`sky-soft`) with `card` clouds, Himalayan peaks (`paper-sunken`, `line-strong` outline, `card`
-snow) and a line of prayer flags at the top; `leaf-soft` hills in the middle with a small pine,
-tree or bush beside each stop (by height), and two more per stop on wider screens (`md` and up) so the field never looks empty; rice terraces (`leaf-soft`/`sun-soft`, `leaf` edges) and
-a small house at the bottom. Bands are cropped at the sides, never stretched. The scenery is muted so the stops, at full colour, are what the eye goes to: soft fills only at full strength, outlines in `line` or at 35% opacity, trees, bushes, the house and the prayer flags at 40%. Bands grow on large screens
-(`lg`) so the peaks are never cut off.
+`QuestScenery` is the world behind the path: a cartoon meadow seen from above at an isometric
+angle, drawn in code (flat inline SVG, tokens only, no gradients, no text). Few things, far apart:
+the levels hold the eye, the world only frames them. Three pattern tiles of different sizes overlap
+so the repeat is hard to see: faint `leaf` diamond ground patches and a grass tuft (400 x 420); one
+round tree, one pine and a `sky-soft` pond (600 x 900, at 60%); and five Nepali homes, one at a time
+near the sides (720 x 2100, at 70%; a phone sees three per tile). The homes are isometric and lit
+from the left (shade face under a 14% `ink` wash): a Newari townhouse (three storeys of `coral-edge`
+brick, dark `on-sun` wooden windows, the middle row wide, a tiled gable roof); a hill house (`coral`
+red-ochre below, white above, grey slate gable); a Terai hut (`sun-soft` mud walls, deep `sun`
+thatch); a Sherpa stone house (stone courses, a `sky` tin roof, bright window frames, a prayer-flag
+pole); a modern concrete house (painted walls, flat roof with rebar for the next storey, a water
+tank). It repeats in both directions, so it fills the map at any width and scrolls
+with the path. Sparse and muted (objects at 60%), so the stops hold the eye. No road under the trail.
+Where the path is going: the Himalaya across the full width of the map's top (`Himalaya`, just below
+the floating bar, sky behind the bar). Three great peaks in front and four paler ones behind (45%),
+each lit from the left: a sunlit face (`line`) and a shadow face (`line-strong`) split by the ridge,
+shoulders so no peak is a plain triangle, `card` snow with a jagged snowline (`paper-sunken` in the
+shade), faint rock creases, an `ink-4` outline; `leaf-soft` foothills meet the meadow. viewBox 1200 x
+400, cropped at the sides on a phone (the tallest peak stays in view), as tall as `max(360px, 33.34vw)`
+so no peak is cut on a wide screen. The path ends at its foot (`Summit`, joined to the last stop by
+two trail dots): a small white stupa with a `sun` spire under a string of prayer flags.
 
 ### 6.15 `WeekDays`
 

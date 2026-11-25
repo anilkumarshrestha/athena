@@ -3,7 +3,8 @@ game placed them, through the letter levels they don't know yet, to bigger stori
 reading. Pure code from data the app already keeps; no model.
 
 Stops, in order:
-  start      "You started here": the letter levels below the placement level (only if above 1)
+  start      "Basecamp" (the first stop is always called that on screen): the letter levels below the
+             placement level (only if above 1)
   letters n  reading level n (placement..10), holding its letters (letter_map)
   stories s  story size s (2, 3), placed where it usually comes: after letter levels 4 and 7
   speed w    words per minute w (median of the last 3 readings), after the letters
