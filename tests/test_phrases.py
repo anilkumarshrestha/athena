@@ -52,6 +52,21 @@ def test_phrase_endpoint_speaks_only_table_lines(monkeypatch):
     assert c.get("/api/phrase/en/my_answer?n=41").status_code == 422
 
 
+def test_reworded_phrase_reaches_a_browser_that_cached_the_old_one(monkeypatch):
+    import athena.api as api
+
+    c, spoken = _client(monkeypatch)
+    first = c.get("/api/phrase/ne/which_story")
+    assert "no-cache" in first.headers["cache-control"]
+    etag = first.headers["etag"]
+    assert c.get("/api/phrase/ne/which_story", headers={"If-None-Match": etag}).status_code == 304
+    assert len(spoken) == 1  # unchanged: no TTS, no body
+    monkeypatch.setitem(api.PHRASES["ne"], "which_story", "नयाँ शब्द?")
+    again = c.get("/api/phrase/ne/which_story", headers={"If-None-Match": etag})
+    assert again.status_code == 200 and again.headers["etag"] != etag
+    assert spoken[-1] == ("ne", "नयाँ शब्द?")
+
+
 def test_learner_phrase_uses_their_name_and_buddy_only_in_their_family(monkeypatch, own):
     from fastapi.testclient import TestClient
 

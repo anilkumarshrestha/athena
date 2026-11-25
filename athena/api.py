@@ -1235,30 +1235,35 @@ PRAISE = {
 PHRASES = phrases.CHILD
 
 
-def _spoken(language: str, text: str, cache: str = "public") -> Response:
-    return Response(tts.speak_word(language, text), media_type="audio/wav",
-                    headers={"Cache-Control": f"{cache}, max-age=604800"})
+def _spoken(request: Request, language: str, text: str, cache: str = "public") -> Response:
+    """The line, spoken. The URL names a key, not the words, so a reworded line keeps its URL:
+    the ETag is the words, and no-cache makes the browser ask again (a 304 when unchanged)."""
+    etag = '"' + hashlib.sha256(f"{language}:{text}".encode()).hexdigest()[:24] + '"'
+    headers = {"Cache-Control": f"{cache}, no-cache", "ETag": etag}
+    if etag in request.headers.get("if-none-match", ""):
+        return Response(status_code=304, headers=headers)
+    return Response(tts.speak_word(language, text), media_type="audio/wav", headers=headers)
 
 
 @app.get("/api/phrase/{language}/{key}")
-def phrase_audio(language: Language, key: str, n: int | None = None) -> Response:
+def phrase_audio(request: Request, language: Language, key: str, n: int | None = None) -> Response:
     """A fixed instruction, spoken. Only lines from the fixed table (no open voice service);
     numbered lines take n in a small range (level_up 1-10, my_answer 0-40)."""
     if key in phrases.NUMBERED:
         lo, hi, line = phrases.NUMBERED[key]
         if n is None or not lo <= n <= hi:
             raise HTTPException(422, f"{key} needs n between {lo} and {hi}")
-        return _spoken(language, line(language, n))
+        return _spoken(request, language, line(language, n))
     if key not in PHRASES[language]:
         raise HTTPException(404, "no such phrase")
-    return _spoken(language, PHRASES[language][key])
+    return _spoken(request, language, PHRASES[language][key])
 
 
 learner_phrase_limit = RateLimit(per_ip=20, global_=100)  # each new name is one TTS call
 
 
 @app.get("/api/learners/{learner_id}/phrase/{language}/{key}", dependencies=[Depends(learner_phrase_limit)])
-def learner_phrase_audio(learner_id: str, language: Language, key: str) -> Response:
+def learner_phrase_audio(request: Request, learner_id: str, language: Language, key: str) -> Response:
     """A fixed line with this child's own name or reading buddy ("Hi Sita! Ready to read?"),
     filled from their profile, never from the request. Private: it holds the child's name."""
     learner = store.get_learner(learner_id)
@@ -1269,7 +1274,7 @@ def learner_phrase_audio(learner_id: str, language: Language, key: str) -> Respo
                                ne_buddy if language == "ne" else en_buddy)
     if text is None:
         raise HTTPException(404, "no such phrase")
-    return _spoken(language, text, cache="private")
+    return _spoken(request, language, text, cache="private")
 
 
 @app.get("/api/praise/{language}/{tier}")
