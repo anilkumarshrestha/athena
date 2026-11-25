@@ -149,3 +149,11 @@ The reviewer asked for -नुस् forms instead of plain commands (सुन,
 
 तिम्रो became आफ्नो in the onboarding picks so the pronoun fits the polite verb. Spoken lines
 (`athena/phrases.py`) and on-screen text changed together.
+
+## 2026-11-25 — story choice title
+
+| Was | Now |
+|---|---|
+| आज कुन कथा? | आज कुन कथा पढ्ने? |
+
+The bare question read clipped; पढ्ने makes it a full, natural ask. Screen and spoken line changed together.

@@ -331,7 +331,7 @@ export function Styleguide() {
           <div className="flex items-center gap-4">
             <SpeakButton urls={[phraseUrl('ne', 'which_story')]} />
             <SpeakButton urls={[phraseUrl('en', 'which_story')]} size="core" />
-            <span className="font-story-ne text-child-title font-bold">आज कुन कथा?</span>
+            <span className="font-story-ne text-child-title font-bold">आज कुन कथा पढ्ने?</span>
           </div>
         </Panel>
       </Section>

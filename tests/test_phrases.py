@@ -41,7 +41,7 @@ def _client(monkeypatch):
 def test_phrase_endpoint_speaks_only_table_lines(monkeypatch):
     c, spoken = _client(monkeypatch)
     assert c.get("/api/phrase/ne/which_story").status_code == 200
-    assert spoken == [("ne", "आज कुन कथा?")]
+    assert spoken == [("ne", "आज कुन कथा पढ्ने?")]
     assert c.get("/api/phrase/en/anything at all").status_code == 404
     assert c.get("/api/phrase/en/level_up?n=4").status_code == 200
     assert spoken[-1] == ("en", "You reached Level 4!")

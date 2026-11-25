@@ -34,7 +34,7 @@ CHILD: dict[str, dict[str, str]] = {
         "ob_done": "सबै तयार! अब तिमीले कुन अक्षर चिन्छौ, हेरौँ।",
         # finding your way
         "who_reading": "आज को पढ्छ?",
-        "which_story": "आज कुन कथा?",
+        "which_story": "आज कुन कथा पढ्ने?",
         "listen_tap": "सुन्नुस्, अनि त्यही अक्षर छान्नुस्।",
         # after a reading
         "bigger_stories": "अब अलि ठूला कथा!",

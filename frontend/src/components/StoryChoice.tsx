@@ -16,7 +16,7 @@ export function StoryChoice({ lang, choices, onPick }: { lang: Language; choices
     <section className="mx-auto w-full max-w-story">
       <div className="mb-6 flex items-center justify-center gap-3">
         <h1 className={`m-0 ${isNe ? 'font-story-ne' : 'font-story-en'} text-child-title font-bold`}>
-          {isNe ? 'आज कुन कथा?' : 'Which story today?'}
+          {isNe ? 'आज कुन कथा पढ्ने?' : 'Which story today?'}
         </h1>
         <SpeakButton urls={[line]} />
       </div>

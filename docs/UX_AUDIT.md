@@ -200,7 +200,7 @@ Principle sources are listed in §11.
 | Moment | English | नेपाली |
 |---|---|---|
 | Today button | Today's reading! | आजको पढाइ! |
-| Story choice | Which story today? | आज कुन कथा? |
+| Story choice | Which story today? | आज कुन कथा पढ्ने? |
 | Warm-up | Tap a letter to hear it. | अक्षर छोएर सुन। |
 | Stuck on a word | Let's look together. | सँगै हेरौँ। |
 | Great reading | You read it all by yourself! | तिमी आफैँले पढ्यौ! |
