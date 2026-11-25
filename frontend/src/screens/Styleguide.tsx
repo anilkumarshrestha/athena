@@ -218,6 +218,17 @@ export function Styleguide() {
             </p>
             <div className="mt-2 font-mono text-caption text-ink-3">tapped: {tapped ?? '—'}</div>
           </Panel>
+          <Panel label="tile · tap the word (teach the buddy)">
+            <p className="m-0 flex flex-wrap gap-2 text-story-md">
+              {NE_LINE.map(([w], i) => (
+                <WordToken key={i} look="tile" text={w} lang="ne"
+                  outcome={i === 1 ? 'self_corrected' : i === 3 ? 'substituted' : 'pending'}
+                  active={i === 0} onTap={() => setTapped(w)} />
+              ))}
+              <WordToken look="tile" text="गयो" lang="ne" />
+            </p>
+            <div className="mt-2 font-mono text-caption text-ink-3">active · caught · shown · flat (no onTap)</div>
+          </Panel>
           <Panel label="active word">
             <p className="story-spacing m-0 text-story-md">
               {EN_LINE.map(([w], i) => (

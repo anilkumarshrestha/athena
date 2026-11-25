@@ -346,6 +346,12 @@ One word of story text.
 - `active` (word the child should read now, optional): `primary-soft` background, `radius-sm`, 2px horizontal padding. Only one active word at a time.
 - Outcomes: exactly per §2 outcome table, including the shape. Underline offset 6px so it clears Devanagari descenders and lower matras (ु ू ृ).
 - Tap → plays TTS for that word (when TTS exists). Tap target ≥ 64px tall via padding, not font size.
+- `look="tile"` (games where tapping a word **is** the task, e.g. teach the buddy): each word is a
+  chunky button so the child sees what to tap. `card` fill, 2px `line-strong` border with a
+  `border-b-4` edge, `radius-lg`, `min-h-tap`; pressed = `translate-y-1` + `border-b-2`. Words sit in
+  a wrapping row with a gap, not story spacing. The outcome shape still shows inside the tile; `active`
+  (being read aloud) = `primary-soft` fill + `primary` border. Without `onTap` (round over) the tile
+  goes flat: no edge, `line` border. In the reading story (`StoryCard`) words stay plain text.
 - Reveal animation: 200ms underline colour fade. `pending` keeps a transparent underline so the colour can transition.
 
 ### 6.2 `UnitChip`

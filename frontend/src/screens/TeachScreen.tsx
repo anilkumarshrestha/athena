@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowRight, Eye, Volume2 } from 'lucide-react'
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { components } from '../api-types'
 import { api, type Language } from '../api'
 import { DotLoader } from '../components/DotLoader'
@@ -164,23 +164,23 @@ export function TeachScreen({ learnerId, lang, onBack }: { learnerId: string; la
             )}
           </div>
 
-          <div className={`${font} story-spacing mb-5 text-story-md`}>
+          {/* each word is a button: tapping words is the whole game (DESIGN.md §6.1 tile) */}
+          <div className={`${font} mb-5 flex flex-col gap-3 text-story-md`}>
             {t.display.map((line, i) => (
-              <p key={i} className="m-0">
+              <p key={i} className="m-0 flex flex-wrap gap-2">
                 {line.map((w, j) => {
                   const idx = w.indices.length === 1 ? w.indices[0] : null
                   const caught = idx != null && found.includes(idx)
                   return (
-                    <Fragment key={j}>
-                      {j > 0 && ' '}
-                      <WordToken
-                        text={w.text}
-                        lang={lang}
-                        outcome={caught ? 'self_corrected' : idx != null && shown.includes(idx) ? 'substituted' : 'pending'}
-                        active={narration.word != null && w.indices.includes(narration.word)} // being said now
-                        onTap={idx != null && !done ? () => tap(idx) : undefined}
-                      />
-                    </Fragment>
+                    <WordToken
+                      key={j}
+                      look="tile"
+                      text={w.text}
+                      lang={lang}
+                      outcome={caught ? 'self_corrected' : idx != null && shown.includes(idx) ? 'substituted' : 'pending'}
+                      active={narration.word != null && w.indices.includes(narration.word)} // being said now
+                      onTap={idx != null && !done ? () => tap(idx) : undefined}
+                    />
                   )
                 })}
               </p>
