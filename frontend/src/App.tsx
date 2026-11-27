@@ -150,11 +150,11 @@ export default function App() {
   if (route.name === 'mastery')
     return <ParentGate onBack={grownups}><MasteryScreen learnerId={route.learnerId} onBack={grownups} /></ParentGate>
   if (route.name === 'clap')
-    return <ClapScreen key={`${route.learnerId}/${route.lang}`} learnerId={route.learnerId} lang={route.lang} onBack={() => go(`/child/${route.learnerId}`)} />
+    return <ClapScreen key={`${route.learnerId}/${route.lang}`} learnerId={route.learnerId} lang={route.lang} onBack={() => go(`/play/${route.learnerId}`)} />
   if (route.name === 'teach')
-    return <TeachScreen key={`${route.learnerId}/${route.lang}`} learnerId={route.learnerId} lang={route.lang} onBack={() => go(`/child/${route.learnerId}`)} />
+    return <TeachScreen key={`${route.learnerId}/${route.lang}`} learnerId={route.learnerId} lang={route.lang} onBack={() => go(`/play/${route.learnerId}`)} />
   if (route.name === 'maths')
-    return <MathsScreen key={`${route.learnerId}/${route.lang}`} learnerId={route.learnerId} lang={route.lang} onBack={() => go(`/child/${route.learnerId}`)} />
+    return <MathsScreen key={`${route.learnerId}/${route.lang}`} learnerId={route.learnerId} lang={route.lang} onBack={() => go(`/play/${route.learnerId}`)} />
   if (route.name === 'story') {
     return (
       <StoryScreen

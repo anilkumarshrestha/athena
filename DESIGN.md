@@ -553,7 +553,8 @@ today!" (spoken) with a `SpeakButton`; this week's `WeekDays` (`lg`) with "You r
 week!"; words read, and new letters as `lg` `UnitChip`s when there are any. No `StepDots` here (the
 round is done, and one row of ticks is enough). No teaser for tomorrow: never promise a story the
 planner may not make. Never a streak or "you'll lose it". Two ways on, both the child's choice:
-"Read more" (`primary`) and Home. No autoplay into more.
+"Read more" (`primary`) and Home. No autoplay into more. "Read more" stays in the round's language
+(only the game rotates); a child learning both gets the other language the next day.
 
 ### 6.14 Quest path (`QuestPath`, `QuestScenery`): the child's home
 

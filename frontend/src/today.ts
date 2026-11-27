@@ -19,8 +19,7 @@ export type Today = {
   learned: string[] // letters mastered in today's story
   words: number // words read right in today's story
   round?: number // 1, 2, ...: rounds of the path done today
-  langs?: Language[] // the languages and games to rotate through on another round
-  games?: Game[]
+  games?: Game[] // the games to rotate through on another round (the language stays)
 }
 
 const key = (id: string) => `athena.today.${id}`
@@ -36,7 +35,7 @@ export function todayOf(l: Learner): Today {
   const games: Game[] = ['clap', ...(l.controls.teach !== false ? ['teach' as const] : []), ...(l.controls.maths !== false ? ['maths' as const] : [])]
   const n = dayNumber()
   const t: Today = { date: day(), lang: langs[n % langs.length] ?? 'ne', game: games[n % games.length], done: [], learned: [], words: 0,
-    round: 1, langs, games }
+    round: 1, games }
   write(l.id, t)
   return t
 }
@@ -64,15 +63,14 @@ export function markDone(id: string, step: Step, extra: Partial<Pick<Today, 'lea
 }
 
 /** Another round of the path, when the child chooses "Read more": the next game in the rotation,
- * and the other language for a child learning both. Words and letters of the day add up. */
+ * in the same language (a child who chose "read more" in Nepali wants more Nepali; the other
+ * language is the next day's, or its own path on the quest map). Words and letters add up. */
 export function nextRound(id: string): Today | null {
   const t = read(id)
   if (!t || t.date !== day()) return null
   const round = (t.round ?? 1) + 1
-  const langs = t.langs?.length ? t.langs : [t.lang]
   const games = t.games?.length ? t.games : [t.game]
-  const next: Today = { ...t, round, done: [], lang: langs[(dayNumber() + round - 1) % langs.length],
-    game: games[(dayNumber() + round - 1) % games.length] }
+  const next: Today = { ...t, round, done: [], game: games[(dayNumber() + round - 1) % games.length] }
   write(id, next)
   return next
 }
