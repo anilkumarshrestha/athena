@@ -31,6 +31,7 @@ const POLL_MS = 1500
 
 const WAIT_MS = 400 // a story slower than this shows StoryWait
 const PAUSE_MS = 4000 // athena/reteach.py PAUSE_S
+const LISTEN_FIRST = { ne: 'पहिले सँगै कथा सुनौँ।', en: "Let's listen to the story together first." } as const
 const AUTO_RETEACH_MS = 2800 // after the chime and the spoken praise
 // The mic stops by itself when the child stops reading: soon after the last word, or after a
 // long quiet anywhere (longer than PAUSE_MS, so a child stuck on a word is not cut off).
@@ -66,6 +67,9 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
   // UX-G: after the first reading, did they understand? null = not asked yet / none
   const [questions, setQuestions] = useState<Question[] | null>(null)
   const [asked, setAsked] = useState(false) // all questions answered (or none): the path goes on
+  // G5: a hard reading (the "try" tier) hears the story read aloud once before the questions
+  const [listening, setListening] = useState(false)
+  const listened = useRef(false)
   // one thing at a time after a reading: the story (help, re-read), its questions, then the result
   const [view_, setView] = useState<'story' | 'questions' | 'result'>('story')
   const view = view_ === 'questions' && asked ? 'result' : view_ // questions answered (or none): the result
@@ -133,6 +137,8 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
     setError(null)
     setQuestions(null)
     setAsked(false)
+    setListening(false)
+    listened.current = false
     setView('story')
     setInfo(false)
     autoShown.current = false
@@ -222,10 +228,19 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
     if (today) markDone(learnerId, 'story', { learned: c.changes.filter((x) => x.after === 'mastered').map((x) => x.unit), words })
   }
   /** After the first reading, Next goes through the questions and the result, not to a new story. */
-  const afterRead = () => {
+  const afterRead = async () => {
+    if (listening) return narration.stop() // Next while it reads back: skip to the questions
     narration.stop()
     clearTimeout(autoTimer.current)
     setHelpWord(null)
+    if (praise === 'try' && !asked && !listened.current) {
+      // decoding was hard, so the questions would test decoding again: hear it first, then answer
+      listened.current = true
+      setListening(true)
+      await say(phraseUrl(lang, 'listen_first'))
+      await narration.play()
+      setListening(false)
+    }
     setView(asked ? 'result' : 'questions')
   }
   const next = () => {
@@ -358,7 +373,11 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
         <StoryCard
           fit
           overlay={topRow}
-          banner={praise && praiseShown && (
+          banner={listening ? (
+            <p aria-live="polite" className={`m-0 rounded-full border-2 border-b-4 border-sky-edge bg-sky-soft px-5 py-2 text-center ${font} text-child-label font-bold text-ink`}>
+              {LISTEN_FIRST[lang]}
+            </p>
+          ) : praise && praiseShown && (
             <p aria-live="polite" className={`m-0 rounded-full border-2 border-b-4 border-sun-edge bg-sun-soft px-5 py-2 text-center ${font} text-child-label font-bold text-ink`}>
               {PRAISE[lang][praise]}
             </p>

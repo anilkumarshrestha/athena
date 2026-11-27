@@ -11,7 +11,7 @@ export type PhraseKey =
   | 'ob_hello' | 'ob_name' | 'ob_avatar' | 'ob_gender' | 'ob_age' | 'ob_languages' | 'ob_animal'
   | 'ob_food' | 'ob_activity' | 'ob_friends' | 'ob_setting' | 'ob_buddy' | 'ob_goal' | 'ob_done'
   | 'who_reading' | 'which_story' | 'listen_tap' | 'bigger_stories' | 'new_letters' | 'practise_these'
-  | 'limit_read' | 'limit_play' | 'clap_intro' | 'your_turn' | 'read_turn'
+  | 'limit_read' | 'limit_play' | 'clap_intro' | 'your_turn' | 'read_turn' | 'listen_first'
   | 'maths_well_done' | 'maths_bigger' | 'maths_am_i_right' | 'maths_cat_right' | 'maths_cat_wrong' | 'maths_count_see'
   | 'teach_hello' | 'teach_not_this' | 'teach_done' | 'teach_tap'
   | 'today_go' | 'warm_up' | 'done_today' | 'quest_locked' | 'play_title' | 'stop_up' | 'q_title' | 'look_back'

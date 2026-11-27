@@ -16,7 +16,7 @@ CHILD: dict[str, dict[str, str]] = {
         # clap the word
         "clap_intro": "शब्दको हरेक टुक्रामा तालीको चित्र एक पटक थिच्नुस्। हेर्नुस्!",
         "your_turn": "अब तिम्रो पालो!",
-        "read_turn": "अब तिम्रो पालो। माइक बटन थिचेर पढ।",  # after "read to me"
+        "read_turn": "अब तिम्रो पालो। माइक बटन थिचेर पढ्नुस्।",  # after "read to me"
         # onboarding: the buddy asks, one question per screen (AddLearner STEPS)
         "ob_hello": "नमस्ते! म तिम्रो पढ्ने साथी। सँगै पढौँ!",
         "ob_name": "तिम्रो नाम के हो?",
@@ -66,6 +66,7 @@ CHILD: dict[str, dict[str, str]] = {
         # after a story: did they understand? (UX-G, questions.py)
         "q_title": "कथामा के भयो?",
         "look_back": "सँगै फेरि हेरौँ।",
+        "listen_first": "पहिले सँगै कथा सुनौँ।",  # a hard reading: hear the story, then the questions
     },
     "en": {
         "clap_intro": "Tap the clap icon once for each part of the word. Watch!",
@@ -111,6 +112,7 @@ CHILD: dict[str, dict[str, str]] = {
         "play_title": "What shall we play?",
         "q_title": "What happened in the story?",
         "look_back": "Let's look back together.",
+        "listen_first": "Let's listen to the story together first.",
     },
 }
 
