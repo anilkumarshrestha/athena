@@ -667,6 +667,27 @@ After the first reading of a story (UX_AUDIT §8.5, `athena/questions.py`). Chil
   with a check on the chosen one; name boxes and `FriendsInput` saved with one Save button, then
   "Saved" (check) or "Could not save" (cross).
 
+### 6.19 `ClapIcon` (Clap the word)
+
+- Phosphor's `hands-clapping` (regular, MIT; lucide has no clap glyph, §8), `currentColor`, for
+  the Play tile, the TodayPath game stop, the done card, and the big `coral` clap button (88px).
+- Each press of the clap button replays one clap (280ms): the hands tilt open and squeeze shut
+  with a small overshoot, and the three motion lines pop. It confirms the tap, so it is meaning, not decoration (§4).
+- Tap markers: one 👏 emoji (`child-title` size) per tap, each with one `chip-pulse` as it appears.
+  Count by shape, never colour alone. This is the one emoji allowed in the UI (§8).
+- First-word demo: the narrator's word, slowed to 0.8× (pitch kept), once whole and then part by
+  part with a 450ms pause between ("sunsets … sun · sets"). Parts are cut at the quiet dip between
+  vowels (`beatTiming.ts`). A `TapFinger` (56px, Phosphor `hand-pointing`: `ink` outline, solid
+  `card` hand) taps the clap button on each part's vowel, timed from the audio's own position, so
+  it stays in step with the voice. Each press holds the button down, claps the hands, lights the
+  part, adds a 👏, and pops. The finger rests just below the button and is gone when the child's
+  turn starts. Tap: 350ms, the press at 40%.
+- Layout: full page, like the child home. The game card fills the screen under the back arrow;
+  from `md` the picture, word (`story-xl`) and clap button (224px) grow.
+- Words: "Tap the clap icon once for each part of the word." / "शब्दको हरेक टुक्रामा तालीको चित्र एक पटक
+  थिच्नुस्।" (spoken in the intro too, with "Watch!").
+- Reduced motion: no squeeze or pop; the icon just sits still; the demo finger jumps to the button and back.
+
 ### 6.20 `SwitchReaders` (change reader, on the grown-up gate)
 
 - Replaces the lock icon on the grown-up gate before "Who's reading?" in switch mode (the child
@@ -707,7 +728,8 @@ Child layout: no nav. A single back arrow (76px, top-left) only.
 ## 8. Iconography and illustration
 
 **Icons:** `lucide-react`, 1.75px stroke, 20px adult / 32px child, color `currentColor`.
-No emoji in UI. The only non-lucide glyphs allowed are ✓ ✗ ↑ ↓ ↺ ‸ ♥ in mono contexts.
+No emoji in UI, except the 👏 tap markers in Clap the word (§6.19). The only non-lucide glyphs allowed are ✓ ✗ ↑ ↓ ↺ ‸ ♥ in mono contexts.
+Where lucide lacks a glyph the child needs, take it from Phosphor (MIT, regular weight, `currentColor`), keeping its licence line: `ClapIcon` (§6.19).
 
 **Illustrations:** generated, and must look like they belong to the UI. Append this to every illustrator prompt:
 

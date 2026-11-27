@@ -14,6 +14,7 @@ import { TodayPath } from '../components/TodayPath'
 import { QuestionCard } from '../components/QuestionCard'
 import { QuestPath } from '../components/QuestPath'
 import { FriendsInput } from '../components/FriendsInput'
+import { ClapIcon } from '../components/ClapIcon'
 import { SwitchReaders } from '../components/SwitchReaders'
 import type { Friend } from '../profileChoices'
 import type { Step } from '../today'
@@ -138,6 +139,7 @@ function Panel({ label, children }: { label?: string; children: ReactNode }) {
 
 export function Styleguide() {
   const [tapped, setTapped] = useState<string | null>(null)
+  const [claps, setClaps] = useState(0)
   const [friends, setFriends] = useState<Friend[]>([
     { name_ne: 'रीता', name_en: 'Rita', gender: 'girl' },
     { name_ne: 'हरि', name_en: 'Hari1', gender: 'unspecified' }, // invalid English: the cross + message
@@ -408,6 +410,19 @@ export function Styleguide() {
           <Panel label="adult · For grown-ups">
             <FriendsInput size="adult" value={friends.slice(0, 1)} onChange={() => {}} />
           </Panel>
+        </div>
+      </Section>
+
+      <Section id="clap" title="ClapIcon (§6.19)">
+        <div className="flex flex-wrap items-center gap-8">
+          <button type="button" onPointerDown={() => setClaps((c) => c + 1)} aria-label="Clap"
+            className="flex size-44 items-center justify-center rounded-full border-4 border-b-8 border-coral-edge bg-coral text-on-primary transition-transform duration-75 active:translate-y-1 active:border-b-4">
+            <ClapIcon size={88} clap={claps} />
+          </button>
+          <div className="flex min-h-8 items-center gap-2" aria-label={`${claps} taps`}>
+            {Array.from({ length: Math.min(claps, 4) }, (_, k) => <span key={k} aria-hidden="true" className="animate-chip-pulse text-child-title leading-none">👏</span>)}
+          </div>
+          <ClapIcon size={30} className="text-coral-edge" />
         </div>
       </Section>
 

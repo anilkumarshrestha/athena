@@ -14,7 +14,7 @@ Lang = Literal["ne", "en"]
 CHILD: dict[str, dict[str, str]] = {
     "ne": {
         # clap the word
-        "clap_intro": "शब्दको हरेक टुक्रामा एक पटक ताली बजाउनुस्। हेर्नुस्!",
+        "clap_intro": "शब्दको हरेक टुक्रामा तालीको चित्र एक पटक थिच्नुस्। हेर्नुस्!",
         "your_turn": "अब तिम्रो पालो!",
         "read_turn": "अब तिम्रो पालो। माइक बटन थिचेर पढ।",  # after "read to me"
         # onboarding: the buddy asks, one question per screen (AddLearner STEPS)
@@ -68,7 +68,7 @@ CHILD: dict[str, dict[str, str]] = {
         "look_back": "सँगै फेरि हेरौँ।",
     },
     "en": {
-        "clap_intro": "Clap once for each part of the word. Watch!",
+        "clap_intro": "Tap the clap icon once for each part of the word. Watch!",
         "your_turn": "Now you!",
         "read_turn": "Now it's your turn. Press the mic button and read.",
         "ob_hello": "Hi! I'm your reading buddy. Let's read together!",

@@ -1,4 +1,6 @@
-import { ArrowRight, BookOpen, Calculator, Check, Drum, GraduationCap, Sparkles, type LucideIcon } from 'lucide-react'
+import type { ComponentType } from 'react'
+import { ArrowRight, BookOpen, Calculator, Check, GraduationCap, Sparkles } from 'lucide-react'
+import { ClapIcon } from './ClapIcon'
 import { go } from '../nav'
 import { STEPS, nextStep, read, routeOf, type Step, type Today } from '../today'
 
@@ -6,8 +8,9 @@ import { STEPS, nextStep, read, routeOf, type Step, type Today } from '../today'
 // (warm-up, story, game). Each stop by shape, not colour alone: done = filled with a tick,
 // now = ringed and bigger, ahead = dashed outline. Goal-gradient: the next stop is always one tap.
 
-const GAME_ICON: Record<Today['game'], LucideIcon> = { clap: Drum, teach: GraduationCap, maths: Calculator }
-const icon = (s: Step, t: Today): LucideIcon => (s === 'warmup' ? Sparkles : s === 'story' ? BookOpen : GAME_ICON[t.game])
+type Icon = ComponentType<{ size?: number; strokeWidth?: number; className?: string }>
+const GAME_ICON: Record<Today['game'], Icon> = { clap: ClapIcon, teach: GraduationCap, maths: Calculator }
+const icon = (s: Step, t: Today): Icon => (s === 'warmup' ? Sparkles : s === 'story' ? BookOpen : GAME_ICON[t.game])
 
 export function StepDots({ today, size = 'lg' }: { today: Today; size?: 'lg' | 'sm' }) {
   const now = nextStep(today)

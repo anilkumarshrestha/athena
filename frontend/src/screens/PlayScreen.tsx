@@ -1,4 +1,5 @@
-import { ArrowLeft, BookOpen, Calculator, Drum } from 'lucide-react'
+import { ArrowLeft, BookOpen, Calculator } from 'lucide-react'
+import { ClapIcon } from '../components/ClapIcon'
 import { useEffect, useState, type ReactNode } from 'react'
 import { api, type Learner } from '../api'
 import { DotLoader } from '../components/DotLoader'
@@ -60,7 +61,7 @@ export function PlayScreen({ learnerId, onBack }: { learnerId: string; onBack: (
         ))}
         {langs.map((x) => (
           <Tile key={`clap-${x}`} href={`/clap/${l.id}/${x}`} className="border-coral-edge bg-coral-soft text-ink">
-            <Drum size={30} className="text-coral-edge" />
+            <ClapIcon size={30} className="text-coral-edge" />
             <span className={`${font(x)} text-child-label font-bold`}>{x === 'ne' ? 'शब्दमा ताली' : 'Clap the word'}</span>
           </Tile>
         ))}

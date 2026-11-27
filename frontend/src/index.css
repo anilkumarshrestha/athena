@@ -125,6 +125,11 @@
   /* §6.14 quest: the current stop breathes slowly; a locked stop gives a small no-wiggle */
   --animate-quest-pulse: quest-pulse 2.4s ease-in-out infinite;
   --animate-quest-shake: quest-shake 400ms var(--ease-out) 1;
+  /* §6.19 clap: each tap, the hands squeeze shut; the motion lines pop */
+  --animate-clap-hands: clap-hands 280ms var(--ease-out) 1;
+  --animate-clap-burst: clap-burst 280ms var(--ease-out) 1;
+  /* §6.19 the demo finger: rests below the button, presses it at 40%, lifts back */
+  --animate-finger-tap: finger-tap 350ms var(--ease-out) 1;
 }
 
 @keyframes chip-pulse {
@@ -135,6 +140,23 @@
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.05); }
 }
+@keyframes clap-hands { /* tilt open, then squeeze shut with a small overshoot */
+  0% { transform: rotate(-14deg) scale(.88); }
+  55% { transform: rotate(4deg) scale(1.08); }
+  100% { transform: none; }
+}
+@keyframes finger-tap {
+  0%, 100% { transform: translateY(1.75rem); }
+  40% { transform: translateY(0); }
+}
+@keyframes clap-burst {
+  0%, 45% { opacity: 0; transform: scale(.5); }
+  75% { opacity: 1; transform: scale(1.2); }
+  100% { opacity: 1; transform: scale(1); }
+}
+/* the hands pivot at the wrists (bottom left of the glyph) */
+.animate-clap-hands { transform-box: fill-box; transform-origin: 30% 90%; }
+.animate-clap-burst { transform-box: fill-box; transform-origin: 0% 100%; }
 @keyframes quest-shake {
   0%, 100% { transform: translateX(0); }
   25% { transform: translateX(-6px); }
