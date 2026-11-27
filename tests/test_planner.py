@@ -34,3 +34,16 @@ def test_every_theme_has_a_tile_with_a_picture():
     for t in THEMES:
         noun = THEME_TILES[t.text][2]
         assert concrete_noun("ne", noun) == noun, t.text
+
+
+def test_big_banks_keep_common_story_words_and_stories_get_a_plot():
+    """2026-11-27: sampled banks lost "the/and/looks", and stories had no plot."""
+    from athena.agents.planner import EN_STORY_WORDS, PLOTS, plan
+    from athena.presets import preset
+
+    _, mastery = preset("en_p3")
+    p = plan("en", mastery, "Sita", seed=3, level=2)
+    assert {"the", "and", "looks"} <= set(p.word_bank) & EN_STORY_WORDS
+    assert len(p.plot.split(" | ")) == 3 and set(p.plot.split(" | ")) <= set(PLOTS)
+    assert not set(p.revisit_words) & EN_STORY_WORDS
+    assert plan("en", mastery, "Sita", seed=3, level=1).plot == ""

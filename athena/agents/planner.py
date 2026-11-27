@@ -109,6 +109,27 @@ def base_theme(theme_text: str) -> str:
     return theme_text.split(", in ")[0]
 
 WORD_BANK_MAX = 150
+
+# Words a natural little story leans on. Above WORD_BANK_MAX the bank is a sample, and without these
+# the writer reached for odd words instead ("Sita meets Mum back", pilot 2026-11-24): kept if readable.
+EN_STORY_WORDS = frozenset(
+    "the a and is it in on to at up of was can has had will not but so then then with for her his she he "
+    "they we I you said says sees saw looks looked gets got runs ran sits sat likes helps help finds found "
+    "wants needs is are big little good glad sad fun hot wet back down out yes no Mum Mom Dad".split()
+)
+
+# Familiar mini-plots, so a story is a story and not readable words strung together (2026-11-27:
+# most English stories graded "no plot"). The writer tells one with words the child can read.
+PLOTS = (
+    "something is lost; they look in one place, then another; they find it; they are glad",
+    "an animal is hungry; the child brings it food it likes; it eats; it is happy",
+    "someone needs help with a job; the child helps; the job is done; they say thank you",
+    "the child and a family member make or cook something together, step by step; then they share it",
+    "the child has something good; a friend or animal has none; the child shares; both are happy",
+    "rain or wind comes; they run inside or under something; it stops; they go out and play",
+    "they play a game; the ball (or toy) goes far away; they go and get it; they play again",
+    "the child wants to do something but it is hard; they try again; this time they can do it",
+)
 PERSONAL_SHARE = 0.6
 FRIEND_SHARE = 0.5  # stories with one of the child's best friends in them
 
@@ -185,12 +206,14 @@ def plan(
     if len(words) > WORD_BANK_MAX:
         # keep key words and every word that exercises a target unit, fill the rest at random
         targets = [u.split(":", 1)[1] for u in target_units]
+        story = [w for w in words if w in EN_STORY_WORDS] if language == "en" else []
         focus = [w for w in words if w in key_words or any(t in w for t in targets)]
-        focus_set = set(focus) | set(revisit)
+        keep = list(dict.fromkeys(revisit + story))  # always kept: misread words + common story words
+        focus_set = set(focus) | set(keep)
         rest = [w for w in words if w not in focus_set]
         rng.shuffle(focus)
         rng.shuffle(rest)
-        words = sorted(set(revisit) | set((focus + rest)[: WORD_BANK_MAX - len(revisit)]))
+        words = sorted(set(keep) | set((focus + rest)[: WORD_BANK_MAX - len(keep)]))
     else:
         words = sorted(set(words) | set(revisit))
 
@@ -208,6 +231,9 @@ def plan(
         revisit_words=revisit,
         recent_titles=list(recent_titles or []),
         friends=_friend(friends, rng),
+        # three to choose from: the writer picks one it can tell with these letters (a rain plot needs
+        # पानी पर्यो, which a small Nepali set can't spell). Size 1 is one character, a pattern repeated.
+        plot=" | ".join(rng.sample(PLOTS, 3)) if level >= 2 else "",
     )
 
 

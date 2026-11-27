@@ -185,6 +185,7 @@ Child's name: {plan.learner_name} (always allowed; spell it EXACTLY like this.{n
 Write ONLY in {lang}, in its own script: never mix Nepali and English letters, not even in names.
 {pronoun_rule(plan.language, plan.learner_name, plan.child_gender, plan.word_bank)}
 {friend_lines(plan)}Theme: {plan.theme}
+{f"Plot: pick ONE of these that you can tell with words the child can read (or a simpler plot of the same kind), in your own words, details fitting the theme: {plan.plot}" if plan.plot else ""}
 Focus units to practise (use them where they fit naturally): {", ".join(u.split(":", 1)[1] for u in plan.target_units)}
 {key_line}
 {bank_rule}

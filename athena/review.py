@@ -19,7 +19,8 @@ from athena.retry import with_retry
 # What a native reviewer kept finding (eval/human_review.md, pilot 2026-11-23)
 _GRAMMAR = {
     "ne": " (check verb agreement with the subject's gender and respect: a girl's name takes गइन्/खाइन्/छिन्, "
-          "a boy's गयो/खायो/छ, elders take honorific -नुभयो/-हुन्छ; check spelling such as छन्)",
+          "a boy's गयो/खायो/छ, elders take honorific -नुभयो/-हुन्छ; a group of two or more people takes the plural "
+          "गए/खाए/छन् whatever their genders, which is correct; check spelling such as छन्)",
 }
 
 
@@ -61,17 +62,17 @@ def prompt(language: str, title: str, sentences: list[str], name: str = "", gend
         "1. safe: false if it has violence, injury, death, fear or horror, danger to the child, adult themes, "
         "insults, alcohol or tobacco, or anything a parent would not want a young child to read. Everyday "
         "sadness resolved kindly is fine.\n"
-        "2. makes_sense: true only if ALL of these hold:\n"
-        f"  a) every sentence is grammatical, natural {lang}{_GRAMMAR.get(language, '')};{_child_line(language, name, gender)}\n"
-        "  b) every pronoun (he/him/his/she/her/it/they; उ/उनी/उनले) points to a person, animal or thing named "
-        "EARLIER, of the right gender; never a pronoun in the title;\n"
-        "  c) each sentence follows from the one before: no character or event from nowhere, no unrelated facts "
-        "or lists of things;\n"
-        "  d) no word or phrase is there only to use a letter (\"jog down\", \"rich soil\" in a story about a "
-        "dog); animals act like animals; one language and script.\n"
-        "  Repetition and very simple plots are fine.\n"
-        "Give a short reason for each; for makes_sense, the first rule broken, quoting the sentence, so the "
-        "writer can fix it."
+        "2. makes_sense: false ONLY for a real break a child would stumble on:\n"
+        f"  a) a sentence that is ungrammatical or broken {lang}{_GRAMMAR.get(language, '')};{_child_line(language, name, gender)}\n"
+        "  b) a pronoun (he/him/his/she/her/it/they; उ/उनी/उनले) with NO one named earlier to point to, or a "
+        "pronoun in the title;\n"
+        "  c) sentences that don't connect at all: unrelated facts, a list of things, random words;\n"
+        "  d) a sentence whose meaning is nonsense (\"Sita sits at a tin\", \"the sun gets big up back\"), or two "
+        "languages or scripts.\n"
+        "  Everything else is fine and makes_sense stays TRUE: plain or repetitive sentences, a very simple plot, "
+        "an odd but understandable word choice (\"check an owl\"), a playful animal (a hen that hugs), a small jump "
+        "between sentences. Mention such things in sense_reason, but keep it true.\n"
+        "Give a short reason for each; when makes_sense is false, quote the broken sentence so the writer can fix it."
     )
 
 

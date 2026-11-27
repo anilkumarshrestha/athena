@@ -58,6 +58,7 @@ class StoryPlan(BaseModel):
     revisit_words: list[str] = []  # readable words the child misread recently: spaced practice
     recent_titles: list[str] = []  # the child's last stories in this language: write something new
     friends: list[dict] = []  # [{"name", "gender"}] best friend(s) in this story, named in this language
+    plot: str = ""  # three familiar mini-plots, " | "-joined (planner.PLOTS); empty for the smallest stories
 
 
 class GenerationResult(BaseModel):
