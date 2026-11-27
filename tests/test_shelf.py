@@ -66,11 +66,10 @@ def _sita_verifier():
 def test_readable_prefers_an_unread_story_then_the_one_read_longest_ago():
     v = _sita_verifier()
     child = _sita("readable")
-    first, _ = shelf.readable(child, "en", v)
-    again, _ = shelf.readable(child, "en", v, read_titles=[first.title])
-    assert again.title != first.title  # an unread readable story wins
-    # all read: the one read longest ago (history is newest first)
-    oldest, _ = shelf.readable(child, "en", v, read_titles=[again.title, first.title])
-    assert oldest.title == first.title
-    oldest, _ = shelf.readable(child, "en", v, read_titles=[first.title, again.title])
-    assert oldest.title == again.title
+    read: list[str] = []  # newest first, as history gives it
+    while (found := shelf.readable(child, "en", v, read_titles=read)) and found[0].title not in read:
+        read.insert(0, found[0].title)  # an unread readable story wins each time
+    assert len(read) >= 2
+    # all read: the one read longest ago
+    assert shelf.readable(child, "en", v, read_titles=read)[0].title == read[-1]
+    assert shelf.readable(child, "en", v, read_titles=read[::-1])[0].title == read[0]

@@ -17,3 +17,20 @@ def test_theme_with_no_readable_key_word_is_never_picked():
     lang, m = preset("ne_mid")  # चङ्गा needs ङ्ग
     assert not _resolve(KITE, lang, m)[0]
     assert all(plan(lang, m, "राम", seed=s).theme != KITE.text for s in range(40))
+
+
+def test_a_beginner_has_several_themes_to_choose_from():
+    """English Sita (s a t p i n m d sh) once had ONE readable theme, so every story was dad + pan."""
+    from athena.agents.planner import readable_themes
+
+    sita = frozenset("g:" + x for x in "a d i m n p s sh t".split()) | {"w:a", "w:the"}
+    assert len(readable_themes("en", sita)) >= 5
+
+
+def test_every_theme_has_a_tile_with_a_picture():
+    from athena.agents.picture import concrete_noun
+    from athena.agents.planner import THEME_TILES, THEMES
+
+    for t in THEMES:
+        noun = THEME_TILES[t.text][2]
+        assert concrete_noun("ne", noun) == noun, t.text

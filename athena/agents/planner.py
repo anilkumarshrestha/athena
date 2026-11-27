@@ -36,6 +36,14 @@ THEMES = [
     Theme("going to the market with father", ne=[["बजार", "पसल"], ["बुबा", "बाबा"]], en=[["dad"], ["shop", "shops"]]),
     Theme("seeing the mountains on a clear morning", ne=[["हिमाल", "पहाड", "डाँडा"]], en=[["hill", "hills"]]),
     Theme("a little bird building a nest", ne=[["चरा"]], en=[["nest", "nests"]]),
+    # Themes a beginner can read early (s a t p i n m d): before these, English Sita had ONE
+    # readable theme and every story was dad + pan. Natural word first, early spelling after.
+    Theme("sailing a paper boat on the stream", ne=[["डुंगा"]], en=[["boat", "ship"]]),
+    Theme("drinking hot tea with grandparents", ne=[["चिया"]], en=[["tea", "sip"]]),
+    Theme("playing in the sand by the river", ne=[["बालुवा"]], en=[["sand"]]),
+    Theme("an afternoon nap on the mat", ne=[["चकटी"]], en=[["nap", "naps"], ["mat", "mats"]]),
+    Theme("picking mint in the garden", ne=[["पुदिना"]], en=[["mint"]]),
+    Theme("drawing a map of the village", ne=[["नक्सा"]], en=[["map", "maps"]]),
 ]
 _BY_TEXT = {t.text: t for t in THEMES}
 
@@ -64,6 +72,12 @@ THEME_TILES: dict[str, tuple[str, str, str]] = {
     "going to the market with father": ("बुबासँग बजार", "Market with dad", "बजार"),
     "seeing the mountains on a clear morning": ("हिमाल हेर्ने", "Seeing the mountains", "हिमाल"),
     "a little bird building a nest": ("चराको गुँड", "A bird's nest", "चरा"),
+    "sailing a paper boat on the stream": ("कागजको डुंगा", "Paper boat", "पानी"),
+    "drinking hot tea with grandparents": ("हजुरबुबा हजुरआमासँग चिया", "Tea with grandparents", "चिया"),
+    "playing in the sand by the river": ("बालुवामा खेल", "Playing in the sand", "बालुवा"),
+    "an afternoon nap on the mat": ("चकटीमा निदाउने", "Nap on the mat", "घर"),
+    "picking mint in the garden": ("पुदिना टिप्ने", "Picking mint", "बारी"),
+    "drawing a map of the village": ("गाउँको नक्सा", "Village map", "किताब"),
     "flying a kite with friends": ("साथीसँग चङ्गा", "Kite with friends", "चङ्गा"),
     "playing football with friends": ("फुटबल खेल्ने", "Playing football", "बल"),
     "dancing together at a festival": ("चाडमा नाच", "Dancing at a festival", "घर"),
