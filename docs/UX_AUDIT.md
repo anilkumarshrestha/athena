@@ -1,6 +1,6 @@
 # Athena UX audit: does Athena solve the problem for the child?
 
-Status: plan only. Nothing here is built yet. Date: 2026-11-22.
+Audit 2026-11-22. Status updated 2026-11-27: most of it is built (see the Status columns and §9).
 This file holds the goal, the problems, the voice and tone, the child journey, the findings and the backlog. Once we've iterated on it, the rules in §7 (Voice and tone) and §8 (Child journey) move into [DESIGN.md](../DESIGN.md), along with the new touch-target rule.
 
 **Decisions so far**
@@ -9,7 +9,7 @@ This file holds the goal, the problems, the voice and tone, the child journey, t
 - Opening the app goes **straight to the last child**; **switching child is behind the grown-up gate** (§8.1). Learned from Duolingo ABC.
 - Understanding is checked with **spoken questions answered by tapping pictures** after each story (§8.5).
 - **Every tap on the child surface makes a sound** (§8.6).
-- Child touch targets: **76px** (about 2×2 cm) for core actions, 64px minimum for everything else. DESIGN.md §4 still says 64px and will change when this moves over.
+- Child touch targets: **76px** (about 2×2 cm) for core actions, 64px minimum for everything else (DESIGN.md §4).
 
 ---
 
@@ -45,16 +45,15 @@ How we know it worked:
 
 ## 3. Problems to solve to reach the goal
 
-| # | Problem | Why it blocks the goal | Evidence in the app today |
-|---|---|---|---|
-| P1 | **Families can't see improvement.** | Parents keep using what they can see working. Without proof we also can't claim impact. | No level history (`athena/stages.py` is a snapshot). The letter game is never re-run. Only growth shown: 14-day first-vs-last words/min (`athena/insights.py:157-181`). No benchmark, though age is collected. |
-| P2 | **The child can't see direction.** | Goal-gradient: effort rises when the goal is visible and near. Under 6, abstract goals aren't understood (NN/g). | Level 1–10 = 10% steps of `progression.SEQUENCE`, explained to the child nowhere. Maths path and "next letters" are adult-only (`SkillGraph.tsx`, `/mastery`). |
-| P3 | **Pre-readers can't follow text-only instructions.** | The child uses the app alone after onboarding. Most under-5s can't read and may not turn sound on (Google, Building for Kids). | Text-only: all 13 onboarding questions, home tile names, "Who's reading today?", "Which story today?", LevelUpCard, the time-limit screen, Teach and Maths bubbles. TODO item 6 ("spoken guidance for pre-readers") was skipped. |
-| P4 | **Nothing builds a routine.** | Short, frequent practice is one of only two "high utility" learning techniques (Dunlosky 2013; Cepeda 2006). | No plan, schedule, reminder, weekly summary or calendar. `daily_goal` is picked by the child in onboarding, never shown to the parent and can't be edited later. |
-| P5 | **Sessions have no shape.** | Peak-end rule: a session is remembered by its best moment and its end. The ICO code asks that continuing be a choice. | After a story, "Next" loops into another story. The only ending is the parent's time limit. |
-| P6 | **Adult content on child screens.** | Distraction and confusion; children ignore or mis-tap adult text. | Letter game shows tier names, "Skip", "(for the child to play alone)", "Starting at level…". The story shows "Show how this story was made". The 40px "For grown-ups" and "Sounds on" pills sit on the child's picker. |
-| P7 | **Understanding is never checked.** | Reading means understanding, and the Nepal benchmark includes 80% comprehension. | Decoding is scored per word. No comprehension question. Planned fix: §8.5. |
-
+| # | Problem | Why it blocks the goal | Evidence in the app at audit time | Status (2026-11-27) |
+|---|---|---|---|---|
+| P1 | **Families can't see improvement.** | Parents keep using what they can see working. Without proof we also can't claim impact. | No level history (`athena/stages.py` is a snapshot). The letter game is never re-run. Only growth shown: 14-day first-vs-last words/min (`athena/insights.py:157-181`). No benchmark, though age is collected. | ✅ GrowthCard (start → now, level line, speed vs a guide), "understood N of M". Open: 2-weekly letter-game check-in (C15) |
+| P2 | **The child can't see direction.** | Goal-gradient: effort rises when the goal is visible and near. Under 6, abstract goals aren't understood (NN/g). | Level 1–10 = 10% steps of `progression.SEQUENCE`, explained to the child nowhere. Maths path and "next letters" are adult-only (`SkillGraph.tsx`, `/mastery`). | ✅ Quest home: locked stops ahead, the child on the map, no level numbers under 9 |
+| P3 | **Pre-readers can't follow text-only instructions.** | The child uses the app alone after onboarding. Most under-5s can't read and may not turn sound on (Google, Building for Kids). | Text-only: all 13 onboarding questions, home tile names, "Who's reading today?", "Which story today?", LevelUpCard, the time-limit screen, Teach and Maths bubbles. TODO item 6 ("spoken guidance for pre-readers") was skipped. | ✅ Fixed spoken phrases, SpeakButton, auto-speak on every child screen, tap sounds. Open: native review of the newest Nepali lines |
+| P4 | **Nothing builds a routine.** | Short, frequent practice is one of only two "high utility" learning techniques (Dunlosky 2013; Cepeda 2006). | No plan, schedule, reminder, weekly summary or calendar. `daily_goal` is picked by the child in onboarding, never shown to the parent and can't be edited later. | ✅ Plan (days + time), weekly days strip, .ics + Google Calendar, one daily time = the limit. Open: plan step in onboarding (F2) |
+| P5 | **Sessions have no shape.** | Peak-end rule: a session is remembered by its best moment and its end. The ICO code asks that continuing be a choice. | After a story, "Next" loops into another story. The only ending is the parent's time limit. | ✅ Today path (warm-up → story → game) and a Done screen; "Read more" instead of a daily cap |
+| P6 | **Adult content on child screens.** | Distraction and confusion; children ignore or mis-tap adult text. | Letter game shows tier names, "Skip", "(for the child to play alone)", "Starting at level…". The story shows "Show how this story was made". The 40px "For grown-ups" and "Sounds on" pills sit on the child's picker. | ✅ Letter-game adult text moved to a grown-up step; switching behind the gate; grown-up links quiet |
+| P7 | **Understanding is never checked.** | Reading means understanding, and the Nepal benchmark includes 80% comprehension. | Decoding is scored per word. No comprehension question. Planned fix: §8.5. | ✅ mostly: spoken questions after each story, look-back on a miss, stories grow only when understood, parent count. Open: G5, G7, Q5 |
 ---
 
 ## 4. Who uses Athena, and what each person does
@@ -127,42 +126,40 @@ Principle sources are listed in §11.
 
 ### 6.1 Child surface
 
-| # | Finding | Principle | Sev | Fix | Where |
-|---|---|---|---|---|---|
-| C1 | Onboarding questions are shown in the buddy's bubble but never spoken | Speak every instruction (Google; NN/g; ICO 0–5) | H | Auto-speak each question in the child's language; replay button on the bubble | `frontend/src/screens/AddLearner.tsx:202-210` |
-| C2 | Home tiles, "Who's reading today?" and "Which story today?" are text only | Same | H | Speaker icon on each tile; speak the screen title once on arrival | `ChildHome.tsx`, `LearnerPick.tsx`, `StoryChoice.tsx` |
-| C3 | No single obvious next step on the child home: 4–8 tiles of equal weight | Hick's law; one primary per view (DESIGN §9) | H | One large "Today" button with a 3-dot path; free-play tiles below | `ChildHome.tsx:81-125` |
-| C4 | No end to a session; "Next" loops into the next story | Peak-end rule; ICO Std 5 (no autoplay, stopping is easy) | H | DoneForToday card after the Today path: what you read, buddy goodbye, tomorrow's preview | `StoryScreen.tsx:332-378` |
-| C5 | Level is a number; what a level contains is never shown | NN/g cognition (abstract goals under 6); goal-gradient | H | Letter Map on the child home; level number only for 9+ and adults | `StageBadge.tsx`, `athena/stages.py` |
-| C6 | Letter game shows adult text: tier name, "Skip", "(for the child to play alone)", "Starting at level…" | Separate adult content (Apple; Google) | M | Move these into a grown-up step after the river is crossed | `DiagnosticScreen.tsx:138, 158, 182, 201-219` |
-| C7 | Touch targets below the child minimum | Fitts; NN/g: 2×2 cm for young children | M | Core child actions ≥76px; all child targets ≥64px | `WordToken.tsx:41`, `MathsScreen.tsx:216-221`, `ReteachPanel.tsx:115`, `EnglishGloss.tsx:23`, `ClapScreen.tsx:161`, `LetterPractice.tsx:58,68`, `TeachScreen.tsx:153`, `LearnerPick.tsx:42,47` |
-| C8 | "Read to me" loses its label on phones | Icon + word; never icon alone for key actions (Google) | M | Keep a short label or speak it on tap-and-hold | `StoryScreen.tsx:305` |
-| C9 | LevelUpCard never lists new letters (`learned={[]}`) | Informational feedback (SDT competence) | M | Pass the letters that went up | `StoryScreen.tsx:344` |
-| C10 | "New star!" banner always draws 1 of 3 stars | Honest feedback (DESIGN §6.8) | M | Draw the real count | `ChildHome.tsx:74-77`, `learner.ts:26-41` |
-| C11 | Clap results use ⭐ emoji | DESIGN §8–9: no emoji | L | Use `LevelStars` or a lucide star | `ClapScreen.tsx:144` |
-| C12 | Child copy mixes UI language and story language ("You reached Level 2!" under Nepali praise) | One language per child screen (§7 voice rules) | M | Child-facing copy follows the story's language | `LevelUpCard.tsx`, `StageBadge.tsx` |
-| C13 | Time-limit screen is English only and not spoken | Speak every instruction; bilingual | M | Speak it; translate it; buddy waves goodbye | `StoryScreen.tsx:218-222`, `MathsScreen.tsx:96-100`, `TeachScreen.tsx:99-103` |
-| C14 | Maths cat ignores the child's chosen buddy | Relatedness (SDT); consistency | L | Use the chosen buddy | `MathsScreen.tsx:152` |
-| C15 | The letter game can't be replayed from the child home | Re-check for growth (P1) | M | 2-weekly check-in round inside the Today path | `DiagnosticScreen.tsx`, `athena/diagnostic.py` |
-| C16 | "Sounds on" mutes effects but nothing tells a child that sound is off | Google: kids may not know how to turn sound on | L | Visible "sound off" icon; spoken check on first open | `LearnerPick.tsx:42`, `sound.ts` |
-| C17 | No comprehension check | Hirsh-Pasek "minds-on"; Nepal benchmark includes comprehension | H | Spoken questions after each story, answered by tapping pictures; code checks every question (§8.5) | new; `athena/progression.py`, `athena/agents/picture.py` |
-| C18 | Every open starts at "Who's reading today?", and any child can tap any profile. Siblings reading on each other's profile corrupt mastery, so the next story and the parent view are wrong | Personalisation depends on clean per-child data; one primary action (Hick); adult controls behind a gate (Apple; Google) | H | Open on the last child's home; spoken greeting by name; switching child behind the grown-up gate; picker only for shared devices | `Landing.tsx:113-125`, `App.tsx`, `LearnerPick.tsx`, `ChildHome.tsx`, `ParentGate.tsx` |
-| C19 | Many child taps are silent: home tiles, Back, Next, "Read to me", help-card buttons, word taps in Teach, onboarding Next/Back. Only about 13 places play `sfx.pop` | Children expect sound and response to every tap (NN/g); immediate feedback (Doherty threshold); a pre-reader can't tell from text whether a tap worked | M | One shared tap sound on every child control (§8.6) | `frontend/src/sound.ts`, all child screens |
-
+| # | Finding | Principle | Sev | Fix | Where | Status |
+|---|---|---|---|---|---|---|
+| C1 | Onboarding questions are shown in the buddy's bubble but never spoken | Speak every instruction (Google; NN/g; ICO 0–5) | H | Auto-speak each question in the child's language; replay button on the bubble | `frontend/src/screens/AddLearner.tsx:202-210` | ✅ |
+| C2 | Home tiles, "Who's reading today?" and "Which story today?" are text only | Same | H | Speaker icon on each tile; speak the screen title once on arrival | `ChildHome.tsx`, `LearnerPick.tsx`, `StoryChoice.tsx` | ✅ |
+| C3 | No single obvious next step on the child home: 4–8 tiles of equal weight | Hick's law; one primary per view (DESIGN §9) | H | One large "Today" button with a 3-dot path; free-play tiles below | `ChildHome.tsx:81-125` | ✅ Today path, then the quest home |
+| C4 | No end to a session; "Next" loops into the next story | Peak-end rule; ICO Std 5 (no autoplay, stopping is easy) | H | DoneForToday card after the Today path: what you read, buddy goodbye, tomorrow's preview | `StoryScreen.tsx:332-378` | ✅ Done screen |
+| C5 | Level is a number; what a level contains is never shown | NN/g cognition (abstract goals under 6); goal-gradient | H | Letter Map on the child home; level number only for 9+ and adults | `StageBadge.tsx`, `athena/stages.py` | ✅ Quest home (UX-E2) |
+| C6 | Letter game shows adult text: tier name, "Skip", "(for the child to play alone)", "Starting at level…" | Separate adult content (Apple; Google) | M | Move these into a grown-up step after the river is crossed | `DiagnosticScreen.tsx:138, 158, 182, 201-219` | ✅ |
+| C7 | Touch targets below the child minimum | Fitts; NN/g: 2×2 cm for young children | M | Core child actions ≥76px; all child targets ≥64px | `WordToken.tsx:41`, `MathsScreen.tsx:216-221`, `ReteachPanel.tsx:115`, `EnglishGloss.tsx:23`, `ClapScreen.tsx:161`, `LetterPractice.tsx:58,68`, `TeachScreen.tsx:153`, `LearnerPick.tsx:42,47` | ✅ |
+| C8 | "Read to me" loses its label on phones | Icon + word; never icon alone for key actions (Google) | M | Keep a short label or speak it on tap-and-hold | `StoryScreen.tsx:305` | ✅ |
+| C9 | LevelUpCard never lists new letters (`learned={[]}`) | Informational feedback (SDT competence) | M | Pass the letters that went up | `StoryScreen.tsx:344` | ✅ |
+| C10 | "New star!" banner always draws 1 of 3 stars | Honest feedback (DESIGN §6.8) | M | Draw the real count | `ChildHome.tsx:74-77`, `learner.ts:26-41` | ✅ |
+| C11 | Clap results use ⭐ emoji | DESIGN §8–9: no emoji | L | Use `LevelStars` or a lucide star | `ClapScreen.tsx:144` | ✅ |
+| C12 | Child copy mixes UI language and story language ("You reached Level 2!" under Nepali praise) | One language per child screen (§7 voice rules) | M | Child-facing copy follows the story's language | `LevelUpCard.tsx`, `StageBadge.tsx` | ✅ |
+| C13 | Time-limit screen is English only and not spoken | Speak every instruction; bilingual | M | Speak it; translate it; buddy waves goodbye | `StoryScreen.tsx:218-222`, `MathsScreen.tsx:96-100`, `TeachScreen.tsx:99-103` | ✅ |
+| C14 | Maths cat ignores the child's chosen buddy | Relatedness (SDT); consistency | L | Use the chosen buddy | `MathsScreen.tsx:152` | ✅ |
+| C15 | The letter game can't be replayed from the child home | Re-check for growth (P1) | M | 2-weekly check-in round inside the Today path | `DiagnosticScreen.tsx`, `athena/diagnostic.py` | Open: 2-weekly check-in (F8) |
+| C16 | "Sounds on" mutes effects but nothing tells a child that sound is off | Google: kids may not know how to turn sound on | L | Visible "sound off" icon; spoken check on first open | `LearnerPick.tsx:42`, `sound.ts` | ✅ |
+| C17 | No comprehension check | Hirsh-Pasek "minds-on"; Nepal benchmark includes comprehension | H | Spoken questions after each story, answered by tapping pictures; code checks every question (§8.5) | new; `athena/progression.py`, `athena/agents/picture.py` | ✅ Questions (UX-G) |
+| C18 | Every open starts at "Who's reading today?", and any child can tap any profile. Siblings reading on each other's profile corrupt mastery, so the next story and the parent view are wrong | Personalisation depends on clean per-child data; one primary action (Hick); adult controls behind a gate (Apple; Google) | H | Open on the last child's home; spoken greeting by name; switching child behind the grown-up gate; picker only for shared devices | `Landing.tsx:113-125`, `App.tsx`, `LearnerPick.tsx`, `ChildHome.tsx`, `ParentGate.tsx` | ✅ UX-B |
+| C19 | Many child taps are silent: home tiles, Back, Next, "Read to me", help-card buttons, word taps in Teach, onboarding Next/Back. Only about 13 places play `sfx.pop` | Children expect sound and response to every tap (NN/g); immediate feedback (Doherty threshold); a pre-reader can't tell from text whether a tap worked | M | One shared tap sound on every child control (§8.6) | `frontend/src/sound.ts`, all child screens | ✅ useTapSounds |
 ### 6.2 Parent and teacher surface
 
-| # | Finding | Principle | Sev | Fix | Where |
-|---|---|---|---|---|---|
-| A1 | No start → now growth, no level history, no benchmark | Proof of learning (P1) | H | GrowthCard: letters and WCPM since the letter game; level-history line; WCPM vs benchmark band labelled "a guide" | `ParentScreen.tsx`, `athena/dashboard.py`, `athena/stages.py` (store per-session snapshots) |
-| A2 | No plan, schedule or reminder | Fogg B=MAP (prompt the parent) | H | Plan step (days, time anchor, goal); "4 of 5 planned days this week"; .ics export | `AddLearner.tsx`, `athena/profile.py`, `ParentScreen.tsx` |
-| A3 | Daily goal set by the child, not shown to the parent, not editable | Right owner for the decision | M | Move to the parent plan step; editable in the parent view | `AddLearner.tsx:108-122`, `athena/profile.py:21` |
-| A4 | Parent view is long (12 sections) with no clear first action | Hick; serial position (first and last are remembered) | M | Order: plan + growth → "one thing to do" → this week → struggles → the rest folded | `ParentScreen.tsx` |
-| A5 | No prompt for parent–child talk about the story | Cooney Center 2017: linking the story to the child's life improves comprehension; Hirsh-Pasek "socially interactive" | M | "Ask Sita: what did the goat eat?" generated from the story, shown first | `ParentScreen.tsx`, `athena/agents/coach.py` |
-| A6 | ParentGate copy, "Used today" and the teacher view are mostly English | Bilingual parents; DESIGN §1 Devanagari first-class | M | Route through `bi()` | `ParentGate.tsx`, `MasteryScreen.tsx`, `ui.ts` |
-| A7 | "For grown-ups" is a pill on the child's picker | NN/g: a text-only footer link works well for parent areas | L | Move behind the child's avatar button and the gate (§8.1, C18) | `LearnerPick.tsx:47` |
-| A8 | Adult pages break DESIGN radius rules (`rounded-xl`, `rounded-2xl`, `border-b-4` cards) | DESIGN §4, §9 | L | Use `radius-md` on adult pages | `ParentScreen.tsx`, `ParentGate.tsx:55` |
-| A9 | Teacher view covers one child; DESIGN §7 asks for a class heatmap | Teacher primary action | M (roadmap) | Learners × letters heatmap | `MasteryScreen.tsx` |
-
+| # | Finding | Principle | Sev | Fix | Where | Status |
+|---|---|---|---|---|---|---|
+| A1 | No start → now growth, no level history, no benchmark | Proof of learning (P1) | H | GrowthCard: letters and WCPM since the letter game; level-history line; WCPM vs benchmark band labelled "a guide" | `ParentScreen.tsx`, `athena/dashboard.py`, `athena/stages.py` (store per-session snapshots) | ✅ |
+| A2 | No plan, schedule or reminder | Fogg B=MAP (prompt the parent) | H | Plan step (days, time anchor, goal); "4 of 5 planned days this week"; .ics export | `AddLearner.tsx`, `athena/profile.py`, `ParentScreen.tsx` | ✅ |
+| A3 | Daily goal set by the child, not shown to the parent, not editable | Right owner for the decision | M | Move to the parent plan step; editable in the parent view | `AddLearner.tsx:108-122`, `athena/profile.py:21` | ✅ |
+| A4 | Parent view is long (12 sections) with no clear first action | Hick; serial position (first and last are remembered) | M | Order: plan + growth → "one thing to do" → this week → struggles → the rest folded | `ParentScreen.tsx` | ✅ |
+| A5 | No prompt for parent–child talk about the story | Cooney Center 2017: linking the story to the child's life improves comprehension; Hirsh-Pasek "socially interactive" | M | "Ask Sita: what did the goat eat?" generated from the story, shown first | `ParentScreen.tsx`, `athena/agents/coach.py` | ✅ |
+| A6 | ParentGate copy, "Used today" and the teacher view are mostly English | Bilingual parents; DESIGN §1 Devanagari first-class | M | Route through `bi()` | `ParentGate.tsx`, `MasteryScreen.tsx`, `ui.ts` | ✅ |
+| A7 | "For grown-ups" is a pill on the child's picker | NN/g: a text-only footer link works well for parent areas | L | Move behind the child's avatar button and the gate (§8.1, C18) | `LearnerPick.tsx:47` | ✅ |
+| A8 | Adult pages break DESIGN radius rules (`rounded-xl`, `rounded-2xl`, `border-b-4` cards) | DESIGN §4, §9 | L | Use `radius-md` on adult pages | `ParentScreen.tsx`, `ParentGate.tsx:55` | ✅ |
+| A9 | Teacher view covers one child; DESIGN §7 asks for a class heatmap | Teacher primary action | M (roadmap) | Learners × letters heatmap | `MasteryScreen.tsx` | Later (roadmap) |
 ### 6.3 What already works (keep it)
 
 - Never says "wrong", never plays a wrong sound, never shows a score to the child.
@@ -359,9 +356,28 @@ Rules:
 
 ---
 
-## 9. Backlog (planned, not built)
+## 9. Backlog and status
 
-Order reflects impact on the goal. Each item lists the files it will touch.
+Order reflects impact on the goal. Built on branch `ux-audit-build` (TODO.md UX-A…UX-G, PILOT-1).
+Status 2026-11-27: **A, B, C, D, E all built** except the items marked *open* below; F and G mostly built.
+
+| Open item | What | Who |
+|---|---|---|
+| B2 | Resume today's unfinished story instead of a new choice | build |
+| D2 | Pick the game from today's needs (struggling letter → clap or teach) | build |
+| D (new) | Tap the buddy on home: sound + wiggle | build |
+| F1 | Plan step at the end of onboarding (the plan is editable in the parent view already) | build |
+| F5 | 2-weekly letter-game check-in (C15) | build |
+| G3 | Read the story aloud first when decoding was poor, then ask | build |
+| G5 | Question eval: answerability, wrong-option validity | build |
+| E (new) | Understanding stops on the quest path | build |
+| C | Native review of the newest Nepali phrases | native speaker |
+| H | Roadmap: spoken retell, parent email/push, class heatmap, print pack | after the finale |
+
+Changed from the plan while building: the Letter Map (E) became a **quest home** with locked stops
+ahead (user feedback); questions use **words**, with a picture only when the child can't read a word
+yet (pictures cost an image each); there's **no daily cap**, only the parent's time limit; growth is
+**read back from each reading's letter changes** instead of stored snapshots.
 
 ### A. Quick fixes (rules already in DESIGN.md)
 1. Touch targets: core child actions ≥76px, all child targets ≥64px (C7, C8).
