@@ -177,7 +177,15 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
       .catch(() => id === reqId.current && load())
   }, [learnerId, lang, load])
 
-  useEffect(choose, [choose])
+  // Opening the screen: today's unfinished story comes back (UX_AUDIT §9 B2), so leaving mid-story
+  // never costs a new choice or a new story to write. Later "next story" goes to the choice.
+  useEffect(() => {
+    const id = reqId.current
+    api
+      .currentStory(learnerId, lang)
+      .then((s) => id === reqId.current && (s ? setStory(s) : choose()))
+      .catch(() => id === reqId.current && choose())
+  }, [learnerId, lang, choose])
 
   // Image is generated in parallel; poll until it lands.
   useEffect(() => {

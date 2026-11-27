@@ -2628,6 +2628,21 @@ async def live_follow(ws: WebSocket, story_id: str) -> None:
             pass
 
 
+@app.get("/api/learners/{learner_id}/current/{language}", response_model=StoryOut | None)
+def current_story(learner_id: str, language: Language) -> StoryOut | None:
+    """Today's story the child opened but didn't finish reading (UX_AUDIT §9 B2): coming back
+    opens it again, instead of a new choice and a new story to write. None if there isn't one."""
+    from athena.dashboard import _same_day
+
+    if not store.get_learner(learner_id):
+        raise HTTPException(404, "learner not found")
+    now = time.time()
+    open_ = [s for s in list(store.stories.values())
+             if s.learner_id == learner_id and s.language == language and s.changes is None
+             and s.result.outcome != "letters" and _same_day(s.created_at, now)]
+    return story_out(max(open_, key=lambda s: s.created_at)) if open_ else None
+
+
 @app.get("/api/stories/{story_id}", response_model=StoryOut)
 def get_story(story_id: str) -> StoryOut:
     s = store.get_story(story_id)

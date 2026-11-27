@@ -136,7 +136,7 @@ IDs in brackets are audit findings (C = child, A = adult).
 ### UX-B Open on the last child; switching behind the gate [C18]
 - [x] B1 Remember last learner per device (localStorage `athena.lastLearner`). Server copy dropped: a cleared browser just shows the picker once
 - [x] B2 `/` and `/app` open the last child's home
-- [ ] B2b Resume today's unfinished story instead of a new choice (needs a "current story" lookup)
+- [x] B2b Resume today's unfinished story instead of a new choice (`GET /api/learners/{id}/current/{lang}`; only when the story screen opens, "next story" still offers the choice)
 - [x] B3 One-child families never see the picker
 - [x] B4 Child's avatar (top-left, 76px) → `/switch` → ParentGate → picker; sound toggle moved to grown-ups; "For grown-ups" is a quiet text link
 - [x] B5 Grown-up setting "Shared device: ask who's reading each time" (per device, in For grown-ups → This device)
@@ -215,7 +215,7 @@ Findings: too easy for class 2-3; English and Nepali mixed ("Leoसंग"); pic
 - [x] G2 Code checks: answer in the story (its sentence kept for "look back"), wrong options not in it, all three have pictures (`concrete_noun`), one script, blocklist; tests
 - [x] G3 Flash-Lite answerability check (blind to the answer, must pick it); pure-code fallback "What was in the story?"
 - [x] G4 `QuestionCard` (DESIGN §6.17, on `/styleguide`): spoken question, 3 picture tiles, look-back sentence on a miss; after the first reading, before Today's next step
-- [ ] G5 Read-aloud-then-ask when decoding was poor. Done: first-try results stored per language (`learner.understood`) + a history event per answer
+- [x] G5 Read-aloud-then-ask when decoding was poor: "Let's listen to the story together first", the story reads itself, then the questions (first-try results stored per language + a history event per answer). You: check with a real mic (H7)
 - [x] G6 Stories only get bigger when the last 5 first-try answers are at least half right (`progression.understands`); parent GrowthCard "understood N of M"
 - [ ] G7 Eval: answerability rate, wrong-option validity, native review
 

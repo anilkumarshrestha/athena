@@ -172,6 +172,9 @@ export const api = {
   choices: (learnerId: string, lang: Language) =>
     fetch(`/api/learners/${learnerId}/choices/${lang}`).then(json<components['schemas']['ChoiceOut'][]>),
   story: (id: string) => fetch(`/api/stories/${id}`).then(json<Story>),
+  // today's story opened but not finished: reopened instead of a new choice (UX_AUDIT §9 B2)
+  currentStory: (learnerId: string, lang: Language) =>
+    fetch(`/api/learners/${learnerId}/current/${lang}`).then(json<Story | null>),
   // UX-G: did they understand? Questions are written while the child reads.
   questions: (storyId: string) =>
     fetch(`/api/stories/${storyId}/questions`).then(
