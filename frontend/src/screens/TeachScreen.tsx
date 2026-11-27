@@ -149,19 +149,21 @@ export function TeachScreen({ learnerId, lang, onBack }: { learnerId: string; la
       ) : !t ? (
         <div className="flex justify-center p-12"><DotLoader /></div>
       ) : (
-        <article className="rounded-2xl border-2 border-b-4 border-line bg-card p-6">
-          {/* the cat and what it says */}
-          <div className="mb-5 flex items-center gap-4">
-            <div className="size-20 shrink-0 overflow-hidden rounded-full border-4 border-sun bg-paper-sunken">
+        <article className="rounded-2xl border-2 border-b-4 border-line bg-card p-4 sm:p-6">
+          {/* the buddy (speaker under it) and what it says: the bubble keeps the width on phones */}
+          <div className="mb-5 flex items-start gap-3 sm:gap-4">
+            <div className="flex shrink-0 flex-col items-center gap-2">
+            <div className="size-tap shrink-0 overflow-hidden rounded-full border-4 border-sun bg-paper-sunken sm:size-20">
               {t.cat_picture && <img src={t.cat_picture} alt="" className="size-full object-cover" />}
             </div>
-            <p aria-live="polite" className={`m-0 min-w-0 flex-1 rounded-2xl bg-sun-soft px-4 py-3 ${font} text-child-label font-semibold`}>
-              {done ? tx.done : say || (heardRead ? tx.tap : tx.hello)}
-            </p>
             {/* hear the buddy's line again (the "thank you" line is the word itself, replayed by tapping it) */}
             {(done || say === tx.notThis || !say) && (
               <SpeakButton urls={[phraseUrl(lang, done ? 'teach_done' : say ? 'teach_not_this' : heardRead ? 'teach_tap' : 'teach_hello')]} />
             )}
+            </div>
+            <p aria-live="polite" className={`m-0 min-w-0 flex-1 rounded-2xl bg-sun-soft px-4 py-3 ${font} text-child-label font-semibold`}>
+              {done ? tx.done : say || (heardRead ? tx.tap : tx.hello)}
+            </p>
           </div>
 
           {/* each word is a button: tapping words is the whole game (DESIGN.md §6.1 tile) */}

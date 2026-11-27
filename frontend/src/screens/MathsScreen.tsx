@@ -122,8 +122,13 @@ export function MathsScreen({ learnerId, lang, onBack }: { learnerId: string; la
       {!m && !error && <div className="flex justify-center p-12"><DotLoader label="Making a problem" /></div>}
 
       {m && (
-        <article className="rounded-2xl border-2 border-b-4 border-line bg-card p-6">
-          <div className="mb-4 flex items-start justify-between gap-3">
+        <article className="rounded-2xl border-2 border-b-4 border-line bg-card p-4 sm:p-6">
+          {/* the speaker floats, so the problem keeps the card's width on phones (it wrapped a word a line) */}
+          <div className="mb-4 flow-root">
+            <button type="button" aria-label="Read it to me" onClick={() => speak(api.mathsAudioUrl(m.id))}
+              className="float-right mb-2 ml-3 flex size-tap-core items-center justify-center rounded-xl border-2 border-b-4 border-sky-edge bg-sky-soft text-ink active:translate-y-1">
+              <Volume2 size={28} />
+            </button>
             <div className={`${font} story-spacing text-story-md`}>
               {m.display.map((line, i) => (
                 <p key={i} className="m-0">
@@ -136,10 +141,6 @@ export function MathsScreen({ learnerId, lang, onBack }: { learnerId: string; la
                 </p>
               ))}
             </div>
-            <button type="button" aria-label="Read it to me" onClick={() => speak(api.mathsAudioUrl(m.id))}
-              className="flex size-tap-core shrink-0 items-center justify-center rounded-xl border-2 border-b-4 border-sky-edge bg-sky-soft text-ink active:translate-y-1">
-              <Volume2 size={28} />
-            </button>
           </div>
 
           {/* pictures to count only while counting helps (up to 20); bigger sums are numbers */}
@@ -194,7 +195,7 @@ export function MathsScreen({ learnerId, lang, onBack }: { learnerId: string; la
             </div>
           )}
 
-          <div className={`grid grid-cols-4 gap-3 ${asking ? 'hidden' : ''}`}>
+          <div className={`grid grid-cols-4 gap-2 sm:gap-3 ${asking ? 'hidden' : ''}`}>
             {m.choices.map((n) => {
               const right = solved === n
               const missed = tried.includes(n)

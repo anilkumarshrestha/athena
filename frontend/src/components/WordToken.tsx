@@ -47,7 +47,7 @@ export function WordToken({
         lang === 'ne' ? 'font-story-ne font-medium' : 'font-story-en',
         OUTCOME[outcome],
         // tile (DESIGN.md §6.1): a 3D word button; flat once it can't be tapped
-        tile ? 'relative flex min-h-tap items-center rounded-lg border-2 px-3' : '',
+        tile ? 'relative flex min-h-tap min-w-tap items-center justify-center rounded-lg border-2 px-3' : '', // "a" is a 64px target too
         tile && active ? 'border-primary bg-primary-soft' : tile ? 'bg-card' : '',
         tile && !active ? (onTap ? 'border-line-strong' : 'border-line') : '',
         tile && onTap ? 'cursor-pointer border-b-4 active:translate-y-1 active:border-b-2' : '',
