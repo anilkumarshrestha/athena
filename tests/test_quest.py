@@ -51,10 +51,19 @@ def test_bigger_stories_never_block_the_letters():
     assert stops.index(behind) < current and not behind.done and not behind.locked
 
 
-def test_a_stop_already_reached_ahead_shows_done_not_locked():
+def test_bigger_stories_reached_early_move_behind_the_child():
     stops, current = quest("ne", {}, placed=1, story_size=2, sessions=[])  # bigger stories early
     stories = next(s for s in stops if s.kind == "stories" and s.n == 2)
-    assert stops.index(stories) > current and stories.done and not stories.locked
+    assert stops.index(stories) < current and stories.done and not stories.locked
+    assert stops[current].kind == "letters" and stops[current].n == 1
+    assert all(s.locked for s in stops[current + 1:])
+
+
+def test_several_bigger_stories_reached_early_keep_their_order():
+    stops, current = quest("ne", {}, placed=1, story_size=3, sessions=[])
+    behind = [s.n for s in stops[:current] if s.kind == "stories"]
+    assert behind == [2, 3]
+    assert not any(s.kind == "stories" and s.done for s in stops[current + 1:])
 
 
 def test_placement_is_stored_and_the_quest_endpoint_is_family_private(own, monkeypatch):

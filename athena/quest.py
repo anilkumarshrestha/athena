@@ -10,8 +10,9 @@ Stops, in order:
   speed w    words per minute w (median of the last 3 readings), after the letters
 The child's current stop is the first letter level not yet done (a speed stop once every letter is
 done). Bigger stories run alongside the letters (they come from reading accuracy), so they never
-block the path: one behind the child and not reached yet stays open. Stops after the current one
-that are not done are locked; one already done (bigger stories reached early) shows as done.
+block the path: one behind the child and not reached yet stays open. Bigger stories reached early
+(ahead of the child's letter level) move to just behind the child, so the path always reads done,
+then the child, then locked. Stops after the current one are locked.
 """
 
 from dataclasses import dataclass, field
@@ -58,6 +59,12 @@ def quest(language: str, units: dict[str, UnitState], placed: int, story_size: i
     wcpm = recent_wcpm(language, sessions) or 0
     stops += [Stop("speed", w, wcpm >= w) for w in SPEED.get(language, SPEED["en"])]
     current = next((i for i, s in enumerate(stops) if not s.done and s.kind != "stories"), len(stops) - 1)
+    # bigger stories reached early: behind the child, not a medal floating above the locks
+    early = [s for s in stops[current + 1:] if s.kind == "stories" and s.done]
+    if early:
+        stops = [s for s in stops if not any(s is e for e in early)]
+        stops[current:current] = early
+        current += len(early)
     for s in stops[current + 1:]:
         s.locked = not s.done
     return stops, current

@@ -53,6 +53,8 @@ export function QuestPath({ quest, lang, avatarUrl, numbers, today, learnerId, t
   const scroller = useRef<HTMLDivElement | null>(null)
   const here = useRef<HTMLDivElement | null>(null)
   const current = quest.current
+  // Basecamp: the first stop that is not bigger stories (those reached early sit below it, behind the child)
+  const base = Math.max(0, quest.stops.findIndex((s) => s.kind !== 'stories'))
 
   // open centred on the child's stop (or at the start, at the bottom), without moving the page
   useLayoutEffect(() => {
@@ -116,8 +118,8 @@ export function QuestPath({ quest, lang, avatarUrl, numbers, today, learnerId, t
       )
     }
     const isCurrent = i === current && !s.done
-    const name = fullName(s, lang, i === 0)
-    const shown = label(s, lang, numbers, i === 0)
+    const name = fullName(s, lang, i === base)
+    const shown = label(s, lang, numbers, i === base)
     rows.push(
       <div key={`stop-${i}`} ref={isCurrent ? here : undefined} className="relative flex flex-col" style={{ paddingLeft: `${xOf(i)}%` }}>
         <div className="flex -translate-x-1/2 flex-col items-center gap-1">
@@ -178,7 +180,7 @@ export function QuestPath({ quest, lang, avatarUrl, numbers, today, learnerId, t
         {/* the path keeps a phone-wide column; the scenery spans the whole screen */}
         <div className="relative mx-auto w-full max-w-story px-4">{rows}</div>
       </div>
-      {open && <StopSheet stop={open} first={open === quest.stops[0]} lang={lang} onClose={() => setOpen(null)} />}
+      {open && <StopSheet stop={open} first={open === quest.stops[base]} lang={lang} onClose={() => setOpen(null)} />}
     </div>
   )
 }
