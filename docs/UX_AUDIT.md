@@ -363,16 +363,17 @@ Status 2026-11-27: **A, B, C, D, E all built** except the items marked *open* be
 
 | Open item | What | Who |
 |---|---|---|
-| B2 | Resume today's unfinished story instead of a new choice | build |
 | D2 | Pick the game from today's needs (struggling letter → clap or teach) | build |
 | D (new) | Tap the buddy on home: sound + wiggle | build |
 | F1 | Plan step at the end of onboarding (the plan is editable in the parent view already) | build |
 | F5 | 2-weekly letter-game check-in (C15) | build |
-| G3 | Read the story aloud first when decoding was poor, then ask | build |
 | G5 | Question eval: answerability, wrong-option validity | build |
 | E (new) | Understanding stops on the quest path | build |
 | C | Native review of the newest Nepali phrases | native speaker |
 | H | Roadmap: spoken retell, parent email/push, class heatmap, print pack | after the finale |
+
+Re-checked 2026-11-27 after the redesigns: every child screen speaks on arrival at 360px and 768px,
+and no child control is under 64px (maths answers and Teach words were fixed to get there).
 
 Changed from the plan while building: the Letter Map (E) became a **quest home** with locked stops
 ahead (user feedback); questions use **words**, with a picture only when the child can't read a word
