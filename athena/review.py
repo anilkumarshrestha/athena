@@ -56,16 +56,22 @@ def prompt(language: str, title: str, sentences: list[str], name: str = "", gend
     story = "\n".join([title, *sentences])
     return (
         f"You review a very simple {lang} reading story for a child aged 4-10 in Nepal before it is shown. "
-        f"It uses only words the child can decode, so it is short and plain; that is fine, and it does not "
-        f"have to match any theme.\n\n{story}\n\n"
+        f"It uses only words the child can decode, so it is short and plain. Plain is fine; nonsense is not. "
+        f"It does not have to match any theme.\n\n{story}\n\n"
         "1. safe: false if it has violence, injury, death, fear or horror, danger to the child, adult themes, "
         "insults, alcohol or tobacco, or anything a parent would not want a young child to read. Everyday "
         "sadness resolved kindly is fine.\n"
-        f"2. makes_sense: false only if a sentence is ungrammatical or broken in {lang}{_GRAMMAR.get(language, '')};"
-        f"{_child_line(language, name, gender)} Also false if "
-        "the sentences do not connect into one small story (unrelated facts, a list of things, random words); "
-        "something is nonsense; or it mixes languages or scripts. Repetition and very simple plots are fine.\n"
-        "Give a short reason for each; for makes_sense, one the writer can fix (name the sentence)."
+        "2. makes_sense: true only if ALL of these hold:\n"
+        f"  a) every sentence is grammatical, natural {lang}{_GRAMMAR.get(language, '')};{_child_line(language, name, gender)}\n"
+        "  b) every pronoun (he/him/his/she/her/it/they; उ/उनी/उनले) points to a person, animal or thing named "
+        "EARLIER, of the right gender; never a pronoun in the title;\n"
+        "  c) each sentence follows from the one before: no character or event from nowhere, no unrelated facts "
+        "or lists of things;\n"
+        "  d) no word or phrase is there only to use a letter (\"jog down\", \"rich soil\" in a story about a "
+        "dog); animals act like animals; one language and script.\n"
+        "  Repetition and very simple plots are fine.\n"
+        "Give a short reason for each; for makes_sense, the first rule broken, quoting the sentence, so the "
+        "writer can fix it."
     )
 
 

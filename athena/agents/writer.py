@@ -107,6 +107,26 @@ STYLE = {
 }
 
 
+# One good story per language at the small sizes, so the model copies a story, not a word list
+# (pilot 2026-11-24: 0% of English pilot stories graded logical; most were filler strung together).
+EXAMPLES = {
+    "en": (
+        "Good (every sentence follows; Mum is named before \"she\"):\n"
+        "  The Lost Hen / Mum has a red hen. The hen is lost! Mum looks in the shed. "
+        "She looks in the pen. The hen is in a box. Mum hugs the hen.\n"
+        "Bad (never write like this): Idika and Him / Idika will sit with him. A big brown dog will jog down. "
+        "\"I wish it will wag!\" Idika thinks. It digs down in this rich soil.\n"
+        "  Why bad: \"him\" is nobody; the dog comes from nowhere; \"jog down\" and \"rich soil\" are there only "
+        "for their letters; nothing happens and nothing ends."
+    ),
+    "ne": (
+        "Good (every sentence follows from the one before):\n"
+        "  भालु र मह / भालु वनमा गयो। भालुले रुखमा मह देख्यो। भालु रुखमा चढ्यो। भालुले मह खायो। भालु खुसी भयो।\n"
+        "Bad: sentences about different things that don't connect, or a word put in only for its letters."
+    ),
+}
+
+
 def style_for(level: int, language: str) -> str:
     return STYLE.get(level, STYLE[2])[language if language in ("en", "ne") else "en"]
 
@@ -150,11 +170,22 @@ Nepali grammar and idiom (a native speaker will read this):
         key_line += f"{plan.learner_name}'s recent stories (write something different, new events and title): {'; '.join(plan.recent_titles)}\n"
     prompt = f"""You write decodable reading stories for a {lang} beginner reader aged 4-10 in Nepal.
 
+FIRST, the story must make sense: a story a 6-year-old could retell. Plan it in "plan" before writing:
+who is in it, what one of them wants or does, what happens, how it ends. Then:
+- Every sentence follows from the one before. No character or thing appears from nowhere.
+- Name each person or animal (by name or noun) before any he/she/him/her/it/they refers to them.
+  Never a pronoun in the title.
+- Every word is there because the story needs it, never only to use a letter. Animals act like
+  animals. Every phrase is something a parent would naturally say.
+- A shorter story that makes sense beats a longer one that uses more practice letters or words.
+  If a word or idea doesn't fit, leave it out and tell a simpler story.
+{EXAMPLES.get(plan.language, "")}
+
 Child's name: {plan.learner_name} (always allowed; spell it EXACTLY like this.{name_endings(plan.language, plan.learner_name)})
 Write ONLY in {lang}, in its own script: never mix Nepali and English letters, not even in names.
 {pronoun_rule(plan.language, plan.learner_name, plan.child_gender, plan.word_bank)}
 {friend_lines(plan)}Theme: {plan.theme}
-Focus units to practise often: {", ".join(u.split(":", 1)[1] for u in plan.target_units)}
+Focus units to practise (use them where they fit naturally): {", ".join(u.split(":", 1)[1] for u in plan.target_units)}
 {key_line}
 {bank_rule}
 {_units_line(plan)}
@@ -163,7 +194,7 @@ Word bank:
 {" ".join(plan.word_bank)}
 
 Rules:
-- {f"exactly {lim.sentences[0]}" if lim.sentences[0] == lim.sentences[1] else f"{lim.sentences[0]} to {lim.sentences[1]}"} short sentences, at most {lim.max_words} words each. Simple, warm, coherent. Repetition is good.
+- {f"exactly {lim.sentences[0]}" if lim.sentences[0] == lim.sentences[1] else f"{lim.sentences[0]} to {lim.sentences[1]}"} short sentences, at most {lim.max_words} words each. Simple, warm, one small story. Repetition is good.
 - Every word at most {lim.max_len_ne if plan.language == "ne" else lim.max_len_en} {"aksharas (letter clusters)" if plan.language == "ne" else "sounds"} long (the child's name is exempt). Prefer short words.
 - {style_for(plan.level, plan.language)}
 - A short title using the same constraints.
@@ -181,7 +212,8 @@ Rules:
         prompt += (
             "\nYour previous draft broke the rules. These words are NOT allowed:\n"
             + "\n".join(lines)
-            + "\nWrite a new draft that avoids them. Do not just delete words; keep sentences natural.\n"
+            + "\nWrite a new draft that avoids them. Do not just delete words or swap in odd ones: if an idea "
+            "needs words the child can't read, change the idea. It must still be one small story that makes sense.\n"
         )
     return prompt
 
@@ -209,7 +241,7 @@ def write(
                     response_mime_type="application/json",
                     response_schema=StoryDraft,
                     thinking_config=types.ThinkingConfig(thinking_level=s.writer_thinking_level),
-                    temperature=0.9,
+                    temperature=0.7,  # 0.9 wandered: sentences that didn't follow (pilot 2026-11-24)
                     # Thinking counts toward this cap on Gemini 3; 2048 truncated the JSON.
                     # Runaways are bounded by the request timeout instead.
                     max_output_tokens=4096,
