@@ -15,6 +15,7 @@ import { QuestionCard } from '../components/QuestionCard'
 import { QuestPath } from '../components/QuestPath'
 import { FriendsInput } from '../components/FriendsInput'
 import { ClapIcon } from '../components/ClapIcon'
+import { Celebration } from '../components/Celebration'
 import { SwitchReaders } from '../components/SwitchReaders'
 import type { Friend } from '../profileChoices'
 import type { Step } from '../today'
@@ -140,6 +141,7 @@ function Panel({ label, children }: { label?: string; children: ReactNode }) {
 export function Styleguide() {
   const [tapped, setTapped] = useState<string | null>(null)
   const [claps, setClaps] = useState(0)
+  const [cheer, setCheer] = useState(0)
   const [friends, setFriends] = useState<Friend[]>([
     { name_ne: 'रीता', name_en: 'Rita', gender: 'girl' },
     { name_ne: 'हरि', name_en: 'Hari1', gender: 'unspecified' }, // invalid English: the cross + message
@@ -439,6 +441,14 @@ export function Styleguide() {
             <SwitchReaders from={{ id: 'a', avatarUrl: '/avatars/fox.jpg' }} to={[]} />
           </Panel>
         </div>
+      </Section>
+
+      <Section id="celebration" title="Celebration (§6.21)">
+        <button type="button" onClick={() => setCheer((c) => c + 1)}
+          className="flex min-h-tap-core items-center rounded-2xl border-2 border-b-4 border-sun-edge bg-sun-soft px-6 text-child-label font-bold text-ink active:translate-y-1">
+          <span className="font-story-ne">धेरै राम्रो!</span>&nbsp;·&nbsp;<span className="font-story-en">Great reading!</span>
+        </button>
+        {cheer > 0 && <Celebration key={cheer} buddyPic="/api/pictures/ne/बिरालो" />}
       </Section>
 
       <Section id="storywait" title="StoryWait (§6.9)">

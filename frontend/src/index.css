@@ -130,6 +130,9 @@
   --animate-clap-burst: clap-burst 280ms var(--ease-out) 1;
   /* §6.19 the demo finger: rests below the button, presses it at 40%, lifts back */
   --animate-finger-tap: finger-tap 350ms var(--ease-out) 1;
+  /* §6.21 celebration: one short confetti fall and the buddy's two hops, then gone */
+  --animate-confetti-fall: confetti-fall 1.9s ease-in 1 both;
+  --animate-buddy-cheer: buddy-cheer 2.4s var(--ease-out) 1 both;
 }
 
 @keyframes chip-pulse {
@@ -157,6 +160,21 @@
 /* the hands pivot at the wrists (bottom left of the glyph) */
 .animate-clap-hands { transform-box: fill-box; transform-origin: 30% 90%; }
 .animate-clap-burst { transform-box: fill-box; transform-origin: 0% 100%; }
+@keyframes confetti-fall { /* drift and spin come per piece from --drift / --spin */
+  0% { transform: translate(0, 0) rotate(0); opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translate(var(--drift), 105vh) rotate(var(--spin)); opacity: 0; }
+}
+@keyframes buddy-cheer { /* up from below, two happy hops, a rest, back down */
+  0% { transform: translateY(160%); }
+  15% { transform: translateY(0); }
+  27% { transform: translateY(-36px); }
+  38% { transform: translateY(0); }
+  50% { transform: translateY(-36px); }
+  61% { transform: translateY(0); }
+  85% { transform: translateY(0); }
+  100% { transform: translateY(160%); }
+}
 @keyframes quest-shake {
   0%, 100% { transform: translateX(0); }
   25% { transform: translateX(-6px); }

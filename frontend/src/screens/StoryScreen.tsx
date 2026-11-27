@@ -20,6 +20,7 @@ import { useNarration } from '../hooks/useNarration'
 import { useRecorder } from '../hooks/useRecorder'
 import { jingle, sfx, soundOn } from '../sound'
 import { buddyNe, showsLevelNumbers } from '../learner'
+import { Celebration } from '../components/Celebration'
 import { hush, levelUpUrl, phraseUrl, say } from '../speech'
 import { inToday, markDone, read as readToday, routeOf } from '../today'
 import { TodayNext } from '../components/TodayPath'
@@ -57,6 +58,7 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
   const [praise, setPraise] = useState<'great' | 'good' | 'try' | null>(null)
   // the praise floats over the picture for a moment (it is spoken, and the result repeats it)
   const [praiseShown, setPraiseShown] = useState(false)
+  const [cheer, setCheer] = useState(0) // bumps on each great reading: the buddy celebrates once
   const [buddyPic, setBuddyPic] = useState<string>()
   const praiseTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const [fixed, setFixed] = useState<Set<number>>(new Set()) // words got right on a retry
@@ -282,6 +284,7 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
       const praised = new Promise<void>((done) =>
         setTimeout(() => say(api.praiseUrl(lang, tier)).then(done), instant ? 0 : 350), // chime, then praise
       )
+      if (tier === 'great') setCheer((n) => n + 1)
       if (tier === 'great')
         jingleTimer.current = setTimeout(() => (celebration.current = jingle('story_done', 0.5)), 2600) // after the praise
       // First reading of a story updates mastery once; later re-reads are practice only.
@@ -350,6 +353,7 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
     // one screen, never scrolls (DESIGN §7 Story): the picture on top, the text on a sheet, the
     // buttons pinned at the bottom; after a reading, one thing at a time
     <main className="relative flex h-dvh flex-col overflow-hidden bg-paper">
+      {cheer > 0 && <Celebration key={cheer} buddyPic={buddyPic} />}
       {reading_ ? (
         <StoryCard
           fit

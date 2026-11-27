@@ -4,7 +4,8 @@ import { api, type Learner } from '../api'
 import { DotLoader } from '../components/DotLoader'
 import { SpeakButton } from '../components/SpeakButton'
 import { UnitChip } from '../components/UnitChip'
-import { accentOf } from '../learner'
+import { accentOf, buddyNe } from '../learner'
+import { Celebration } from '../components/Celebration'
 import { sfx } from '../sound'
 import { phraseUrl, say } from '../speech'
 import { go } from '../nav'
@@ -35,6 +36,7 @@ export function DoneScreen({ learnerId, onHome }: { learnerId: string; onHome: (
 
   return (
     <main className="mx-auto box-content max-w-story px-4 pb-16 pt-8 md:px-8">
+      <Celebration buddyPic={`/api/pictures/ne/${buddyNe(l)}`} />
       <section className="flex flex-col items-center gap-6 rounded-2xl border-2 border-b-4 border-line bg-card px-6 py-8 text-center">
         <div className={`size-28 overflow-hidden rounded-full border-4 bg-card ${accentOf(l.id).ring}`}>
           <img src={l.avatar_url} alt="" className="size-full object-cover" />

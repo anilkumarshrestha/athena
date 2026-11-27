@@ -8,6 +8,7 @@ import { TodayNext } from '../components/TodayPath'
 import { inToday, markDone } from '../today'
 import { WordToken } from '../components/WordToken'
 import { sfx } from '../sound'
+import { Celebration } from '../components/Celebration'
 import { hush, myAnswerUrl, phraseUrl, say as speak } from '../speech'
 
 type Maths = components['schemas']['MathsOut']
@@ -111,6 +112,7 @@ export function MathsScreen({ learnerId, lang, onBack }: { learnerId: string; la
 
   return (
     <main className="mx-auto box-content max-w-story px-4 pb-16 pt-4 md:px-8">
+      {m && solved !== null && <Celebration key={m.id} buddyPic={m.buddy_picture ?? '/api/pictures/ne/बिरालो'} />}
       <button type="button" onClick={onBack} aria-label="Back" className="mb-4 flex size-tap-core items-center justify-center rounded-full text-ink-2 hover:bg-paper-sunken">
         <ArrowLeft size={32} strokeWidth={1.75} />
       </button>

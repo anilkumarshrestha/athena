@@ -221,6 +221,7 @@ Max weight is 600 (Baloo `700` allowed only for the child title). No letter-spac
   press the mic" line): the same 1.6s ring pulse on the idle mic, until it is tapped or the story changes
 - Record button while the reading is checked (the mic stops by itself when the child stops reading):
   the mic icon greyed out and disabled (`ink-4` fill), no spinner or other icon
+- Finishing well ("Great reading!", "Well done!", done for today): the one-shot `Celebration` (§6.21).
 - No page transitions, parallax, hover lifts, or entrance animations.
 - `prefers-reduced-motion: reduce` → all durations 0, pulse becomes a static ring.
 
@@ -491,8 +492,8 @@ of the teaching order mastered (level 2 at 10%, …, level 10 at 90%).
 
 ### 6.8 `LevelUpCard`
 
-Shown once on the result screen when a reading moved the child forward. Calm: no confetti and no
-animation (§9).
+Shown once on the result screen when a reading moved the child forward. The card itself is calm and
+still; the one cheer is the `Celebration` (§6.21) that plays with "Great reading!".
 
 - `sun-soft` card, `radius-lg`, `sun-edge` 1px border, icon (32px) + one line in `child-label`.
 - Lines, any that apply: "You reached Level 5!" (level up, `LevelNumber`); "Bigger stories now!"
@@ -702,6 +703,25 @@ After the first reading of a story (UX_AUDIT §8.5, `athena/questions.py`). Chil
 - Static: it is decoration (§4), `aria-hidden`; the gate's heading and question carry the meaning.
   Until the learners load, or when this device has no last child, the plain lock shows.
 
+### 6.21 `Celebration` (the buddy cheers)
+
+A short, one-shot cheer that marks finishing well: a "Great reading!" reading (not "good" or "try"),
+a solved maths problem ("Well done!"), and the done-for-today screen. It is the reward moment
+(peak-end), so it is meaning, not decoration (§4).
+
+```ts
+{ buddyPic?: string } // plays once on mount; remount with a new key to replay
+```
+
+- The child's reading buddy (their `buddy` picture, 112px round, `card` fill, 4px `sun-edge` border
+  with an 8px bottom, `shadow-float`) rises from the bottom centre, hops twice (36px), rests, and
+  sinks away: 2.4s.
+- At the same time 28 confetti pieces (`sun`, `coral`, `leaf`, `sky`, `primary`; small rounded bars
+  and dots) fall once from the top with a little drift and spin, 1.9s, staggered up to 400ms.
+- Then it is gone. Never loops, never blocks a tap (`pointer-events: none`), `aria-hidden`: the spoken
+  and written praise carry the message. It plays alongside the existing jingle, never a new sound.
+- Reduced motion: no confetti; the buddy just shows still for 2.4s and goes.
+
 ---
 
 ## 7. Screens (composition only)
@@ -754,7 +774,8 @@ Where lucide lacks a glyph the child needs, take it from Phosphor (MIT, regular 
 - Gradients, glassmorphism, blurred blobs, gradient text, neon glows.
 - Purple/indigo SaaS accents, dark mode, pure black backgrounds.
 - Inter, Poppins, Montserrat, Roboto.
-- Emoji as icons, confetti, celebratory animations that cost a child's attention.
+- Emoji as icons. Confetti or celebratory animation anywhere but the one `Celebration` (§6.21):
+  never looping, never on every tap, never blocking the screen.
 - Shadows on resting cards. Hover lift effects.
 - `rounded-2xl`+ outside the child surface. Mixed radii within one view.
 - Color as the only signal for any state.
