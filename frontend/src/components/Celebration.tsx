@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { sfx } from '../sound'
 
 // DESIGN.md §6.21: a short, one-shot cheer when the child finishes something well ("Great
 // reading!", "Well done!", done for today). The reading buddy pops up from the bottom and hops
@@ -6,10 +7,12 @@ import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 // never loops, never
 // blocks a tap (pointer-events none) and is hidden from screen readers: the spoken praise is the
 // message, this only marks it. Reduced motion: no confetti, the buddy just shows and goes.
+// Its sound is the signature `cheer` (DESIGN.md §4), just after the result chime.
 
 const COLORS = ['bg-sun', 'bg-coral', 'bg-leaf', 'bg-sky', 'bg-primary'] as const
 const PIECES = 28
 const LIFE_MS = 2400
+const CHEER_MS = 200 // after the chime that marks the result, so the two do not blur
 
 const reduced = () => {
   try {
@@ -40,7 +43,11 @@ export function Celebration({ buddyPic }: { buddyPic?: string }) {
 
   useEffect(() => {
     const t = setTimeout(() => setOn(false), LIFE_MS)
-    return () => clearTimeout(t)
+    const c = setTimeout(sfx.cheer, CHEER_MS)
+    return () => {
+      clearTimeout(t)
+      clearTimeout(c)
+    }
   }, [])
 
   if (!on) return null

@@ -79,6 +79,18 @@ export const sfx = {
   plop: () => note(520, 0, 0.16, 0.12, 'sine', 180),
   /** river crossed: short happy tune (C5 E5 G5 C6) */
   tada: () => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => note(f, i * 0.11, i === 3 ? 0.45 : 0.18, 0.1, 'triangle')),
+  /** finishing well, with the Celebration: Athena's signature cheer (DESIGN.md §4). A soft rising
+   *  bell arpeggio (G5 C6 E6 G6), each note with a faint octave overtone, landing on a held C7
+   *  shimmer (two slightly detuned sines) that fades over ~0.9 s. Always the same, so it is learnt. */
+  cheer: () => {
+    if (micOpen) return
+    ;[783.99, 1046.5, 1318.51, 1567.98].forEach((f, i) => {
+      note(f, i * 0.075, 0.55, 0.055)
+      note(f * 2, i * 0.075, 0.25, 0.012)
+    })
+    note(2093, 0.3, 0.95, 0.04)
+    note(2099, 0.3, 0.95, 0.018)
+  },
 }
 
 // Every child tap (DESIGN.md §4 Sound, §6.10): pop to choose, tock to move. Repeat taps on the
@@ -104,11 +116,79 @@ export function tap(kind: TapKind = 'choose', control?: object): void {
 }
 
 // Music made once with Lyria (scripts/make_music.py), shipped in /music. Jingles celebrate;
-// they follow the sound toggle and are never played while the microphone is open (callers).
-export function jingle(id: 'story_done' | 'cat', volume = 0.7): HTMLAudioElement | null {
-  if (!soundOn()) return null
-  const a = new Audio(`/music/${id}.mp3`)
-  a.volume = volume
-  a.play().catch(() => {})
-  return a // so a screen can stop it (e.g. when the microphone opens)
+// they follow the sound toggle and never play while the microphone is open. Decoded ahead of time
+// (preloadJingle when a screen opens) and played through Web Audio with a short fade-in, so they
+// start on time and without a click; a cold <audio> element fetched on the spot started late and
+// stuttered on phones.
+export type JingleId = 'story_done' | 'cat'
+export type Jingle = {
+  /** fade out (ms) and stop */
+  stop: (fadeMs?: number) => void
+  /** lower the volume to `level` (0..1 of the start volume) under speech, or back up with 1 */
+  duck: (level: number, ms?: number) => void
+}
+
+const buffers = new Map<JingleId, Promise<AudioBuffer | null>>()
+function buffer(id: JingleId): Promise<AudioBuffer | null> {
+  const a = ac()
+  if (!a) return Promise.resolve(null)
+  let b = buffers.get(id)
+  if (!b) {
+    b = fetch(`/music/${id}.mp3`)
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+      .then((data) => a.decodeAudioData(data))
+      .catch(() => {
+        buffers.delete(id) // try again next time
+        return null
+      })
+    buffers.set(id, b)
+  }
+  return b
+}
+
+/** Fetch and decode a jingle now, so it plays the instant it is asked for. Silent. */
+export function preloadJingle(id: JingleId): void {
+  void buffer(id)
+}
+
+export function jingle(id: JingleId, volume = 0.7): Jingle | null {
+  const a = ac()
+  if (!a || micOpen) return null
+  const gain = a.createGain()
+  gain.gain.value = 0.0001
+  gain.connect(a.destination)
+  let src: AudioBufferSourceNode | null = null
+  let stopped = false
+  let level = 1 // ducked level, kept so a duck asked before the start still holds
+  const ramp = (to: number, ms: number) => {
+    const t = a.currentTime
+    gain.gain.cancelScheduledValues(t)
+    gain.gain.setValueAtTime(Math.max(gain.gain.value, 0.0001), t)
+    gain.gain.linearRampToValueAtTime(Math.max(to, 0.0001), t + ms / 1000)
+  }
+  buffer(id).then((buf) => {
+    if (!buf || stopped || micOpen) return
+    src = a.createBufferSource()
+    src.buffer = buf
+    src.connect(gain)
+    src.onended = () => gain.disconnect()
+    src.start()
+    ramp(volume * level, 40) // fade in: no click on the first frame
+  })
+  return {
+    stop: (fadeMs = 150) => {
+      if (stopped) return
+      stopped = true
+      ramp(0, fadeMs)
+      try {
+        src?.stop(a.currentTime + fadeMs / 1000 + 0.02)
+      } catch {
+        /* already ended */
+      }
+    },
+    duck: (to, ms = 250) => {
+      level = to
+      if (!stopped && src) ramp(volume * level, ms)
+    },
+  }
 }

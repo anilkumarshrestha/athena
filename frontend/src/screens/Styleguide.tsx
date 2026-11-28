@@ -16,6 +16,7 @@ import { QuestPath } from '../components/QuestPath'
 import { FriendsInput } from '../components/FriendsInput'
 import { ClapIcon } from '../components/ClapIcon'
 import { Celebration } from '../components/Celebration'
+import { jingle } from '../sound'
 import { SwitchReaders } from '../components/SwitchReaders'
 import type { Friend } from '../profileChoices'
 import type { Step } from '../today'
@@ -447,6 +448,10 @@ export function Styleguide() {
         <button type="button" onClick={() => setCheer((c) => c + 1)}
           className="flex min-h-tap-core items-center rounded-2xl border-2 border-b-4 border-sun-edge bg-sun-soft px-6 text-child-label font-bold text-ink active:translate-y-1">
           <span className="font-story-ne">धेरै राम्रो!</span>&nbsp;·&nbsp;<span className="font-story-en">Great reading!</span>
+        </button>
+        <button type="button" onClick={() => jingle('story_done', 0.5)}
+          className="flex min-h-tap-core items-center rounded-2xl border-2 border-b-4 border-line bg-card px-6 text-child-label font-bold text-ink active:translate-y-1">
+          story_done jingle
         </button>
         {cheer > 0 && <Celebration key={cheer} buddyPic="/api/pictures/ne/बिरालो" />}
       </Section>

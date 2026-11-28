@@ -9,7 +9,7 @@ import { inToday, markDone } from '../today'
 import { SpeakButton } from '../components/SpeakButton'
 import { hush, learnerPhraseUrl, phraseUrl, say as speak, useSayOnShow } from '../speech'
 import { WordToken } from '../components/WordToken'
-import { jingle, sfx } from '../sound'
+import { jingle, preloadJingle, sfx } from '../sound'
 import { useNarration } from '../hooks/useNarration'
 
 type Teach = components['schemas']['TeachOut']
@@ -47,6 +47,7 @@ const T = {
 
 export function TeachScreen({ learnerId, lang, onBack }: { learnerId: string; lang: Language; onBack: () => void }) {
   const [t, setT] = useState<Teach | null>(null)
+  useEffect(() => preloadJingle('cat'), [])
   const [error, setError] = useState<string | null>(null)
   const [found, setFound] = useState<number[]>([])
   const [shown, setShown] = useState<number[]>([]) // revealed by "show me"

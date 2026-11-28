@@ -6,7 +6,6 @@ import { SpeakButton } from '../components/SpeakButton'
 import { UnitChip } from '../components/UnitChip'
 import { accentOf, buddyNe } from '../learner'
 import { Celebration } from '../components/Celebration'
-import { sfx } from '../sound'
 import { phraseUrl, say } from '../speech'
 import { go } from '../nav'
 import { nextRound, routeOf, todayOf } from '../today'
@@ -23,7 +22,6 @@ export function DoneScreen({ learnerId, onHome }: { learnerId: string; onHome: (
     api.learner(learnerId).then((x) => {
       setL(x)
       const t = todayOf(x)
-      setTimeout(sfx.sparkle, 200)
       setTimeout(() => say(phraseUrl(t.lang, 'done_today')), 600)
     }).catch(onHome)
   }, [learnerId, onHome])

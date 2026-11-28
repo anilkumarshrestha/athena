@@ -18,7 +18,7 @@ import type { Outcome } from '../components/WordToken'
 import { useLiveFollow } from '../hooks/useLiveFollow'
 import { useNarration } from '../hooks/useNarration'
 import { useRecorder } from '../hooks/useRecorder'
-import { jingle, sfx, soundOn } from '../sound'
+import { isMicOpen, jingle, preloadJingle, sfx, soundOn, type Jingle } from '../sound'
 import { buddyNe, showsLevelNumbers } from '../learner'
 import { Celebration } from '../components/Celebration'
 import { hush, levelUpUrl, phraseUrl, say } from '../speech'
@@ -52,8 +52,11 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
   const [helpWord, setHelpWord] = useState<number | null>(null)
   const [helpTrigger, setHelpTrigger] = useState<'tap' | 'repeat' | 'pause'>('tap')
   const paused = useRef<Set<number>>(new Set()) // words the live guide stayed on for PAUSE_MS
-  const celebration = useRef<HTMLAudioElement | null>(null)
-  const jingleTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const celebration = useRef<Jingle | null>(null)
+  useEffect(() => {
+    preloadJingle('story_done') // decoded now, so it starts on time later
+    return () => celebration.current?.stop()
+  }, [])
   const autoShown = useRef(false) // the help card opens by itself at most once per story
   const autoTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const [praise, setPraise] = useState<'great' | 'good' | 'try' | null>(null)
@@ -264,8 +267,8 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
       setTurn(false)
       hush() // nor the buddy
       narration.stop() // never read aloud into the microphone
-      clearTimeout(jingleTimer.current) // nor music
-      celebration.current?.pause()
+      celebration.current?.stop(0) // nor music
+      celebration.current = null
       setReading(null)
       setHelpWord(null)
       clearTimeout(autoTimer.current) // never open the card while the mic is on
@@ -307,22 +310,33 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
       const praised = new Promise<void>((done) =>
         setTimeout(() => say(api.praiseUrl(lang, tier)).then(done), instant ? 0 : 350), // chime, then praise
       )
-      if (tier === 'great') setCheer((n) => n + 1)
-      if (tier === 'great')
-        jingleTimer.current = setTimeout(() => (celebration.current = jingle('story_done', 0.5)), 2600) // after the praise
+      if (tier === 'great') {
+        setCheer((n) => n + 1) // the buddy cheers, with its `cheer` sound
+        // the jingle starts the moment the spoken praise ends (not on a timer); if the mic
+        // reopened meanwhile, jingle() stays quiet
+        celebration.current?.stop()
+        celebration.current = null
+        praised.then(() => {
+          if (!isMicOpen()) celebration.current = jingle('story_done', 0.5)
+        })
+      }
       // First reading of a story updates mastery once; later re-reads are practice only.
       if (!closed) {
         const c = await api.closeSession(story.id)
         finish(c, r.words_correct)
         const gained = c.changes.some((x) => x.after === 'mastered' || x.before === 'unseen')
-        if (gained) setTimeout(sfx.sparkle, 900)
+        if (gained) setTimeout(sfx.sparkle, tier === 'great' ? 1500 : 900) // after the cheer, not over it
         // after the praise, the buddy says what moved forward: the level, bigger stories, new letters
         const lines = [
           c.stage_after.n > c.stage_before.n && (numbers ? levelUpUrl(lang, c.stage_after.n) : phraseUrl(lang, 'stop_up')),
           c.level_after > c.level_before && phraseUrl(lang, 'bigger_stories'),
           gained && phraseUrl(lang, 'new_letters'),
         ].filter((u): u is string => !!u)
-        if (lines.length) praised.then(() => say(...lines)) // say() stays quiet if the mic reopened
+        if (lines.length)
+          praised.then(() => {
+            celebration.current?.duck(0.25) // the jingle sits low under the buddy's voice
+            return say(...lines).then(() => celebration.current?.duck(1)) // say() stays quiet if the mic reopened
+          })
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
