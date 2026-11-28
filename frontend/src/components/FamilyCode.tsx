@@ -19,9 +19,9 @@ export function FamilyCode() {
 
   if (!f) return null
   return (
-    <section className="mb-8 grid gap-3 md:grid-cols-2">
+    <>
       <div className="rounded-md border border-line bg-card p-4">
-        <h2 className="m-0 mb-1 flex items-center gap-2 text-h2 font-semibold"><UserRound size={20} /> {bi("खाता", "Account")}</h2>
+        <h3 className="m-0 mb-1 flex items-center gap-2 text-h3 font-semibold"><UserRound size={20} /> {bi("खाता", "Account")}</h3>
         {f.email ? (
           <>
             <p className="m-0 mb-2 text-body">Signed in as <span className="font-semibold">{f.email}</span>. Progress is kept with this Google account.</p>
@@ -41,13 +41,13 @@ export function FamilyCode() {
         )}
       </div>
       <div className="rounded-md border border-line bg-card p-4">
-        <h2 className="m-0 mb-1 flex items-center gap-2 text-h2 font-semibold"><KeyRound size={20} /> {bi("परिवार कोड", "Family code")}</h2>
+        <h3 className="m-0 mb-1 flex items-center gap-2 text-h3 font-semibold"><KeyRound size={20} /> {bi("परिवार कोड", "Family code")}</h3>
         <p className="m-0 mb-2 font-mono text-stat tabular-nums">{f.code}</p>
         <p className="m-0 text-small text-ink-3">
           Opens these children on another phone or computer ("Have a family code?" on the first screen). Keep it private, like a password.
         </p>
       </div>
-    </section>
+    </>
   )
 }
 

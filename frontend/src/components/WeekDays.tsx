@@ -7,8 +7,8 @@ import { neNum } from './LevelStars'
 // colour alone: a read day is filled with a tick, today has a ring, other days are an outline.
 // From the server's reading times (learner.read_at), so it is the same on every device.
 
-const NE_DAYS = ['आ', 'सो', 'मं', 'बु', 'बि', 'शु', 'श'] // a Nepali week starts on Sunday
-const EN_DAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
+export const NE_DAYS = ['आ', 'सो', 'मं', 'बु', 'बि', 'शु', 'श'] // a Nepali week starts on Sunday
+export const EN_DAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
 
 const key = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
 

@@ -20,6 +20,17 @@ def test_growth_is_read_back_from_each_readings_changes():
     assert g["now"]["level"] == level_of("ne", 30) and g["benchmark"] == 45
 
 
+def test_timeline_carries_each_days_speed_and_accuracy():
+    order = SEQUENCE["en"]
+    sessions = [
+        {"at": 1_700_000_000, "lang": "en", "wcpm": 10, "accuracy": 0.7, "changes": []},
+        {"at": 1_700_000_600, "lang": "en", "wcpm": 20, "accuracy": 0.9, "changes": []},  # same day: median
+        {"at": 1_700_200_000, "lang": "en", "changes": []},  # no speed that day (a letters round)
+    ]
+    t = growth("en", {u: UnitState("mastered") for u in order[:5]}, sessions)["timeline"]
+    assert [(p["wcpm"], p["accuracy"]) for p in t] == [(15, 0.8), (None, None)]
+
+
 def test_a_slip_back_shows_as_one_fewer_then_more():
     order = SEQUENCE["en"]
     units = {u: UnitState("mastered") for u in order[:10]}

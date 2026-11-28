@@ -4,6 +4,7 @@ import type { components } from '../api-types'
 import { api, type Language } from '../api'
 import { DotLoader } from './DotLoader'
 import { bi } from '../ui'
+import { Stat } from './Stat'
 
 type Progress = components['schemas']['MathsProgressOut']
 type Problem = components['schemas']['MathsProblemOut']
@@ -37,7 +38,7 @@ const MISTAKE = {
 } as const
 
 // athena/maths.py LEVELS
-const LEVEL = {
+export const MATHS_LEVEL = {
   1: { ne: 'जोड, ५ सम्म', en: 'adding up to 5' },
   2: { ne: 'जोड र घटाउ, १० सम्म', en: 'adding and taking away up to 10' },
   3: { ne: 'जोड र घटाउ, २० सम्म', en: 'adding and taking away up to 20' },
@@ -47,15 +48,6 @@ const LEVEL = {
 } as const
 
 const pct = (x: number | null | undefined) => (x == null ? '—' : `${Math.round(x * 100)}%`)
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-md border border-line bg-card p-4">
-      <div className="text-caption text-ink-3">{label}</div>
-      <div className="font-mono text-stat font-medium tabular-nums">{value}</div>
-    </div>
-  )
-}
 
 function Outcome({ p }: { p: Problem }) {
   if (!p.answers.length) return <span className="text-ink-3">— not answered</span>
@@ -96,8 +88,8 @@ export function MathsProgress({
             {!!m.by_op['×']?.problems && <Stat label={`${OP['×'].ne} · ${OP['×'].en}`} value={pct(m.by_op['×'].first_try)} />}
           </div>
           <p className="m-0 mb-1 text-body">
-            <span className="font-mono tabular-nums">Level {m.level} / {Object.keys(LEVEL).length}</span> · {LEVEL[m.level as keyof typeof LEVEL]?.en} ·{' '}
-            <span className="font-story-ne">{LEVEL[m.level as keyof typeof LEVEL]?.ne}</span>
+            <span className="font-mono tabular-nums">Level {m.level} / {Object.keys(MATHS_LEVEL).length}</span> · {MATHS_LEVEL[m.level as keyof typeof MATHS_LEVEL]?.en} ·{' '}
+            <span className="font-story-ne">{MATHS_LEVEL[m.level as keyof typeof MATHS_LEVEL]?.ne}</span>
           </p>
           <p className="m-0 mb-4 text-small text-ink-3">
             The level rises after 4 of 5 right on the first try without a long wait, and steps back after 3 misses

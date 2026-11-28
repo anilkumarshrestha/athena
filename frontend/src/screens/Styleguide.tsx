@@ -16,6 +16,8 @@ import { QuestPath } from '../components/QuestPath'
 import { FriendsInput } from '../components/FriendsInput'
 import { ClapIcon } from '../components/ClapIcon'
 import { Celebration } from '../components/Celebration'
+import { Tabs } from '../components/Tabs'
+import { Stat } from '../components/Stat'
 import { jingle } from '../sound'
 import { SwitchReaders } from '../components/SwitchReaders'
 import type { Friend } from '../profileChoices'
@@ -456,6 +458,10 @@ export function Styleguide() {
         {cheer > 0 && <Celebration key={cheer} buddyPic="/api/pictures/ne/बिरालो" />}
       </Section>
 
+      <Section id="tabs" title="Tabs and Stat (§6.22, §6.23)">
+        <TabsDemo />
+      </Section>
+
       <Section id="storywait" title="StoryWait (§6.9)">
         <StoryWait
           lang="ne"
@@ -475,5 +481,26 @@ export function Styleguide() {
         </Panel>
       </Section>
     </main>
+  )
+}
+
+function TabsDemo() {
+  const [tab, setTab] = useState<'today' | 'progress' | 'stories' | 'settings'>('today')
+  const [lang, setLang] = useState<'ne' | 'en'>('ne')
+  return (
+    <Panel>
+      <Tabs label="Sections" value={tab} onChange={setTab} className="mb-4" tabs={[
+        { id: 'today', label: 'Today' }, { id: 'progress', label: 'Progress' },
+        { id: 'stories', label: 'Stories', count: 12 }, { id: 'settings', label: 'Settings' },
+      ]} />
+      <Tabs size="sm" label="Language" value={lang} onChange={setLang} className="mb-4"
+        tabs={[{ id: 'ne', label: 'नेपाली पढाइ' }, { id: 'en', label: 'English reading' }]} />
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Stat label="Stories" value="5" />
+        <Stat label="Words read" value="312" />
+        <Stat label="Accuracy" value="86%" />
+        <Stat label="Letters mastered" value="24 / 69" hint="4 more to Level 5" />
+      </div>
+    </Panel>
   )
 }

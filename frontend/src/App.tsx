@@ -7,7 +7,7 @@ import { DiagnosticScreen } from './screens/DiagnosticScreen'
 import { LearnerPick } from './screens/LearnerPick'
 import { MasteryScreen } from './screens/MasteryScreen'
 import { MathsScreen } from './screens/MathsScreen'
-import { ParentScreen } from './screens/ParentScreen'
+import { ParentScreen, type ParentTab } from './screens/ParentScreen'
 import { StoryReview } from './screens/StoryReview'
 import { StoryScreen } from './screens/StoryScreen'
 import { ChildHome } from './screens/ChildHome'
@@ -36,7 +36,7 @@ type Route =
   | { name: 'new' }
   | { name: 'check'; learnerId: string; lang: Language }
   | { name: 'mastery'; learnerId: string }
-  | { name: 'parent'; learnerId: string }
+  | { name: 'parent'; learnerId: string; tab: ParentTab }
   | { name: 'review'; learnerId: string; storyId: string }
   | { name: 'story'; learnerId: string; lang: Language }
   | { name: 'maths'; learnerId: string; lang: Language }
@@ -70,8 +70,8 @@ function parse(path: string): Route {
   if (mm) return { name: 'mastery', learnerId: mm[1] }
   const rv = p.match(/^\/parent\/([\w-]+)\/story\/([\w-]+)$/)
   if (rv) return { name: 'review', learnerId: rv[1], storyId: rv[2] }
-  const pm = p.match(/^\/parent\/([\w-]+)$/)
-  if (pm) return { name: 'parent', learnerId: pm[1] }
+  const pm = p.match(/^\/parent\/([\w-]+)(?:\/(today|progress|stories|settings))?$/)
+  if (pm) return { name: 'parent', learnerId: pm[1], tab: (pm[2] ?? 'today') as ParentTab }
   const mt = p.match(/^\/maths\/([\w-]+)\/(ne|en)$/)
   if (mt) return { name: 'maths', learnerId: mt[1], lang: mt[2] as Language }
   const cl = p.match(/^\/clap\/([\w-]+)\/(ne|en)$/)
@@ -136,7 +136,7 @@ export default function App() {
       />
     )
   if (route.name === 'review')
-    return <ParentGate onBack={() => go('/grownups')}><StoryReview learnerId={route.learnerId} storyId={route.storyId} onBack={() => go(`/parent/${route.learnerId}`)} /></ParentGate>
+    return <ParentGate onBack={() => go('/grownups')}><StoryReview learnerId={route.learnerId} storyId={route.storyId} onBack={() => go(`/parent/${route.learnerId}/stories`)} /></ParentGate>
   const grownups = () => go('/grownups')
   if (route.name === 'grownups') return <ParentGate onBack={() => go('/app')}><GrownUps onBack={() => (passNextGate(), go('/switch'))} /></ParentGate>
   if (route.name === 'child') return <ChildHome key={route.learnerId} learnerId={route.learnerId} onSwitch={() => go('/switch')} />
@@ -146,7 +146,7 @@ export default function App() {
   if (route.name === 'done') return <DoneScreen key={route.learnerId} learnerId={route.learnerId} onHome={() => go(`/child/${route.learnerId}`)} />
   if (route.name === 'switch') return <ParentGate always art={<SwitchReadersHere />} onBack={() => back('/app')}><LearnerPick mode="switch" /></ParentGate>
   if (route.name === 'parent')
-    return <ParentGate onBack={grownups}><ParentScreen learnerId={route.learnerId} onBack={grownups} /></ParentGate>
+    return <ParentGate onBack={grownups}><ParentScreen learnerId={route.learnerId} tab={route.tab} onBack={grownups} /></ParentGate>
   if (route.name === 'mastery')
     return <ParentGate onBack={grownups}><MasteryScreen learnerId={route.learnerId} onBack={grownups} /></ParentGate>
   if (route.name === 'clap')

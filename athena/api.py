@@ -628,6 +628,8 @@ class GrowthPoint(BaseModel):
     day: str
     mastered: int
     level: int
+    wcpm: float | None = None  # that day's words correct a minute (median), when read aloud
+    accuracy: float | None = None  # that day's share of words read right (median)
 
 
 class GrowthNow(BaseModel):

@@ -42,10 +42,20 @@ def growth(language: str, units: dict[str, UnitState], sessions: list[dict], now
     after.reverse()
     start = len(m)
     # one point per day (the day's last reading): the line parents see
+    # plus that day's reading speed and accuracy (median of the day's readings), for the speed line
     days: dict[str, dict] = {}
+    speeds: dict[str, list[float]] = {}
+    accs: dict[str, list[float]] = {}
     for s, n in zip(ss, after):
         d = datetime.fromtimestamp(s["at"]).date().isoformat()
         days[d] = {"day": d, "mastered": n, "level": level_of(language, n)}
+        if s.get("wcpm"):
+            speeds.setdefault(d, []).append(s["wcpm"])
+        if s.get("accuracy") is not None:
+            accs.setdefault(d, []).append(s["accuracy"])
+    for d, p in days.items():
+        p["wcpm"] = round(median(speeds[d]), 1) if d in speeds else None
+        p["accuracy"] = round(median(accs[d]), 2) if d in accs else None
     reads = [s["wcpm"] for s in ss if s.get("wcpm")]
     now_count = after[-1] if after else start
     return {

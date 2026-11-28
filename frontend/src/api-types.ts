@@ -1646,6 +1646,10 @@ export interface components {
             mastered: number;
             /** Level */
             level: number;
+            /** Wcpm */
+            wcpm?: number | null;
+            /** Accuracy */
+            accuracy?: number | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {

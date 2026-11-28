@@ -222,7 +222,7 @@ export type Growth = {
   speed_start: number | null
   speed_now: number | null
   benchmark: number
-  timeline: { day: string; mastered: number; level: number }[]
+  timeline: { day: string; mastered: number; level: number; wcpm?: number | null; accuracy?: number | null }[]
   days_per_week: number
   reading_time: number // minutes after midnight
   understood: number // story questions right on the first tap ...

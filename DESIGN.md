@@ -729,6 +729,48 @@ a solved maths problem ("Well done!"), and the done-for-today screen. It is the 
   and written praise carry the message. It plays alongside the existing jingle, never a new sound.
 - Reduced motion: no confetti; the buddy just shows still for 2.4s and goes.
 
+### 6.22 `Tabs` (adult)
+
+Splits a long adult page into a few short ones (parent view, teacher view). Adult surface only.
+
+```ts
+{ tabs: { id: string; label: string; count?: number }[]; value: string; onChange: (id) => void;
+  size?: 'md' | 'sm'; label: string } // label = aria-label of the tablist
+```
+
+- `md` (page sections): a row of `body` buttons on a 1px `line` bottom rule, 40px min height,
+  16px side padding. Selected: `ink` text, weight 600 and a 2px `primary` bar under it; others
+  `ink-2`, weight 400, no bar. Selection differs by bar + weight, never colour alone. On a phone the
+  row scrolls sideways; it never wraps. An optional `count` shows after the label in mono `ink-3`.
+- `sm` (language switch inside a tab): a segmented control on `paper-sunken`, `radius-md`, 4px
+  inset. Selected segment: `card` fill + 1px `line-strong` border + weight 600; others no fill and
+  no border. Hidden when there is only one option (a one-language child sees no switch).
+- `role="tablist"` / `role="tab"` / `aria-selected`; ←/→ move between tabs, Home/End jump to the
+  ends. The selected tab is the only one in the tab order. No animation beyond the 150ms colour change.
+
+### 6.23 `Stat` (adult)
+
+One number with its label: `card`, 1px `line`, `radius-md`, 16px padding; `caption` label in
+`ink-3`, value in `stat` (mono, `tabular-nums`). An optional `hint` line (`small`, `ink-3`) under the
+value. Laid out 2 across on a phone, up to 4 across from `md`.
+
+
+### 6.24 Parent charts: `DayBars` and `SpeedChart`
+
+Both sit in the parent view's Progress tab (§7) and follow §2 dataviz: one `primary` series,
+`line` gridlines, `ink-3` axis text 12px, numbers in mono `tabular-nums`.
+- `DayBars`: stories per day for the last 7 days, today on the right. Each bar has its count over it
+  and its day letter under it (Nepali or English day names, by the UI language); today's letter is
+  `ink` and weight 600. A day with no story is a flat `line-strong` outline, not a missing bar.
+  Heights scale to the week's busiest day. No axis is needed.
+- `SpeedChart`: words correct a minute, one point per reading day (the day's median, from
+  `/growth` `timeline[].wcpm`). A 2px line with 8px markers on a 2px `card` ring; the guide (45 Nepali,
+  60 English) as a 1px dashed `ink-3` line labelled "guide"; direct labels on the first and last
+  value only. A sentence above says the change in words ("went from 19 to 35 words a minute over 6
+  reading days"), plus "a guide, not a test". Hover or tap: a crosshair and a `shadow-float` tooltip
+  (day, words a minute, accuracy). A closed "Show as a table" gives every number. Fewer than two
+  days: a one-line note instead of a chart.
+
 ---
 
 ## 7. Screens (composition only)
@@ -739,9 +781,10 @@ a solved maths problem ("Well done!"), and the done-for-today screen. It is the 
 | Child home | Child | Reading tiles with a `full` `StageBadge` per language; maths tiles keep `LevelStars` |
 | Story / read | Child | One screen, never scrolls: full-page `StoryCard` (`fit`, §6.5), `WordToken`; `StoryWait` while the story is written; then questions, then the result, one at a time |
 | Result | Child | After the questions, its own screen: praise, `LevelUpCard` when the child moved forward, `StageBadge`, `lg` `UnitChip`s that changed; pinned Read it again + one way on |
-| Mastery | Adult | `MasteryGrid` (ne/en tabs) + `SkillGraph` (next units, units waiting with each prerequisite as icon + "known"/"not yet", maths chain of status cards: icon + word) + `MathsProgress` with `detail` (every recent problem, the child's taps, outcome as icon + word) |
+| For grown-ups | Adult | "Children": one card per child (avatar, names, `StageBadge` per language; the card opens the parent view, a quiet "Teacher view" link beside it); "Settings": account + family code + this device in a 2-up grid (1 up on phone) |
+| Mastery | Adult | Read-only. `Stat` row (reading level, maths level, last sessions); the rules in a closed `<details>`; `sm` `Tabs` for the languages the child learns; `md` `Tabs` Letters · Next up · Maths. Letters: `MasteryGrid`; Next up: `SkillGraph`; Maths: `MathsProgress` with `detail`. Parts: `MasteryGrid` + `SkillGraph` (next units, units waiting with each prerequisite as icon + "known"/"not yet", maths chain of status cards: icon + word) + `MathsProgress` with `detail` (every recent problem, the child's taps, outcome as icon + word) |
 | Teach the cat | Child | Cat avatar (`sun` ring) + speech bubble (`sun-soft`), story of `WordToken`s (caught = `self_corrected`, shown = `substituted`, shape not colour alone), "cat reads" button, found counter. Maths: the cat's answer bubble, then ✓ / ✗ tiles (icon + word) |
-| Parent | Adult | Stat row, `UnitChip`s, `MathsProgress` (week stats, struggle callout, mistake kinds with a home tip), `ProfileSettings` (§6.18), `ContentControls` (on/off cards with a check mark and the word On/Off; theme chips ticked to avoid) |
+| Parent | Adult | `md` `Tabs` Today · Progress · Stories · Settings (in the URL: `/parent/<id>/<tab>`), `sm` language `Tabs` at the top of Today and Progress. Today: `GrowthCard`, `AskYourChild`, struggle callout, home activities. Progress: `Stat` rows, `DayBars`, `SpeedChart` (§6.24), `UnitChip`s, `ProfileInsights`, `MathsProgress`. Stories: the story log. Settings: `PlanCard`, daily time, `ProfileSettings`, `ContentControls`, delete learner. Parts: `Stat` row, `UnitChip`s, `MathsProgress` (week stats, struggle callout, mistake kinds with a home tip), `ProfileSettings` (§6.18), `ContentControls` (on/off cards with a check mark and the word On/Off; theme chips ticked to avoid) |
 | Generation detail | Adult | `VerifierLog` + illustration thumb + cost/latency stats |
 | Teacher | Adult | Learner × unit heatmap table built from `sm` `UnitChip`s, sticky first column |
 | Eval | Adult | Stat row + two-series bar chart (§2 dataviz) |
