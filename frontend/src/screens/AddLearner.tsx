@@ -7,6 +7,7 @@ import { phraseUrl, useSayOnShow, type PhraseKey } from '../speech'
 import { bi, uiLang } from '../ui'
 import { ACTIVITIES, AGES, ANIMALS, AVATARS, BUDDIES, FOODS, GENDERS, LANGS, SETTINGS, pic, type Create, type Friend, type Tile } from '../profileChoices'
 import { FriendsInput, cleanFriends, friendsOk } from '../components/FriendsInput'
+import { NepaliNameNote, useNepaliName } from '../nepaliName'
 
 // Onboarding, one question per screen (like Duolingo ABC): the reading buddy asks, the
 // grown-up and child tap big picture tiles, a bar shows how far along they are. Every answer
@@ -69,6 +70,7 @@ export function AddLearner({ onDone, onBack }: { onDone: (learnerId: string, lan
   const [a, setA] = useState<Answers>({ nameNe: '', nameEn: '', friends: [{ name_ne: '', name_en: '', gender: 'unspecified' }] })
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const nepali = useNepaliName(a.nameEn, a.nameNe, (v) => setA((x) => ({ ...x, nameNe: v })))
   const step = STEPS[i]
   const tiles = TILES[step.key]
   const buddyPic = BUDDIES.find((b) => b.id === a.buddy)?.pic ?? pic('बिरालो')
@@ -151,25 +153,27 @@ export function AddLearner({ onDone, onBack }: { onDone: (learnerId: string, lan
         <>
           <div className="mb-6 grid gap-4 sm:grid-cols-2">
             <label className="block">
-              <span className="mb-2 block text-h3 font-semibold">नाम (नेपालीमा)</span>
-              <input className={`${input} font-story-ne`} value={a.nameNe} onChange={(e) => setA({ ...a, nameNe: e.target.value })} placeholder="सीता" lang="ne" maxLength={20} />
+              <span className="mb-2 block text-h3 font-semibold">Name (English)</span>
+              <input className={`${input} font-story-en`} value={a.nameEn} onChange={(e) => setA((x) => ({ ...x, nameEn: e.target.value }))}
+                onBlur={nepali.onEnglishBlur} placeholder="Sita" maxLength={20} />
             </label>
             <label className="block">
-              <span className="mb-2 block text-h3 font-semibold">Name (English)</span>
-              <input className={`${input} font-story-en`} value={a.nameEn} onChange={(e) => setA({ ...a, nameEn: e.target.value })} placeholder="Sita" maxLength={20} />
+              <span className="mb-2 block text-h3 font-semibold">नाम (नेपालीमा)</span>
+              <input className={`${input} font-story-ne`} value={a.nameNe} onChange={(e) => setA((x) => ({ ...x, nameNe: e.target.value }))} placeholder="सीता" lang="ne" maxLength={20} />
+              <NepaliNameNote pending={nepali.pending} filled={nepali.filled} />
             </label>
           </div>
           <button type="button" disabled={!nameOk} onClick={next}
             className="flex min-h-16 w-full items-center justify-center gap-2 rounded-xl border-b-4 border-primary-hover bg-primary text-child-label font-bold text-on-primary active:translate-y-1 disabled:border-ink-3 disabled:bg-ink-4">
             {bi("अगाडि", "Next")} <ArrowRight size={26} />
           </button>
-          <p className="m-0 mt-2 text-small text-ink-3">First name only. Nepali in Devanagari, English in letters A–Z.</p>
+          <p className="m-0 mt-2 text-small text-ink-3">First name only. Type it in English (A–Z); the Nepali spelling is filled in for you to check.</p>
         </>
       )}
 
       {step.key === 'friends' && (
         <>
-          <FriendsInput value={a.friends} onChange={(friends) => setA({ ...a, friends })} />
+          <FriendsInput value={a.friends} onChange={(friends) => setA((x) => ({ ...x, friends }))} />
           <div className="mt-6 flex items-center gap-3">
             <button type="button" onClick={() => { setA({ ...a, friends: [] }); next() }}
               className="flex min-h-tap-core items-center rounded-xl px-4 text-child-label font-semibold text-ink-2 hover:bg-paper-sunken">

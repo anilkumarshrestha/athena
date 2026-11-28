@@ -1,10 +1,12 @@
 import { Check, Plus, X } from 'lucide-react'
 import type { Friend } from '../profileChoices'
+import { NepaliNameNote, useNepaliName } from '../nepaliName'
 import { bi } from '../ui'
 
 // Up to 3 best friends (DESIGN.md §6.18): first name in Nepali, English or both, and an optional
-// boy/girl (Nepali verbs agree with it). A friend is only in stories of a script given. Names
-// reach the model prompt, so the same rules as the child's own name (checked again on the server).
+// boy/girl (Nepali verbs agree with it). English box first: the Nepali spelling is filled in.
+// A friend is only in stories of a script given. Names reach the model prompt, so the same rules
+// as the child's own name (checked again on the server).
 
 export const MAX_FRIENDS = 3
 const NE = /^[ऀ-ॿ ]+$/
@@ -44,47 +46,10 @@ export function FriendsInput({ value, onChange, size = 'child' }: {
 
   return (
     <div className="grid gap-3">
-      {rows.map((r, i) => {
-        const badNe = !neOk(r.name_ne)
-        const badEn = !enOk(r.name_en)
-        return (
-          <fieldset key={i} className="m-0 grid gap-2 rounded-md border border-line bg-card p-3">
-            <legend className="px-1 text-small text-ink-3">{bi(`साथी ${i + 1}`, `Friend ${i + 1}`)}</legend>
-            <div className="grid gap-2 sm:grid-cols-2">
-              <label className="block">
-                <span className="mb-1 block text-small text-ink-2">नाम (नेपालीमा)</span>
-                <input className={`${input} font-story-ne ${badNe ? 'border-omitted' : 'border-line-strong'}`} lang="ne" maxLength={20}
-                  value={r.name_ne} placeholder="रीता" aria-invalid={badNe} onChange={(e) => set(i, { name_ne: e.target.value })} />
-              </label>
-              <label className="block">
-                <span className="mb-1 block text-small text-ink-2">Name (English)</span>
-                <input className={`${input} font-story-en ${badEn ? 'border-omitted' : 'border-line-strong'}`} maxLength={20}
-                  value={r.name_en} placeholder="Rita" aria-invalid={badEn} onChange={(e) => set(i, { name_en: e.target.value })} />
-              </label>
-            </div>
-            {(badNe || badEn) && (
-              <p className="m-0 flex items-center gap-1 text-small text-omitted">
-                <X size={16} /> {badNe ? 'Nepali box: Devanagari letters only.' : 'English box: letters A–Z only.'}
-              </p>
-            )}
-            <div className="flex flex-wrap items-center gap-2">
-              {GENDER.map((g) => {
-                const on = r.gender === g.id
-                return (
-                  <button key={g.id} type="button" aria-pressed={on} className={chip(on)}
-                    onClick={() => set(i, { gender: on ? 'unspecified' : g.id })}>
-                    {on && <Check size={16} />} <span className="font-story-ne">{g.ne}</span> · {g.en}
-                  </button>
-                )
-              })}
-              <button type="button" onClick={() => onChange(rows.filter((_, j) => j !== i))}
-                className={`ml-auto flex items-center gap-1 rounded-md px-3 text-ink-2 hover:bg-paper-sunken ${big ? 'min-h-tap-core' : 'min-h-10'} text-body`}>
-                <X size={18} /> {bi('हटाउनुहोस्', 'Remove')}
-              </button>
-            </div>
-          </fieldset>
-        )
-      })}
+      {rows.map((r, i) => (
+        <FriendRow key={i} n={i + 1} row={r} big={big} input={input} chip={chip}
+          onSet={(patch) => set(i, patch)} onRemove={() => onChange(rows.filter((_, j) => j !== i))} />
+      ))}
       {rows.length < MAX_FRIENDS && (
         <button type="button" onClick={() => onChange([...rows, { name_ne: '', name_en: '', gender: 'unspecified' }])}
           className={`flex items-center justify-center gap-2 rounded-md border-2 border-dashed border-line-strong text-ink-2 hover:bg-paper-sunken ${
@@ -93,5 +58,58 @@ export function FriendsInput({ value, onChange, size = 'child' }: {
         </button>
       )}
     </div>
+  )
+}
+
+function FriendRow({ n, row: r, big, input, chip, onSet, onRemove }: {
+  n: number
+  row: Row
+  big: boolean
+  input: string
+  chip: (on: boolean) => string
+  onSet: (patch: Partial<Row>) => void
+  onRemove: () => void
+}) {
+  const nepali = useNepaliName(r.name_en, r.name_ne, (v) => onSet({ name_ne: v }))
+  const badNe = !neOk(r.name_ne)
+  const badEn = !enOk(r.name_en)
+  return (
+    <fieldset className="m-0 grid gap-2 rounded-md border border-line bg-card p-3">
+      <legend className="px-1 text-small text-ink-3">{bi(`साथी ${n}`, `Friend ${n}`)}</legend>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <label className="block">
+          <span className="mb-1 block text-small text-ink-2">Name (English)</span>
+          <input className={`${input} font-story-en ${badEn ? 'border-omitted' : 'border-line-strong'}`} maxLength={20}
+            value={r.name_en} placeholder="Rita" aria-invalid={badEn} onChange={(e) => onSet({ name_en: e.target.value })}
+            onBlur={nepali.onEnglishBlur} />
+        </label>
+        <label className="block">
+          <span className="mb-1 block text-small text-ink-2">नाम (नेपालीमा)</span>
+          <input className={`${input} font-story-ne ${badNe ? 'border-omitted' : 'border-line-strong'}`} lang="ne" maxLength={20}
+            value={r.name_ne} placeholder="रीता" aria-invalid={badNe} onChange={(e) => onSet({ name_ne: e.target.value })} />
+          <NepaliNameNote pending={nepali.pending} filled={nepali.filled} />
+        </label>
+      </div>
+      {(badNe || badEn) && (
+        <p className="m-0 flex items-center gap-1 text-small text-omitted">
+          <X size={16} /> {badNe ? 'Nepali box: Devanagari letters only.' : 'English box: letters A–Z only.'}
+        </p>
+      )}
+      <div className="flex flex-wrap items-center gap-2">
+        {GENDER.map((g) => {
+          const on = r.gender === g.id
+          return (
+            <button key={g.id} type="button" aria-pressed={on} className={chip(on)}
+              onClick={() => onSet({ gender: on ? 'unspecified' : g.id })}>
+              {on && <Check size={16} />} <span className="font-story-ne">{g.ne}</span> · {g.en}
+            </button>
+          )
+        })}
+        <button type="button" onClick={onRemove}
+          className={`ml-auto flex items-center gap-1 rounded-md px-3 text-ink-2 hover:bg-paper-sunken ${big ? 'min-h-tap-core' : 'min-h-10'} text-body`}>
+          <X size={18} /> {bi('हटाउनुहोस्', 'Remove')}
+        </button>
+      </div>
+    </fieldset>
   )
 }

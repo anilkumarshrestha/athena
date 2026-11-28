@@ -157,6 +157,8 @@ export const api = {
       json<components['schemas']['RetryOut']>,
     )
   },
+  nepaliName: (en: string) =>
+    fetch(`/api/name/nepali?en=${encodeURIComponent(en)}`).then(json<components['schemas']['NepaliNameOut']>),
   createLearner: (body: components['schemas']['LearnerCreate']) =>
     fetch('/api/learners', {
       method: 'POST',

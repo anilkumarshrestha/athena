@@ -6,7 +6,7 @@ from pathlib import Path
 
 import asyncio
 
-from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile, WebSocket, WebSocketDisconnect
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -38,7 +38,7 @@ from athena.ratelimit import RateLimit
 from athena.profile import (ANIMALS, SETTINGS, ActivityId, AgeId, AnimalId, AvatarId, BuddyId, FoodId, GenderId, GoalId,
                             LanguagesId, SettingId, StartId, avatar_of, avatar_url, buddy, personal_themes)
 from athena.store import Learner, Story, new_learner, store
-from athena.verifier.nepali import DecomposeError, decompose, normalize
+from athena.names import devanagari_name
 
 log = logging.getLogger("athena")
 app = FastAPI(title="Athena")
@@ -101,17 +101,6 @@ class LearnerOut(BaseModel):
 
 
 EN_NAME = r"^[A-Za-z][A-Za-z ]*$"
-
-
-def devanagari_name(v: str) -> str:
-    """A first name in Devanagari letters only, well formed (it reaches the model prompt)."""
-    v = normalize(v.strip())
-    try:
-        for part in v.split():
-            decompose(part)
-    except DecomposeError as e:
-        raise ValueError("name must be written in Devanagari") from e
-    return v
 
 
 class FriendIn(BaseModel):
@@ -2237,6 +2226,25 @@ class GlossLine(BaseModel):
 class GlossOut(BaseModel):
     title: GlossLine
     sentences: list[GlossLine]
+
+
+class NepaliNameOut(BaseModel):
+    ne: str  # "" when no good spelling came back: the grown-up types it
+
+
+name_limit = RateLimit(per_ip=30, global_=200)
+
+
+@app.get("/api/name/nepali", response_model=NepaliNameOut, dependencies=[Depends(name_limit)])
+def nepali_name(en: str = Query(min_length=1, max_length=20, pattern=EN_NAME)) -> NepaliNameOut:
+    """Onboarding asks the English name first: this suggests the Nepali spelling, which can be edited."""
+    from athena.names import to_nepali
+
+    try:
+        return NepaliNameOut(ne=to_nepali(en))
+    except Exception:  # noqa: BLE001 - model unavailable: the grown-up types the Nepali name
+        log.warning("nepali name failed")
+        raise HTTPException(503, "Nepali spelling not available right now") from None
 
 
 gloss_limit = RateLimit(per_ip=20, global_=120)

@@ -966,6 +966,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/name/nepali": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Nepali Name
+         * @description Onboarding asks the English name first: this suggests the Nepali spelling, which can be edited.
+         */
+        get: operations["nepali_name_api_name_nepali_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stories/{story_id}/gloss": {
         parameters: {
             query?: never;
@@ -1206,6 +1226,27 @@ export interface paths {
          *     card learns which way works for this child.
          */
         post: operations["word_retry_api_stories__story_id__words__index__read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/learners/{learner_id}/current/{language}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Current Story
+         * @description Today's story the child opened but didn't finish reading (UX_AUDIT §9 B2): coming back
+         *     opens it again, instead of a new choice and a new story to write. None if there isn't one.
+         */
+        get: operations["current_story_api_learners__learner_id__current__language__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2009,6 +2050,11 @@ export interface components {
             start: number;
             /** End */
             end: number;
+        };
+        /** NepaliNameOut */
+        NepaliNameOut: {
+            /** Ne */
+            ne: string;
         };
         /** PaceOut */
         PaceOut: {
@@ -4088,6 +4134,37 @@ export interface operations {
             };
         };
     };
+    nepali_name_api_name_nepali_get: {
+        parameters: {
+            query: {
+                en: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NepaliNameOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     story_gloss_api_stories__story_id__gloss_get: {
         parameters: {
             query?: never;
@@ -4503,6 +4580,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RetryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    current_story_api_learners__learner_id__current__language__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                learner_id: string;
+                language: "ne" | "en";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoryOut"] | null;
                 };
             };
             /** @description Validation Error */

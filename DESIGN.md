@@ -662,6 +662,12 @@ After the first reading of a story (UX_AUDIT §8.5, `athena/questions.py`). Chil
   A wrong-script name gets an `omitted` border plus a cross icon and a sentence saying which box,
   never colour alone. "Add a friend" is a dashed `line-strong` button while fewer than 3. Sizes:
   `child` (onboarding: 56px boxes, `tap-core` buttons, `child-label`) and `adult` (40px, `body`).
+- English first, Nepali filled in (`useNepaliName`, also the onboarding name step): the English
+  box comes first; ~0.5s after typing stops (or on leaving the box) the Nepali box is filled with
+  a suggested Devanagari spelling (`/api/name/nepali`). While waiting, `ink-3` `small` text
+  "नेपालीमा लेख्दै… · Writing in Nepali…"; under a filled box, "Filled in for you, fix it if
+  needed". The suggestion never replaces a Nepali name the grown-up typed or changed; no
+  suggestion (offline, model down) leaves the box empty to type, with no error shown.
 - Onboarding step "Who are your best friends?" after "What do you love doing?": one empty row,
   Skip + Next (Next disabled while a box is wrong).
 - `ProfileSettings` (Parent, adult surface, above `ContentControls`): a row of small chips per
