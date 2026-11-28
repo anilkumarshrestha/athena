@@ -232,6 +232,15 @@ including story words (via padding). No small close buttons on the child surface
 **Sound.** Like motion, sound carries meaning only (`frontend/src/sound.ts`, synthesised, no files).
 - Short (< 0.5 s), soft, warm tones: pop (tap), click (record start/stop), chime (reading scored,
   retry right), sparkle (new letters), plop (hop to the next stone), a 4-note tune (river crossed).
+- **`cheer`, the one longer effect (~1 s)**: Athena's signature "you did it" sound. A soft rising bell
+  arpeggio (G5 C6 E6 G6) ending on a held, slowly fading C7 shimmer; quieter than the river tune.
+  Always the same motif, so a child learns it. Only with the `Celebration` (§6.21): a "great" reading,
+  a solved maths problem, done for today. No crowd, no cheering voices.
+- **Jingles** (the Lyria `story_done` and `cat` files in `/music`, made once by `scripts/make_music.py`)
+  are decoded ahead of time (preloaded when the screen opens) and played through Web Audio with a short
+  fade-in, so they start on time without a click. The story jingle starts the moment the spoken praise
+  ends (not on a timer), ducks to a low level under any spoken line that follows, and fades out at once
+  when the microphone opens.
 - **Never a "wrong" sound.** A miss is silent, exactly like the visuals.
 - **Silent while the microphone records** (the effect would be recorded and confuse speech-to-text).
 - A mute toggle for parents and classrooms, remembered on the device. Spoken praise and word audio are
@@ -498,7 +507,7 @@ still; the one cheer is the `Celebration` (§6.21) that plays with "Great readin
 - `sun-soft` card, `radius-lg`, `sun-edge` 1px border, icon (32px) + one line in `child-label`.
 - Lines, any that apply: "You reached Level 5!" (level up, `LevelNumber`); "Bigger stories now!"
   (story size up, `BookOpen`); "New letters learned" followed by `lg` `UnitChip`s (mastered).
-- Plays the existing `story_done` jingle only, never a new sound.
+- Adds no sound of its own: the `Celebration`'s `cheer` and the `story_done` jingle mark the moment.
 
 ### 6.9 `StoryWait`
 
@@ -726,7 +735,8 @@ a solved maths problem ("Well done!"), and the done-for-today screen. It is the 
 - At the same time 28 confetti pieces (`sun`, `coral`, `leaf`, `sky`, `primary`; small rounded bars
   and dots) fall once from the top with a little drift and spin, 1.9s, staggered up to 400ms.
 - Then it is gone. Never loops, never blocks a tap (`pointer-events: none`), `aria-hidden`: the spoken
-  and written praise carry the message. It plays alongside the existing jingle, never a new sound.
+  and written praise carry the message. Its sound is `cheer` (§4), at the moment it appears; after a
+  "great" reading the `story_done` jingle follows the spoken praise.
 - Reduced motion: no confetti; the buddy just shows still for 2.4s and goes.
 
 ### 6.22 `Tabs` (adult)

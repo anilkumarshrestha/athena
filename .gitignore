@@ -32,3 +32,11 @@ presentation/
 state/
 media/tts/
 media/pictures/
+
+# claude code
+.claude/
+CLAUDE.md
+PLAN.md
+
+# graphify knowledge graph (local only)
+graphify-out/

@@ -92,7 +92,7 @@ Live tracker. PLAN.md is the plan; this is the state. Update on every commit.
 - [ ] Item 6: spoken guidance for pre-readers (skipped for now)
 
 ## Tech debt / decisions pending
-- [ ] Vertex quota: 429s above ~2 concurrent on gemini-3.8-flash (asia-south1). Request increase before public demo
+- [ ] Vertex quota: 429s above ~2 concurrent on gemini-3.8-flash (asia-south1). Gemini now on the `global` endpoint (2026-11-28), separate quota: re-test concurrency, request increase before public demo if it still 429s
 - [ ] Gemma not served on Vertex as plain API → Model Garden GPU endpoint or Flash-Lite as cheap tier (H10)
 - [x] ~~Move generation to Vertex AI~~ done (AQ. Vertex key)
 - [x] Firestore store (STORE_BACKEND=firestore; round trip tested against real DB)
@@ -170,7 +170,12 @@ Findings: too easy for class 2-3; English and Nepali mixed ("Leoसंग"); pic
 - [x] P2 Theme = what the child picked: English food words; empty word list = not readable; unreadable favourite not offered; tile + picture from the story's own key word
 - [x] P3 Stories make sense: Flash-Lite coherence judge blocks and rewrites; pruned stories must pass it and keep the key word; single-subject templates; story mode from 25 readable words; eval metrics
 - [x] P4 Difficulty: 5-card tiers + screen/server pass rule match; story sizes 4-6; sentence tier; start = max(age floor, letter game incl. speed); faster climb; maths levels 4-5 + start level; teach and clap scale with story size
-- [ ] P4b Maths "times" (repeated adding 2x/5x/10x) for class 3: needs a × problem type (answer, meaning check, pictures)
+- [x] P4b Maths "times" for class 3: level 6 = equal groups, tables to 5 (answer, meaning check, templates, group pictures, one_group_off mistake, cat, skill mul5) — 6e3f07d
+- [ ] P4c You: review the Nepali × templates (`_ne_templates` in athena/maths.py: "सीतासँग ३ वटा थाल छन्। हरेक थालमा ४ वटा केरा छन्। जम्मा कति केरा छन्?") + a few model-written ones; log in eval/human_review.md
+- [ ] P4d Check the group-box pictures at 360px (up to 10 groups of 5) and put the equal-groups picture on /styleguide (DESIGN.md §6)
+- [ ] P4e Level-up line into level 6 still says "अब ठूला अङ्क! / Bigger numbers next!": add a "groups next" phrase (text + audio)
+- [ ] P4f Level 7: sharing equally (÷, no remainder, reuses the level-6 facts); level 8: × and ÷ mixed, tables to 10. Until then level 6 is × only (a level-5 child stops seeing + and −)
+- [ ] P4g eval/maths_eval.py: add level-6 presets
 - [x] P5a Eval after the fixes (eval/results, 2026-11-23, n=8 per language; old baseline 20261018-225811 n=50):
   - size 2: Nepali fallback 37.5% (old 32%), English 0% (old 2%); coherent 100% / 100%; theme word 88% / 83%; mixed script 0 / 0; ~$0.003 per story
   - size 4 (large letter sets): Nepali fallback 62.5%, English 37.5%; coherent 100%; theme word 88% / 88%; mixed script 0
@@ -227,3 +232,9 @@ Findings: too easy for class 2-3; English and Nepali mixed ("Leoसंग"); pic
 
 ## Before the Grand Finale (4th December)
 - [ ] Move deploy instance region to SG
+- [ ] Bigger ready-made shelf (run a few days before the demo; image quota is slow): top up to 10
+      stories per demo child and language, then commit `data/shelf/` and deploy.
+      `.venv/bin/python scripts/make_shelf.py --top-up --n 10 --only sita/ne --only sita/en --only ram/ne --only ram/en --only leo/en`
+      Read a few Nepali ones before committing (native review).
+- [ ] Quota: no adjustable Gemini quota in the console (checked 2026-11-27: shared quota), so
+      nothing to request. Keep the shelf + busy fallback plan; global endpoint optional.

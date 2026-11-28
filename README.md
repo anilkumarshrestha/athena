@@ -11,7 +11,7 @@ stuck, and the next story grows with them.
 > **Model proposes, code decides.** Gemini writes; a deterministic verifier checks every word.
 > In 400 evaluation stories, **0 words a child could not read** reached a child.
 
-**Live demo: https://athena-ybi3v6o5la-el.a.run.app** (Chrome recommended, allow the microphone)
+**Live demo: https://learnwithathena.app** (Chrome recommended, allow the microphone)
 
 ---
 
@@ -19,17 +19,18 @@ stuck, and the next story grows with them.
 
 1. Open the demo, press **Start**, then **Continue without an account**, then **Skip, try demo**.
    You get your own private copies of three demo children, each with a sample week of progress.
-2. Tap **Leo** → **English** and pick a story (the **✨ ready** one opens at once; any other is
-   written live while you warm up: tap a letter to hear "d for dog"). Press the microphone and read
-   the story aloud: words light up as you read, and turn green the moment you stop. Tap any word
-   for help ("t for tent, a for apple"). After reading, the level bar shows how close the next
-   reading level is.
+2. Tap **Leo** → **English**. The child's home is a quest map; today's reading is one path:
+   a short warm-up (tap a letter to hear "d for dog"), a story the child picks from three, one
+   game, then a Done screen. The story reads itself once, then it's the child's turn: press the
+   microphone and read aloud; words light up as you read. Tap any word for help ("t for tent,
+   a for apple"). Picture questions after the story check it was understood.
 3. Tap **Sita** → **नेपाली**. Every word uses only letters Sita knows. Press **Show in English**
    under the story to read it (romanised + translated).
-4. On a child's page try **Teach the cat** (the cat reads with mistakes and you catch them) and
-   **Clap the word** (tap the drum once for each part of a word, with music).
-5. Open **For grown-ups** (type the number words as digits), then a **Parent view**: the week,
-   what is hard, why each story was written, ideas for home, time and content controls.
+4. From **Play** try **Teach the buddy** (the child's reading buddy reads with mistakes and the
+   child catches them), **Clap the word** (tap once for each part of a word, with music) and maths.
+5. Open **For grown-ups** (type the number words as digits), then a **Parent view**: tabs for
+   Today, Progress (growth, reading speed, what is hard), Stories (why each was written) and
+   Settings (time, content controls, the child's answers, a reading plan for Google Calendar).
 
 The interface is in English by default; switch to नेपाली at the top of the page.
 
@@ -51,12 +52,13 @@ child, today, with exactly their letters, and proves it fits before showing it.
 |---|---|
 | **Assess** | A 2-minute, game-like letter check ("Help the bird cross the river!"): listen-and-tap cards, stops early when it has enough. Places the child's known letters and story level. |
 | **Profile** | Reading level 1–10 per language (with a progress bar to the next), letters mastered and practising, story size, maths level, pace (words per minute), mistake patterns (e.g. breathy vs plain letters घ/ग), what re-teaching works for this child, interests. |
-| **Adaptive lessons** | Stories written for the child's letters, about their favourite animal/food/game. The child picks one of three. Each story brings back up to three words the child recently misread (only if they can read them now), avoids the themes of the last stories, and its shape grows with level: repeated patterns, then a sequence, then a tiny plot with a line of speech. Maths word problems they can read. |
+| **Today's reading** | One short path a day on a quest-map home: warm-up, a story, one game, done. Every instruction is spoken (many children cannot read them yet), every tap makes a sound, core buttons are at least 76px. |
+| **Adaptive lessons** | Stories written for the child's letters, about their favourite animal/food/game, sometimes with one of their best friends in them. The child picks one of three. Each story brings back up to three words the child recently misread (only if they can read them now), avoids the themes of the last stories, and its shape grows with the story size (1–6): repeated patterns, then a sequence, then a plot with a line of speech. Start size comes from age and the letter game. Picture questions after each story check understanding. Maths word problems they can read, levels 1–6 (adding to 5 up to times tables to 5). |
 | **Detect confusion, re-teach differently** | Live follow-along notices long pauses and repeated mistakes on one letter, then opens a help card on its own: hear it, see its parts, see a picture, tie the letter to a known word ("ख, खीरको ख", "d for dog"). It learns which way works best for each child. Never says "wrong". |
-| **Teach the cat** | A child-sized Feynman technique: the cat reads with mistakes chosen from this child's own confusions, and the child catches them. |
+| **Teach the buddy** | A child-sized Feynman technique: the child's reading buddy reads with mistakes chosen from this child's own confusions, and the child taps the word it got wrong. In maths the buddy sometimes answers first and the child checks it. |
 | **Clap the word, with music** | Phonological awareness through rhythm: the child taps once for each part of a word (सी·ता, rab·bit), over a soft music bed. The first word shows itself first. Beats are counted in code. Music by Lyria, made once and shipped. |
 | **Mastery over time** | A letter is mastered after three good sessions and goes back to practice after two misses. New letters come in the order that unlocks the most new words (2.8× more readable words at 40 letters than the textbook order), respecting a skill graph (a conjunct needs both its letters). |
-| **Parents** | This week, letters learned, struggle alerts, mistake patterns, why each story was written (including the hard words it brings back), reading level and progress, home activities, daily time limit, content controls, every story and reading reviewable. |
+| **Parents** | Growth first, then the plan and one thing to do at home. Letters learned, reading speed over time, struggle alerts, mistake patterns, why each story was written (including the hard words it brings back), reading level and progress, a reading plan for Google Calendar, daily time limit, content controls, every story and reading reviewable. |
 | **Safe and motivating** | Every story screened for child safety; first name only; no audio kept; a reading level with a progress bar, a calm level-up card and a daily goal, no streak pressure; private families; a grown-up question in front of grown-up pages. |
 
 ## Guarantees: what code decides, not the model
@@ -67,6 +69,12 @@ child, today, with exactly their letters, and proves it fits before showing it.
   then verified fallbacks (keep the good sentences, verified templates). The final check is an
   assertion: a story with an unreadable word cannot be shown.
 - **Story shape.** Sentence count, words per sentence and word length per level, enforced like letters.
+- **Stories make sense.** The writer plans the plot first; one Flash-Lite review call checks
+  safety and sense together, and a real break (not a style quibble) blocks the draft and asks
+  for a rewrite. No pass on timeout.
+- **One script, the right child.** English stories reject Devanagari and Nepali stories reject
+  Latin; pronouns and Nepali verb forms follow the child's recorded gender; the theme is the one
+  the child picked.
 - **Fallbacks stay stories.** When no draft passes (or the model is unavailable), the child gets a
   verified template story (Nepali and English) or a ready-made story the verifier passes for this
   child, before ever a bare word list; the picture is then drawn from the fallback's own text.
@@ -103,7 +111,21 @@ child, today, with exactly their letters, and proves it fits before showing it.
   cached and shared by all children.
 - **Native-speaker review** of generated Nepali (honorifics, gender agreement, idiom) and the fixes
   it led to: [eval/human_review.md](eval/human_review.md).
-- 192 automated tests (`pytest`), including a strict fake Firestore.
+- **After the pilot** (smaller runs, 8 stories per language each, `eval/results/202611*`): every
+  run `EVAL SUCCESS`, still 0 unreadable words and 0 mixed-script stories. Stories that make
+  sense at the smallest size (strict grader, `eval/grade_stories.py`): Nepali 60% → 83%,
+  English 12% → 57%. Slowest writer call 26.7 s → 11.7 s with hedged calls.
+- 277 automated tests (`pytest`), including a strict fake Firestore.
+
+## School pilot
+
+Six children in classes 1–3 (ages 7–9) used Athena at Bagmati Boarding School on 2026-11-23
+and 24. Classes 2 and 3 read both English and Nepali stories with little help; class 1 struggled
+with some words but learned as they went. Everyone enjoyed the maths game and seeing friends'
+names in a story. What we changed because of it (too few instructions, stories too easy for
+class 2–3, stories that did not make sense, mixed scripts, wrong pronouns, and more), with
+commits and measurements: [docs/FEEDBACK.md](docs/FEEDBACK.md) and
+[docs/UX_AUDIT.md](docs/UX_AUDIT.md).
 
 ## Built on Google Cloud and Gemini
 
@@ -146,11 +168,12 @@ Source: [docs/architecture.svg](docs/architecture.svg).
 - Nepali stories rely on a seed vocabulary plus the verifier; very early learners (under ~15
   readable words) get letter practice instead of a story.
 - English is checked at the spelling level (one "ow" for cow and snow).
-- Reading-aloud scoring with real children's voices needs a pilot study; speech hints can hide a
-  real mistake (we drop hints when re-trying a single word).
+- Reading-aloud scoring was used by six children in the pilot, but its accuracy on children's
+  voices has not been measured formally; speech hints can hide a real mistake (we drop hints when
+  re-trying a single word).
 - Image generation is quota-limited; a missing picture never blocks a story.
-- The newest personalisation (misread words, no repeats, story shape per level) has not yet been
-  run through the full evaluation; the numbers above predate it.
+- The post-pilot changes were measured in small runs (8 stories per language), not a full
+  200-story run. English stories at size 3 make sense only 29% of the time on the strict grader.
 
 ---
 
@@ -197,6 +220,7 @@ All settings come from `.env` (read by `athena/config.py`). Never commit `.env`;
 | `MEDIA_BUCKET` | empty | Cloud Storage bucket for story pictures; empty = local `media/` |
 | `GOOGLE_OAUTH_CLIENT_ID` | empty | Web client id for "Sign in with Google" (public); empty hides the button |
 | `FAMILY_SECRET` | local file | Cookie signing key; set from Secret Manager in production |
+| `MIN_INSTANCES` / `MAX_INSTANCES` | `0` / `1` | Deploy only (`scripts/deploy.sh`). `MIN_INSTANCES=1` on demo days (no cold start). Keep max at 1: open stories live in instance memory |
 
 A Vertex key only works with `GOOGLE_GENAI_USE_VERTEXAI=true` (otherwise `403 API_KEY_SERVICE_BLOCKED`).
 
@@ -205,12 +229,14 @@ A Vertex key only works with `GOOGLE_GENAI_USE_VERTEXAI=true` (otherwise `403 AP
 | Path | Page |
 |---|---|
 | `/` | Landing page (`/start`, `/start/child`: start steps) |
-| `/app` | Who's reading today? |
-| `/child/<id>` | A child's home: reading, maths, Teach the cat |
+| `/app` | Who's reading today? (`/switch`: change reader, behind the grown-up question) |
+| `/child/<id>` | A child's home: the quest map |
 | `/new` | Onboarding (one question per screen), then `/check/<id>/<lang>` (letter game) |
-| `/read/<id>/<ne\|en>`, `/maths/<id>/<lang>`, `/teach/<id>/<lang>`, `/clap/<id>/<lang>` | Activities |
+| `/warmup/<id>/<lang>`, `/read/<id>/<lang>`, `/done/<id>` | Today's reading: warm-up, story, Done screen |
+| `/play/<id>`, `/maths/<id>/<lang>`, `/teach/<id>/<lang>`, `/clap/<id>/<lang>` | Games |
 | `/grownups` | For grown-ups (behind the grown-up question): parent and teacher views, account, family code |
-| `/parent/<id>`, `/mastery/<id>`, `/parent/<id>/story/<story>` | Parent view, teacher view, story review |
+| `/parent/<id>[/today\|progress\|stories\|settings]`, `/parent/<id>/story/<story>` | Parent view tabs, story review |
+| `/mastery/<id>` | Teacher view |
 | `/styleguide` | Components from [DESIGN.md](DESIGN.md) |
 
 Full API schema: http://localhost:8077/docs. After changing API models, regenerate the frontend
@@ -219,9 +245,10 @@ types: `cd frontend && npx openapi-typescript http://localhost:8077/openapi.json
 ### Tests and evaluation
 
 ```bash
-.venv/bin/pytest                                    # 192 tests, no network
+.venv/bin/pytest                                    # 277 tests, no network
 cd frontend && npm run build                        # type-checks the frontend
 .venv/bin/python -u eval/run_eval.py --n 50 --workers 2   # Eval A: 100 stories, ~20 min
+.venv/bin/python eval/grade_stories.py eval/results/<stamp>.jsonl   # Eval B: do the stories make sense?
 .venv/bin/python eval/maths_eval.py --n 20          # maths problems
 .venv/bin/python scripts/coverage_curve.py          # letter order coverage curve
 ```
@@ -238,19 +265,26 @@ story has a violation. Keep `--workers 2`: Vertex returns 429 above about two co
 | `scripts/warm_pictures.py` | Draw every letter-anchor picture ahead of time (`media/pictures`) |
 | `scripts/warm_sounds.py` | Synthesise fixed phrases (letter game, praise, instructions) into `media/sounds` |
 | `scripts/make_music.py` | Make the music once with Lyria into `frontend/public/music` |
+| `scripts/make_shelf.py` | Write the ready-made shelf stories for the demo children into `data/shelf/` |
+| `scripts/smoke.py` | One call to each model Athena depends on: OK/FAIL and latency |
+| `scripts/read_probe.py` | Read-aloud end to end with synthetic speech (a plumbing check, not accuracy) |
 | `scripts/build_ne_seed.py`, `scripts/build_en_lexicon.py` | Rebuild the word data |
 | `scripts/deploy.sh` | Deploy to Cloud Run (Secret Manager, bucket, service account, Firestore) |
 
 ### Deploy
 
 ```bash
-./scripts/deploy.sh      # needs gcloud logged in, a project with billing, Firestore (Native) created
+./scripts/deploy.sh                    # needs gcloud logged in, a project with billing, Firestore (Native) created
+MIN_INSTANCES=1 ./scripts/deploy.sh    # demo day: no cold start
 ```
 
 Builds with Cloud Build from source (`.gcloudignore` decides what is uploaded: pre-drawn pictures
-and sounds yes; `.env`, `state/` and caches never), deploys to Cloud Run in asia-south1 with
-min 0 / max 1 instances, the Gemini key and cookie key from Secret Manager, and Firestore for
-learners. Add the service URL to the OAuth client's authorized JavaScript origins for sign-in.
+and sounds yes; `.env`, `state/` and caches never), deploys to Cloud Run in asia-southeast1 (Gemini on the Vertex `global` endpoint), the
+Gemini key and cookie key from Secret Manager, and Firestore for learners. Instances default to
+min 0 / max 1; `MIN_INSTANCES` / `MAX_INSTANCES` come from the shell, else `.env`. The service
+account gets least privilege, including `roles/aiplatform.user` (without it every Gemini call is
+`403 PERMISSION_DENIED` and stories fall back to templates). Add the service URL to the OAuth
+client's authorized JavaScript origins for sign-in.
 
 ### Project layout
 
@@ -259,19 +293,26 @@ athena/
   verifier/        nepali.py (akshara decomposition), english.py (phonics lexicon), shape.py
   agents/          planner.py, writer.py, adk_writer.py (ADK), illustrator.py, picture.py, coach.py
   assess/          stt.py (Chirp 3), stream.py (live), align.py (scoring), live.py, parts.py
-  generate.py      writer -> verifier loop, verified fallbacks, safety
+  generate.py      writer -> verifier loop, verified fallbacks
+  safety.py, coherence.py, fallback.py       safety + sense review, template stories
   mastery.py, progression.py, skills.py      mastery rule, letter order, skill graph
-  maths.py, maths_progress.py                maths problems, levels, progress
-  reteach.py, teach.py, why.py, gloss.py     help card, Teach the cat, "why this story", English gloss
+  stages.py, diagnostic.py                   reading level 1-10, letter game placement
+  maths.py, maths_progress.py                maths problems, levels 1-6, progress
+  reteach.py, teach.py, why.py, gloss.py     help card, Teach the buddy, "why this story", English gloss
+  questions.py     picture questions after a story
+  quest.py, shelf.py                         quest-map home, ready-made shelf stories
+  growth.py, insights.py, dashboard.py       parent and teacher views
+  phrases.py, tts.py, narration.py           spoken child instructions, voice, "Read to me"
   clap.py          Clap the word: beats per akshara / syllable
   family.py, store.py, firestore_store.py, history.py, demo.py   families, persistence, sample week
   api.py           FastAPI app (API, WebSocket, serves frontend/dist)
 frontend/          React + TypeScript + Tailwind v4 (tokens from DESIGN.md)
-data/              Nepali seed words, English lexicon and tricky words
-eval/              run_eval.py, maths_eval.py, results/, human_review.md
+data/              Nepali seed words, English lexicon and tricky words, shelf stories
+eval/              run_eval.py, grade_stories.py, maths_eval.py, results/, native reviews
 scripts/           CLI tools, deploy.sh
 tests/             pytest suite
-PLAN.md, DESIGN.md, TODO.md    plan and decisions, visual system, task tracker
+docs/              FEEDBACK.md (feedback log), UX_AUDIT.md, architecture diagram
+DESIGN.md, TODO.md visual system, task tracker
 ```
 
 ### Troubleshooting
