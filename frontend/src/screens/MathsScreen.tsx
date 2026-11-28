@@ -18,6 +18,10 @@ type Maths = components['schemas']['MathsOut']
 // a miss dims that tile quietly and offers to count together.
 
 const NE = '०१२३४५६७८९'
+// × (level 6) is equal groups: a groups with b in each (athena/maths.py)
+const MUL = '×'
+// how many pictures the problem shows: all of them (+, ×), or the first number with some crossed out (−)
+const shown = (m: Maths) => (m.op === '+' ? m.a + m.b : m.op === MUL ? m.a * m.b : m.a)
 const num = (n: number, lang: Language) => (lang === 'ne' ? String(n).replace(/\d/g, (d) => NE[+d]) : String(n))
 // "Count together" / "Step by step": real buttons a small finger can hit (DESIGN.md §4), not text links
 const HINT =
@@ -58,15 +62,20 @@ export function MathsScreen({ learnerId, lang, onBack }: { learnerId: string; la
   useEffect(() => hush, [])
 
   // Step by step: start at the first number, hop one at a time (+1 or −1), b hops, to "?".
+  // ×: start at one group (b) and hop +b for each further group (skip counting), to "?".
+  const mul = m?.op === MUL
+  const hops = m ? (mul ? m.a - 1 : m.b) : 0
   const stepByStep = () => {
     if (!m) return
     setSteps(0)
-    for (let i = 1; i < m.b; i++) setTimeout(() => (setSteps(i), sfx.pop()), i * 700)
+    for (let i = 1; i < hops; i++) setTimeout(() => (setSteps(i), sfx.pop()), i * 700)
   }
 
+  // ×: counts a whole group at a time (3, 6, 9 …), never 50 single taps
   const countTogether = (total: number) => {
+    const by = m?.op === MUL ? m.b : 1
     setCounting(0)
-    for (let i = 1; i <= total; i++) setTimeout(() => (setCounting(i), sfx.pop()), i * 550)
+    for (let i = 1; i * by <= total; i++) setTimeout(() => (setCounting(i * by), sfx.pop()), i * (by > 1 ? 900 : 550))
   }
 
   const answer = async (n: number) => {
@@ -80,14 +89,14 @@ export function MathsScreen({ learnerId, lang, onBack }: { learnerId: string; la
       speak(phraseUrl(lang, 'maths_well_done'), ...(r.level_change === 'up' ? [phraseUrl(lang, 'maths_bigger')] : []))
     } else {
       setTried((t) => [...t, n]) // silent: no "wrong" sound
-      if (r.answer != null) countTogether(m.op === '+' ? m.a + m.b : m.a)
+      if (r.answer != null) countTogether(shown(m))
     }
   }
 
   const judge = async (saysRight: boolean) => {
     if (!m) return
     const r = await api.mathsJudge(m.id, saysRight)
-    const total = m.op === '+' ? m.a + m.b : m.a
+    const total = shown(m)
     if (r.cat_was_right && saysRight) {
       setCatSays(isNe ? 'हो! मैले ठीक भनेँ। धन्यवाद!' : 'Yes! I was right. Thank you!')
       if (today) markDone(learnerId, 'game')
@@ -106,8 +115,9 @@ export function MathsScreen({ learnerId, lang, onBack }: { learnerId: string; la
   }
   const asking = m?.cat_answer != null && catSays === null
 
-  // a pictures, then (+) b more, or (−) the last b crossed out
-  const pictures = m ? (m.op === '+' ? m.a + m.b : m.a) : 0
+  // a pictures, then (+) b more, or (−) the last b crossed out, or (×) a groups of b
+  const pictures = m ? shown(m) : 0
+  const pictureCap = mul ? 50 : 20 // groups stay countable at a glance; single pictures past 20 do not
   const takenFrom = m && m.op === '-' ? m.a - m.b : Infinity
 
   return (
@@ -144,7 +154,26 @@ export function MathsScreen({ learnerId, lang, onBack }: { learnerId: string; la
           </div>
 
           {/* pictures to count only while counting helps (up to 20); bigger sums are numbers */}
-          {m.picture_url && pictures <= 20 && (
+          {m.picture_url && mul && pictures <= pictureCap && (
+            <div className="mb-6 flex flex-wrap gap-3" aria-label={`${m.a} ${m.op} ${m.b}`}>
+              {Array.from({ length: m.a }, (_, g) => {
+                const counted = counting >= (g + 1) * m.b
+                return (
+                  <div key={g} className={`relative flex flex-wrap gap-1 rounded-xl border-2 bg-paper-sunken p-2 ${counted ? 'border-sun' : 'border-line'}`}>
+                    {Array.from({ length: m.b }, (_, i) => (
+                      <img key={i} src={m.picture_url!} alt="" className="size-10 rounded-md object-cover" />
+                    ))}
+                    {counted && (
+                      <span className="absolute -right-2 -top-2 flex h-6 min-w-6 items-center justify-center rounded-full bg-sun px-1 font-mono text-caption font-bold text-on-sun">
+                        {num((g + 1) * m.b, lang)}
+                      </span>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          )}
+          {m.picture_url && !mul && pictures <= pictureCap && (
             <div className="mb-6 flex flex-wrap items-center gap-2 rounded-xl bg-paper-sunken p-3" aria-label={`${m.a} ${m.op} ${m.b}`}>
               {Array.from({ length: pictures }, (_, i) => {
                 const gone = i >= takenFrom
@@ -213,12 +242,14 @@ export function MathsScreen({ learnerId, lang, onBack }: { learnerId: string; la
 
           {steps >= 0 && solved === null && (
             <div className="mt-4 flex flex-wrap items-center justify-center gap-2 font-mono text-stat tabular-nums" aria-label="step by step">
-              <span className="rounded-lg border-2 border-primary bg-primary-soft px-3 py-1">{num(m.a, lang)}</span>
-              {Array.from({ length: m.b }, (_, i) => (
+              <span className="rounded-lg border-2 border-primary bg-primary-soft px-3 py-1">{num(mul ? m.b : m.a, lang)}</span>
+              {Array.from({ length: hops }, (_, i) => (
                 <Fragment key={i}>
-                  <span className="text-caption text-ink-3">{m.op === '+' ? (isNe ? '+१' : '+1') : isNe ? '−१' : '−1'}</span>
+                  <span className="text-caption text-ink-3">
+                    {mul ? `+${num(m.b, lang)}` : m.op === '+' ? (isNe ? '+१' : '+1') : isNe ? '−१' : '−1'}
+                  </span>
                   <span className={`rounded-lg border-2 px-3 py-1 ${i <= steps ? 'border-line-strong bg-card' : 'border-dashed border-line text-ink-4'}`}>
-                    {i === m.b - 1 ? '?' : i <= steps ? num(m.op === '+' ? m.a + i + 1 : m.a - i - 1, lang) : '·'}
+                    {i === hops - 1 ? '?' : i <= steps ? num(mul ? m.b * (i + 2) : m.op === '+' ? m.a + i + 1 : m.a - i - 1, lang) : '·'}
                   </span>
                 </Fragment>
               ))}
@@ -234,12 +265,12 @@ export function MathsScreen({ learnerId, lang, onBack }: { learnerId: string; la
             )}
             {solved === null && tried.length > 0 && (
               <span className="flex flex-wrap items-center justify-center gap-4">
-                {pictures <= 20 && (
+                {pictures <= pictureCap && (
                   <button type="button" onClick={() => countTogether(pictures)} className={HINT}>
                     {isNe ? 'सँगै गनौँ!' : "Let's count together!"}
                   </button>
                 )}
-                {m.b <= 10 && (
+                {hops >= 1 && hops <= 10 && (
                   <button type="button" onClick={stepByStep} className={HINT}>
                     {isNe ? 'एक-एक गरेर' : 'Step by step'}
                   </button>

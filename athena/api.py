@@ -1903,6 +1903,10 @@ def maths_start(req: MathsStart) -> MathsOut:
         mistakes = summarize_maths(done, req.language, time.time())["mistakes"]
         cat = cat_answer(prob.a, prob.b, prob.op, mistakes, n_lang // CAT_EVERY, rng)
     choices = {prob.answer}
+    if prob.op == "×":  # the likely slips: added instead, one group too many / too few
+        for x in (prob.a + prob.b, prob.answer - prob.b, prob.answer + prob.b):
+            if len(choices) < 4 and x > 0:
+                choices.add(x)
     while len(choices) < 4:
         choices.add(max(0, prob.answer + rng.choice([-2, -1, 1, 2, 3])))
     now = time.time()
@@ -2016,13 +2020,13 @@ class MathsProblemOut(BaseModel):
 
 class MathsProgressOut(BaseModel):
     lang: Language
-    level: int  # maths level 1-3 (athena.maths.LEVELS)
+    level: int  # maths level 1-6 (athena.maths.LEVELS)
     total: int
     week: MathsWeekOut
     all_first_try: float | None
-    by_op: dict[str, MathsOpOut]  # "+" / "-"
+    by_op: dict[str, MathsOpOut]  # "+" / "-" / "×"
     struggling: list[str]  # ops with a low first-try rate
-    mistakes: dict[str, int]  # off_by_one, wrong_operation
+    mistakes: dict[str, int]  # off_by_one, wrong_operation, one_group_off
     largest_solved: int | None
     cat_checks: dict[str, int]  # teach the cat: {"judged", "right"}
     recent: list[MathsProblemOut]

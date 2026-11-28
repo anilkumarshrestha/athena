@@ -183,11 +183,15 @@ CAT_RIGHT_EVERY = 3  # 1 in 3 cat answers is right, so the child has to check, n
 
 def cat_answer(a: int, b: int, op: str, mistakes: dict[str, int], n: int, rng: random.Random) -> int:
     """The cat's answer: sometimes right; otherwise the child's own kind of mistake."""
-    right = a + b if op == "+" else a - b
+    from athena.maths_progress import MUL, answer_of
+
+    right = answer_of(a, op, b)
     if n % CAT_RIGHT_EVERY == 0:
         return right
+    if op == MUL and mistakes.get("one_group_off", 0) > mistakes.get("off_by_one", 0):
+        return right - b if rng.random() < 0.5 else right + b  # one group too few / too many
     if mistakes.get("wrong_operation", 0) > mistakes.get("off_by_one", 0):
-        other = a - b if op == "+" else a + b
+        other = a + b if op == MUL else a - b if op == "+" else a + b
         if other >= 0 and other != right:
             return other
     return right + 1 if right == 0 or rng.random() < 0.5 else right - 1
