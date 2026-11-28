@@ -32,7 +32,8 @@ from athena.config import settings
 from athena.generate import generate, name_tokens
 from athena.lexicon import verifier_for
 from athena.mastery import Change, UnitState, allowed, apply_session, practice_targets
-from athena.progression import MAX_PRACTICING, next_level, next_units, should_introduce, size_cap
+from athena.maths_progress import MAX_LEVEL as MATHS_MAX_LEVEL
+from athena.progression import LEVELS, MAX_PRACTICING, next_level, next_units, should_introduce, size_cap
 from athena.models import Language
 from athena.ratelimit import RateLimit
 from athena.profile import (ANIMALS, SETTINGS, ActivityId, AgeId, AnimalId, AvatarId, BuddyId, FoodId, GenderId, GoalId,
@@ -88,12 +89,14 @@ class LearnerOut(BaseModel):
     avatar_url: str
     mastery: dict[str, list[str]]  # units stories may use now
     units: dict[str, list[UnitOut]]
-    level: dict[str, int]  # story size 1-3 (progression.LEVELS)
+    level: dict[str, int]  # story size 1..level_max (progression.LEVELS)
+    level_max: int = 1
     stage: dict[str, StageOut]  # reading level 1-10 per language
     recent_accuracy: dict[str, list[float]]  # last 5 sessions, oldest first
     profile: dict[str, str]
     settings: dict[str, int]
     maths_level: dict[str, int]
+    maths_level_max: int = 1  # maths_progress.MAX_LEVEL
     used_today: int = 0  # minutes today (reading + maths): the daily goal on the card
     read_at: list[float] = []  # when the child read in the last 8 days (the week strip: days they came)
     controls: dict  # {"maths", "teach", "pictures": bool, "avoid_themes": [theme text]}
@@ -263,11 +266,13 @@ def learner_out(learner: Learner) -> LearnerOut:
             for lang, units in learner.units.items()
         },
         level=learner.level,
+        level_max=max(LEVELS),
         stage={lang: stage_out(lang, units) for lang, units in learner.units.items()},
         recent_accuracy={lang: [round(a, 2) for a in h[-5:]] for lang, h in learner.history.items()},
         profile=learner.profile,
         settings=learner.settings,
         maths_level={lang: st.get("level", 1) for lang, st in learner.maths.items()},
+        maths_level_max=MATHS_MAX_LEVEL,
         controls=learner.controls,
         friends=learner.friends,
         used_today=_used_today(learner),

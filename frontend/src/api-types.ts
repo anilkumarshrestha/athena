@@ -1832,6 +1832,11 @@ export interface components {
             level: {
                 [key: string]: number;
             };
+            /**
+             * Level Max
+             * @default 1
+             */
+            level_max: number;
             /** Stage */
             stage: {
                 [key: string]: components["schemas"]["StageOut"];
@@ -1852,6 +1857,11 @@ export interface components {
             maths_level: {
                 [key: string]: number;
             };
+            /**
+             * Maths Level Max
+             * @default 1
+             */
+            maths_level_max: number;
             /**
              * Used Today
              * @default 0
