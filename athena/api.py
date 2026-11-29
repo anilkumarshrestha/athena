@@ -1016,7 +1016,13 @@ def _warm(learner: Learner, language: Language) -> str:
     with _prefetch_lock:
         if key in _prefetch:
             return "ready"
-    if (item := shelf.take(learner, language, _read_titles(learner, language))) is not None:
+    # a shelf story the child can't read with today's letters would be thrown away when taken, and
+    # the "ready" tile would mean a full wait (2026-11-29: Sita's Nepali shelf, 0 of 4 readable)
+    v = verifier_for(language, allowed(learner.units[language]), learner_names(learner, language))
+    while (item := shelf.take(learner, language, _read_titles(learner, language))) is not None:
+        if v.verify("\n".join([item[0].title, *item[0].sentences])).ok:
+            break
+    if item is not None:
         done: Future = Future()
         done.set_result(item)
         with _prefetch_lock:

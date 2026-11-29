@@ -23,7 +23,7 @@ from athena import api  # noqa: E402
 from athena.agents.planner import base_theme  # noqa: E402
 from athena.demo import PLANS  # noqa: E402
 from athena.shelf import SHELF  # noqa: E402
-from athena.store import learner_from_dict, learner_to_dict, store  # noqa: E402
+from athena.store import MemoryStore, _seed, learner_from_dict, learner_to_dict  # noqa: E402
 
 
 def shrink(data: bytes) -> bytes:
@@ -40,8 +40,12 @@ def main() -> None:
                     help="keep the stories already on a shelf and add new ones until it holds --n")
     args = ap.parse_args()
     SHELF.mkdir(parents=True, exist_ok=True)
+    # The demo children as a fresh deploy seeds them, never the local state/ (2026-11-29: a Sita who
+    # had played locally knew न्छ, so her shelf was unreadable for every visitor's Sita).
+    seeded = MemoryStore()
+    _seed(seeded)
     for tid in ("sita", "ram", "leo"):
-        t = store.learners[tid]
+        t = seeded.learners[tid]
         child = learner_from_dict(learner_to_dict(t))  # a working copy at the demo levels
         plan = PLANS.get(child.name["en"], PLANS["Sita"])
         child.level = dict(plan["level"])

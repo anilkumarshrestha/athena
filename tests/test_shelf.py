@@ -73,3 +73,20 @@ def test_readable_prefers_an_unread_story_then_the_one_read_longest_ago():
     # all read: the one read longest ago
     assert shelf.readable(child, "en", v, read_titles=read)[0].title == read[-1]
     assert shelf.readable(child, "en", v, read_titles=read[::-1])[0].title == read[0]
+
+
+def test_warm_skips_shelf_stories_the_child_cant_read(monkeypatch):
+    """2026-11-29: an unreadable shelf story made the 'ready' tile a full wait."""
+    import athena.api as api
+    from athena import shelf
+    from tests.test_prefetch import fake_result
+    from athena.store import store
+
+    learner = store.get_learner("sita")
+    bad, good = fake_result(learner, ["क्ष्त्र ज्ञ।"]), fake_result(learner, ["सीता घर गइन्।"])
+    items = [(bad, None), (good, None)]
+    monkeypatch.setattr(shelf, "take", lambda *a: items.pop(0) if items else None)
+    monkeypatch.setattr(api, "_prefetch", {})
+    monkeypatch.setattr(api, "verifier_for", lambda *a: type("V", (), {"verify": lambda self, t: type("R", (), {"ok": "क्ष" not in t})()})())
+    assert api._warm(learner, "ne") == "shelf"
+    assert api._prefetch[(learner.id, "ne")][1].result()[0] is good
