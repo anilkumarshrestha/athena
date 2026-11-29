@@ -807,12 +807,14 @@ The story's text as pages (§6.5), so a child never has to discover that there i
   → ). Dots: done = filled `leaf` with a check, now = `sun` ring, ahead = dashed outline (shape, not
   colour alone); more than 5 pages: a `leaf` bar that fills instead, so the buttons keep their size.
   Hidden when the story is one page.
-- Turning: tap next/back, swipe left/right, or the arrow keys. The page turns like paper: the old
-  page is a leaf that swings around the spine (its left edge) through 180° in 700 ms, darkening as
-  it lifts and showing its plain back as it lands, while the new page lies underneath and a soft
-  shadow from the leaf passes over it. Back: the leaf comes back the other way. The leaf covers the
-  text and the page row, never the reading bar. Reduced motion: no animation, the page just
-  changes. A soft `flip` sound (the buttons opt out of the tap pop).
+- Turning: tap next/back, swipe left/right, or the arrow keys. The **whole** text page turns like
+  paper (`usePageTurn`): an exact copy of the page as it looks (text, page row, reading bar) swings
+  round the spine to edge-on, darkening, then the leaf's back, the picture page, settles onto the
+  left page and lands exactly over the real one; the leaf's shadow passes over the new page. 750 ms.
+  Each face rotates on its own (no `backface-visibility`, which some browsers ignore and then show
+  the text mirrored). Back plays the same turn in reverse. Phones: the text sheet swings away round
+  its left edge. Reduced motion: no animation, the page just changes. A soft `flip` sound (the
+  buttons opt out of the tap pop).
 - It looks like a book: the text page is `page` paper with a shadow at the spine; on wide screens
   the picture page is `page` paper too, the open book sits on its `book-cover` (12px showing round it),
   with stacked `page-edge` lines at the outer edges of both pages.

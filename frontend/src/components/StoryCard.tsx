@@ -1,6 +1,7 @@
 import { Mic, Square } from 'lucide-react'
 import { Fragment, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { DisplayWord, Language } from '../api'
+import { usePageTurn } from '../hooks/usePageTurn'
 import { BookPages } from './BookPages'
 import { DotLoader } from './DotLoader'
 import { WordToken, type Outcome } from './WordToken'
@@ -61,6 +62,10 @@ export function StoryCard({
 
   // the open book: picture page | text page, on wide landscape screens (DESIGN §6.5)
   const wide = useMedia('(min-width: 768px) and (orientation: landscape)')
+  // the page turn (§6.25): the text page swings over the picture page
+  const textPage = useRef<HTMLDivElement>(null)
+  const picturePage = useRef<HTMLDivElement>(null)
+  const { onTurn, leaf } = usePageTurn(card, textPage, picturePage)
 
   const heading = title && (
     <h1 className={`${fit ? 'mb-2' : 'mb-4'} text-child-title font-semibold ${lang === 'ne' ? 'font-story-ne' : 'font-story-en'}`}>
@@ -120,6 +125,7 @@ export function StoryCard({
       words={[...(heading ? [[]] : []), ...lines.map((l) => l.flatMap((w) => w.indices))]}
       layoutKey={`${wide}|${title ?? ''}|${lines.map((l) => l.map((w) => w.text).join(' ')).join('|')}`}
       follow={live?.next ?? null}
+      onTurn={onTurn}
     />
   ) : (
     words
@@ -129,20 +135,21 @@ export function StoryCard({
     return (
       // the open book on its cover (DESIGN §6.25): picture page | text page, paper with stacked edges
       <article ref={card} className="relative flex h-full min-h-0 flex-row bg-book-cover p-3">
-        <div className="page-edges-left relative flex w-1/2 min-w-0 items-center justify-center overflow-hidden rounded-l-lg bg-page p-6">
+        <div ref={picturePage} className="page-edges-left relative flex w-1/2 min-w-0 items-center justify-center overflow-hidden rounded-l-lg bg-page p-6">
           {picture}
           <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-linear-to-l from-ink/10 to-transparent" />
           {banner && <div className="absolute inset-x-0 bottom-8 flex justify-center px-4">{banner}</div>}
         </div>
         {overlay}
         {/* the right page: the spine's shadow on its left edge; the leaf turns from here */}
-        <div className="page-edges-right relative z-10 flex w-1/2 min-w-0 flex-col rounded-r-lg border-l border-page-edge bg-page">
+        <div ref={textPage} className="page-edges-right relative z-10 flex w-1/2 min-w-0 flex-col rounded-r-lg border-l border-page-edge bg-page">
           <div aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-10 bg-linear-to-r from-ink/10 to-transparent" />
           <div className="flex min-h-0 flex-1 flex-col px-8 pt-tap-core">
             <div className="mx-auto flex min-h-0 w-full max-w-story flex-1 flex-col">{book}</div>
           </div>
           <div className="mx-auto flex w-full max-w-story shrink-0 flex-col items-center gap-1 px-4 pb-4 pt-3">{footer}</div>
         </div>
+        {leaf}
         {popover}
       </article>
     )
@@ -159,13 +166,14 @@ export function StoryCard({
           </div>
         )}
         {overlay}
-        <div className={`relative z-10 flex min-h-0 flex-col bg-page ${picture ? '-mt-5 max-h-2/3 rounded-t-xl border-t-2 border-page-edge' : 'flex-1 pt-tap-core'}`}>
+        <div ref={textPage} className={`relative z-10 flex min-h-0 flex-col bg-page ${picture ? '-mt-5 max-h-2/3 rounded-t-xl border-t-2 border-page-edge' : 'flex-1 pt-tap-core'}`}>
           {!picture && banner && <div className="flex shrink-0 justify-center px-4 pt-2">{banner}</div>}
           <div className={`flex min-h-0 flex-col px-5 pt-5 ${picture ? '' : 'flex-1'}`}>
             <div className="mx-auto flex min-h-0 w-full max-w-story flex-1 flex-col">{book}</div>
           </div>
           <div className="mx-auto flex w-full max-w-story shrink-0 flex-col items-center gap-1 px-4 pb-4 pt-3">{footer}</div>
         </div>
+        {leaf}
         {popover}
       </article>
     )
