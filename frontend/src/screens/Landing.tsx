@@ -5,6 +5,8 @@ import { api } from '../api'
 import { DotLoader } from '../components/DotLoader'
 import { GoogleButton } from '../components/GoogleButton'
 import { go } from '../nav'
+import { grownUpHere } from '../components/ParentGate'
+import { sharedDevice } from '../learner'
 import { setUiLang } from '../ui'
 
 type Family = components['schemas']['FamilyOut']
@@ -15,6 +17,16 @@ type UiLang = 'en' | 'ne'
 //   1. sign in with Google, or continue without an account (a private family on this browser)
 //   2. add your child (onboarding), or skip and try the demo children
 // A returning signed-in family goes straight to its children.
+
+// Leaving the landing page for the children: a grown-up is the one here, so they get the
+// change-reader screen (/switch) without its gate. A shared classroom device keeps the
+// child-facing "Who's reading?" picker (/app).
+function toChildren(e?: { preventDefault: () => void }) {
+  e?.preventDefault()
+  if (sharedDevice()) return go('/app')
+  grownUpHere()
+  go('/switch')
+}
 
 const pic = (noun: string) => `/api/pictures/ne/${noun}`
 const KEY = 'athena.uiLang'
@@ -115,7 +127,7 @@ export function Landing({ step }: { step: LandingStep }) {
     try {
       const f = await api.family()
       setFamily(f)
-      if (f.email) go('/app') // returning family: straight to the children
+      if (f.email) toChildren() // returning family: straight to the children
       else setStep('account')
     } catch {
       setStep('account')
@@ -196,7 +208,7 @@ export function Landing({ step }: { step: LandingStep }) {
           <a href="/new" className={primary}>
             {t.add} <ArrowRight size={24} />
           </a>
-          <a href="/app" className={secondary}>{t.skip}</a>
+          <a href="/switch" onClick={toChildren} className={secondary}>{t.skip}</a>
         </section>
       </main>
     )
@@ -248,7 +260,7 @@ export function Landing({ step }: { step: LandingStep }) {
         <span className="flex items-center gap-2">
           <ShieldCheck size={16} className="shrink-0" /> {t.safety}
         </span>
-        <a href="/app" className="underline underline-offset-4">{t.already}</a>
+        <a href="/switch" onClick={toChildren} className="underline underline-offset-4">{t.already}</a>
       </footer>
     </main>
   )

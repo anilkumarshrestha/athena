@@ -35,6 +35,12 @@ export function passNextGate(): void {
   passOnce = true
 }
 
+/** The grown-up is already here (the landing page, just set up): no gate before /switch. */
+export function grownUpHere(): void {
+  remember()
+  passOnce = true
+}
+
 const WORDS = ['ZERO', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE']
 const newCode = () => Array.from({ length: 4 }, () => Math.floor(Math.random() * 10))
 
