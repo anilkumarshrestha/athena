@@ -55,6 +55,9 @@ export const api = {
     }).then(json<CloseResult>),
   narration: (storyId: string) =>
     fetch(`/api/stories/${storyId}/narration`).then(json<components['schemas']['NarrationSentence'][]>),
+  // one part of "read to me" (0: what the story is about, when it has a title), so reading starts early
+  narrationPart: (storyId: string, i: number) =>
+    fetch(`/api/stories/${storyId}/narration/${i}`).then(json<components['schemas']['NarrationSentence']>),
   mathsStart: (learner_id: string, language: Language) =>
     fetch('/api/maths/start', {
       method: 'POST',

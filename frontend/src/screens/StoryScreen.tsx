@@ -79,7 +79,11 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
   const [info, setInfo] = useState(false) // the grown-ups' sheet: English, how the story was made
   const recorder = useRecorder()
   const live = useLiveFollow(story?.id || undefined)
-  const narration = useNarration(story?.id || undefined)
+  // read aloud one part at a time: the title line, then each sentence (reading starts on the first)
+  const hasIntro = !!story?.title?.trim()
+  const parts = (story?.sentences?.length ?? 0) + (hasIntro ? 1 : 0)
+  const source = useMemo(() => ({ count: parts, part: api.narrationPart }), [parts])
+  const narration = useNarration(story?.id || undefined, source)
 
   // "Read to me" with music: a soft Lyria bed under the narration, only while it plays
   // (narration stops when the microphone opens, so the music does too).
@@ -94,9 +98,9 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
   // "Read to me", then the child's turn: the buddy says "now you, press the mic" and the mic
   // pulses until it is tapped (only when the story was read to the end, not stopped).
   const [turn, setTurn] = useState(false)
-  const readToMe = async () => {
+  const readToMe = async (from = 0) => {
     setTurn(false)
-    if (await narration.play()) {
+    if (await narration.play(from)) {
       setTurn(true)
       say(phraseUrl(lang, 'read_turn'))
     }
@@ -254,7 +258,14 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
     }
     setView(asked ? 'result' : 'questions')
   }
+  // The child turned the page while the story was being read: read that page instead.
+  const onPageTurn = (firstWord: number | null) => {
+    if (!narration.playing || firstWord == null || !story?.display) return
+    const line = story.display.findIndex((l) => l.some((w) => w.indices.includes(firstWord)))
+    if (line >= 0) readToMe(line + (hasIntro ? 1 : 0))
+  }
   const next = () => {
+    narration.stop() // skipping to another story: this one stops reading
     const t = today && closed ? readToday(learnerId) : null
     if (t) go(routeOf(learnerId, t))
     else choose()
@@ -394,6 +405,7 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
       {reading_ ? (
         <StoryCard
           fit
+          onPageTurn={onPageTurn}
           overlay={topRow}
           banner={listening ? (
             <p aria-live="polite" className={`m-0 rounded-full border-2 border-b-4 border-sky-edge bg-sky-soft px-5 py-2 text-center ${font} text-child-label font-bold text-ink`}>
@@ -451,7 +463,7 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
                 {recorder.state !== 'recording' && !checking ? (
                   <button
                     type="button"
-                    onClick={narration.playing ? narration.stop : readToMe}
+                    onClick={narration.playing ? narration.stop : () => readToMe()}
                     aria-label={narration.playing ? 'Stop reading to me' : 'Read to me'}
                     className="flex min-h-tap-core min-w-tap-core flex-col items-center justify-center gap-0.5 justify-self-start rounded-xl border-2 border-b-4 border-sky-edge bg-sky-soft px-3 py-1 text-child-label font-bold leading-tight text-ink active:translate-y-1 sm:flex-row sm:gap-2"
                   >

@@ -1719,6 +1719,30 @@ def story_narration(story_id: str) -> list[NarrationSentence]:
     ]
 
 
+narrate_part_limit = RateLimit(per_ip=120, global_=600)  # one call per sentence, a story at a time
+
+
+@app.get("/api/stories/{story_id}/narration/{i}", response_model=NarrationSentence,
+         dependencies=[Depends(narrate_part_limit)])
+def story_narration_part(story_id: str, i: int) -> NarrationSentence:
+    """One part of "read to me" (0 = what the story is about): the app starts reading as soon as
+    the first part is ready and fetches the next while one plays. Parts: the sentences, plus one
+    first if the story has a title."""
+    from athena.narration import narrate_part
+
+    s = store.get_story(story_id)
+    if not s:
+        raise HTTPException(404, "story not found")
+    try:
+        p = narrate_part(s.language, s.result.sentences, s.result.title, i)
+    except IndexError:
+        raise HTTPException(404, "no such part") from None
+    except Exception:  # noqa: BLE001
+        log.exception("narration failed")
+        raise HTTPException(503, "reading aloud is not available right now") from None
+    return NarrationSentence(text=p["text"], audio_url=f"/api/narration/{p['audio_key']}", words=p["words"])
+
+
 @app.get("/api/narration/{key}")
 def narration_audio(key: str) -> Response:
     from athena.narration import audio_path

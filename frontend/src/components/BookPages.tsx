@@ -17,6 +17,7 @@ export function BookPages({
   layoutKey,
   follow = null,
   onTurn,
+  onUserTurn,
 }: {
   blocks: ReactNode[] // the title, then one per line; never split across pages
   layoutKey: string // changes when the text changes (word colours don't move anything)
@@ -24,6 +25,8 @@ export function BookPages({
   follow?: number | null // the word being read now (read to me, or the child at the mic)
   /** the page is turning: the book animates it (usePageTurn), calling commit to change the page */
   onTurn?: (dir: TurnDir, commit: () => void) => void
+  /** the child turned the page (a tap, swipe or key; not the reading): the new page's first word */
+  onUserTurn?: (firstWord: number | null) => void
 }) {
   const area = useRef<HTMLDivElement>(null)
   const [pages, setPages] = useState<number[][] | null>(null) // null: measuring
@@ -78,11 +81,15 @@ export function BookPages({
     (to: number, sound = true) => {
       if (to < 0 || to >= n || to === now) return
       if (sound) sfx.flip()
+      if (sound && onUserTurn) {
+        const ws = (pages?.[to] ?? []).flatMap((b) => words[b] ?? [])
+        onUserTurn(ws.length ? Math.min(...ws) : null)
+      }
       const commit = () => setPage(to)
       if (onTurn) onTurn(to > now ? 'next' : 'back', commit)
       else commit()
     },
-    [n, now, onTurn],
+    [n, now, onTurn, onUserTurn, pages, words],
   )
 
   // The reading turns the page by itself when the word being read is on the next one.

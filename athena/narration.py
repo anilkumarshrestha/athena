@@ -100,35 +100,64 @@ def intro(language: str, title: str) -> str:
     return INTRO.get(language, INTRO["en"]).format(title=title.strip().rstrip(".।!?"))
 
 
-def narrate(language: str, sentences: list[str], title: str | None = None) -> list[dict]:
+def _intro_part(language: str, title: str) -> dict:
+    line = intro(language, title)
+    speak_word(language, line)  # cached under the same key as audio_key
+    return {"text": line, "audio_key": hashlib.sha256(f"v2:{language}:{line}".encode()).hexdigest()[:24], "words": []}
+
+
+def _sentence_part(language: str, sentence: str, base: int) -> dict:
+    """One sentence read aloud, with its word timings (indices from `base`, over the whole story)."""
+    wav = speak_word(language, sentence)  # cached per text, language-coded
+    key = hashlib.sha256(f"v2:{language}:{sentence}".encode()).hexdigest()[:24]
+    tpath = TIMING_CACHE / f"{key}.json"
+    if tpath.exists():
+        timings = [tuple(x) for x in json.loads(tpath.read_text())]
+    else:
+        timings = _timings(language, sentence, wav)
+        TIMING_CACHE.mkdir(parents=True, exist_ok=True)
+        tpath.write_text(json.dumps(timings))
+    n = len(tokens(language, sentence))
+    return {"text": sentence, "audio_key": key,
+            "words": [{"index": base + i, "start": s, "end": e} for i, (s, e) in enumerate(timings[:n])]}
+
+
+def part_count(sentences: list[str], title: str | None = None) -> int:
+    return len(sentences) + (1 if title and title.strip() else 0)
+
+
+def narrate_part(language: str, sentences: list[str], title: str | None, i: int) -> dict:
+    """Part i of the story read aloud (0: what it is about, when there is a title). One part at a
+    time, so reading can start as soon as the first one is ready (2026-11-29: a long story built
+    every sentence, one after another, before a word was read)."""
+    has_intro = bool(title and title.strip())
+    if has_intro and i == 0:
+        return _intro_part(language, title or "")
+    k = i - 1 if has_intro else i
+    if not 0 <= k < len(sentences):
+        raise IndexError(i)
+    base = sum(len(tokens(language, s)) for s in sentences[:k])
+    return _sentence_part(language, sentences[k], base)
+
+
+def narrate(language: str, sentences: list[str], title: str | None = None, workers: int = 4) -> list[dict]:
     """[{text, audio_key, words: [{index, start, end}]}], word indices over the whole story.
-    With a title, a first part says what the story is about (no words: nothing to light)."""
-    out, base = [], 0
-    if title and title.strip():
-        line = intro(language, title)
+    With a title, a first part says what the story is about (no words: nothing to light).
+    Parts are built in parallel; an intro that fails is left out, the story is still read."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    n = part_count(sentences, title)
+    with ThreadPoolExecutor(max_workers=max(1, min(workers, n))) as pool:
+        futures = [pool.submit(narrate_part, language, sentences, title, i) for i in range(n)]
+    out = []
+    for i, f in enumerate(futures):
         try:
-            speak_word(language, line)  # cached under the same key as audio_key
-            key = hashlib.sha256(f"v2:{language}:{line}".encode()).hexdigest()[:24]
-            out.append({"text": line, "audio_key": key, "words": []})
-        except Exception:  # noqa: BLE001 - the story is still read without its intro
-            log.warning("narration intro failed")
-    for sentence in sentences:
-        wav = speak_word(language, sentence)  # cached per text, language-coded
-        key = hashlib.sha256(f"v2:{language}:{sentence}".encode()).hexdigest()[:24]
-        tpath = TIMING_CACHE / f"{key}.json"
-        if tpath.exists():
-            timings = [tuple(x) for x in json.loads(tpath.read_text())]
-        else:
-            timings = _timings(language, sentence, wav)
-            TIMING_CACHE.mkdir(parents=True, exist_ok=True)
-            tpath.write_text(json.dumps(timings))
-        n = len(tokens(language, sentence))
-        out.append({
-            "text": sentence,
-            "audio_key": key,
-            "words": [{"index": base + i, "start": s, "end": e} for i, (s, e) in enumerate(timings[:n])],
-        })
-        base += n
+            out.append(f.result())
+        except Exception:
+            if i == 0 and title and title.strip():
+                log.warning("narration intro failed")
+                continue
+            raise
     return out
 
 

@@ -34,6 +34,7 @@ export function StoryCard({
   fit = false,
   overlay,
   banner,
+  onPageTurn,
 }: {
   lang: Language
   title?: string
@@ -54,6 +55,7 @@ export function StoryCard({
   fit?: boolean
   overlay?: ReactNode // fit: floats over the top of the picture (back, info)
   banner?: ReactNode // fit: floats over the bottom of the picture (praise)
+  onPageTurn?: (firstWord: number | null) => void // fit: the child turned the page (not the reading)
 }) {
   const card = useRef<HTMLElement>(null)
   const lines: DisplayWord[][] | undefined =
@@ -126,6 +128,7 @@ export function StoryCard({
       layoutKey={`${wide}|${title ?? ''}|${lines.map((l) => l.map((w) => w.text).join(' ')).join('|')}`}
       follow={live?.next ?? null}
       onTurn={onTurn}
+      onUserTurn={onPageTurn}
     />
   ) : (
     words
