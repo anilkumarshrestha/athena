@@ -35,8 +35,8 @@ const T = {
     tour: [
       'Press Start, then "Continue without an account", then "Skip, try demo". You get your own private copies of three demo children.',
       'Tap Leo, then English. Press the microphone and read the story aloud: words light up as you read. Tap any word for help.',
-      'Tap Sita, then नेपाली. Every word uses only letters Sita knows. Press "Show in English" under the story to read it.',
-      'Back on a child\'s page, try "Teach the cat": the cat reads with mistakes and you catch them.',
+      'To switch to Sita, tap Leo\'s picture (top left): changing reader is for grown-ups, so type the number words as digits. Then tap Sita, then नेपाली. Every word uses only letters Sita knows. Press "Show in English" under the story to read it.',
+      'From Play, try teaching the child\'s reading buddy ("Teach the dog"): it reads with mistakes and you catch them.',
       'Open "For grown-ups" (type the number words as digits), then a Parent view: the week, why each story was written, what is hard.',
     ],
     already: 'Already here? Go to your children',
@@ -66,8 +66,8 @@ const T = {
     tour: [
       'सुरु गरौँ थिच्नुहोस्, "खाता बिना अगाडि बढ्नुहोस्", अनि "पछि, नमुना हेर्नुहोस्"। तपाईंले तीन नमुना बच्चाका आफ्नै प्रति पाउनुहुन्छ।',
       'सीता, अनि नेपाली थिच्नुहोस्। माइक थिचेर कथा ठूलो स्वरले पढ्नुहोस्: पढ्दै जाँदा शब्द बल्छन्। कुनै शब्द थिचे मद्दत आउँछ।',
-      'लियो, अनि English थिच्नुहोस्: अङ्ग्रेजी पढाइ उस्तै तरिकाले।',
-      'बच्चाको पृष्ठमा "बिरालोलाई सिकाऊ" थिच्नुहोस्: बिरालोले गल्ती गर्दै पढ्छ, तपाईं समात्नुहोस्।',
+      'लियोमा जान सीताको तस्बिर (माथि बायाँ) थिच्नुहोस्: पढ्ने बच्चा फेर्ने काम ठूला मान्छेको हो, त्यसैले अङ्कका शब्द अङ्कमा लेख्नुहोस्। अनि लियो र English थिच्नुहोस्: अङ्ग्रेजी पढाइ उस्तै तरिकाले।',
+      '"खेल" मा बच्चाको पढ्ने साथीलाई सिकाउने खेल (जस्तै "कुकुरलाई सिकाऊ") थिच्नुहोस्: साथीले गल्ती गर्दै पढ्छ, तपाईं समात्नुहोस्।',
       '"For grown-ups" खोल्नुहोस् (अङ्ग्रेजी अङ्कका शब्द अङ्कमा लेख्नुहोस्), अनि अभिभावक पृष्ठ: यो हप्ता, हरेक कथा किन, के गाह्रो छ।',
     ],
     already: 'पहिले नै सुरु गर्नुभएको? बच्चाहरूतिर जानुहोस्',

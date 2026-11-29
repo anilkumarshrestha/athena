@@ -24,8 +24,10 @@ stuck, and the next story grows with them.
    game, then a Done screen. The story reads itself once, then it's the child's turn: press the
    microphone and read aloud; words light up as you read. Tap any word for help ("t for tent,
    a for apple"). Picture questions after the story check it was understood.
-3. Tap **Sita** → **नेपाली**. Every word uses only letters Sita knows. Press **Show in English**
-   under the story to read it (romanised + translated).
+3. Switch to **Sita**: tap Leo's picture (top left). Changing reader is for grown-ups, so it asks
+   the grown-up question first (type the number words as digits); then tap **Sita** → **नेपाली**.
+   Every word uses only letters Sita knows. Press **Show in English** under the story to read it
+   (romanised + translated).
 4. From **Play** try **Teach the buddy** (the child's reading buddy reads with mistakes and the
    child catches them), **Clap the word** (tap once for each part of a word, with music) and maths.
 5. Open **For grown-ups** (type the number words as digits), then a **Parent view**: tabs for

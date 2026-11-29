@@ -141,7 +141,7 @@ IDs in brackets are audit findings (C = child, A = adult).
 - [x] B4 Child's avatar (top-left, 76px) → `/switch` → ParentGate → picker; sound toggle moved to grown-ups; "For grown-ups" is a quiet text link
 - [x] B5 Grown-up setting "Shared device: ask who's reading each time" (per device, in For grown-ups → This device)
 - [x] B6 Spoken greeting by name on open (done in UX-C: once per app opening)
-- [ ] B7 Update the 3-minute tour (README, deck slide 13): switching from Leo to Sita now goes through the grown-up gate
+- [x] B7 3-minute tour (README + landing page, en + ne): switching child goes through the grown-up gate; Teach is named after the child's buddy. Deck slide 13: product URL
 
 ### UX-C Spoken guidance for pre-readers [P3] (replaces "Item 6" above)
 - [x] C1 Fixed child phrases ne + en in `athena/phrases.py`; `/api/phrase/{lang}/{key}` (+ numbered level_up, my_answer), `/api/learners/{id}/phrase/...` (name, buddy); test keeps lines = on-screen text
