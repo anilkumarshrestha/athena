@@ -130,7 +130,7 @@ story and the grid. That lets the demo say "every word uses only green units".
 - Nepali series: `primary` `#1D6FE8`
 - English series: `#996300` (amber ink)
 - Target / threshold lines: `ink-3`, 1px dashed
-- Gridlines: `line`. Axis text: `ink-3`, Plex Sans 12px
+- Gridlines: `line`. Axis text: `ink-3`, Plex Sans 14px
 - Never more than 2 series colors on one chart. Label series directly, no legend box when avoidable.
 
 ---
@@ -176,12 +176,15 @@ Story text rules:
 |---|---|---|---|
 | `display` | 32px / 1.2 | 600 | Page title (one per page) |
 | `h2` | 20px / 1.3 | 600 | Section heading |
-| `h3` | 16px / 1.4 | 600 | Card heading |
-| `body` | 14px / 1.55 | 400 | Default text |
-| `small` | 13px / 1.5 | 400 | Table cells, secondary |
-| `caption` | 12px / 1.4 | 500 | Labels, axis, metadata. `ink-3` |
-| `mono` | 13px / 1.6 | 400 | Logs, signatures |
+| `h3` | 18px / 1.4 | 600 | Card heading |
+| `lead` | 18px / 1.6 | 400 | Intro paragraph under a page title (landing hero) |
+| `body` | 16px / 1.55 | 400 | Default text |
+| `small` | 14px / 1.5 | 400 | Table cells, secondary |
+| `caption` | 14px / 1.4 | 500 | Labels, axis, metadata. `ink-3` |
+| `mono` | 14px / 1.6 | 400 | Logs, signatures |
 | `stat` | 28px / 1.1 | 500, mono, `tabular-nums` | KPI numbers |
+
+**Floor: no adult text below 14px** (`small`, `caption`, `mono`, chart axes). Size alone never carries hierarchy at the bottom of the scale: use `ink-3` and weight.
 
 Use `font-variant-numeric: tabular-nums` on every number in a table, chart or stat.
 Max weight is 600 (Baloo `700` allowed only for the child title). No letter-spacing tweaks.
@@ -428,7 +431,7 @@ instrument readout, not a chat transcript.
   ms: number; model: string }[]; outcome: "verified" | "template_fallback" }
 ```
 
-- Container: `paper-sunken`, 1px `line`, `radius-md`, `font-mono` 13px.
+- Container: `paper-sunken`, 1px `line`, `radius-md`, `font-mono` 14px.
 - One block per attempt, joined by a vertical 1px `line` timeline with a 10px node per attempt:
   - Node: hollow `omitted` ring if violations > 0, filled `correct` dot if 0.
   - Header line: `attempt 1 · gemini-3-flash · 1,240 ms · 3 violations` (`ink-3`, the count in `omitted` ink).
@@ -768,7 +771,7 @@ value. Laid out 2 across on a phone, up to 4 across from `md`.
 ### 6.24 Parent charts: `DayBars` and `SpeedChart`
 
 Both sit in the parent view's Progress tab (§7) and follow §2 dataviz: one `primary` series,
-`line` gridlines, `ink-3` axis text 12px, numbers in mono `tabular-nums`.
+`line` gridlines, `ink-3` axis text 14px, numbers in mono `tabular-nums`.
 - `DayBars`: stories per day for the last 7 days, today on the right. Each bar has its count over it
   and its day letter under it (Nepali or English day names, by the UI language); today's letter is
   `ink` and weight 600. A day with no story is a flat `line-strong` outline, not a missing bar.

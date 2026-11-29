@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, ChevronRight, GraduationCap, Tablet, Users, Volume2, VolumeX } from 'lucide-react'
+import { ArrowLeft, Check, ChevronRight, GraduationCap, House, Tablet, Users, Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api, type Learner } from '../api'
 import { DotLoader } from '../components/DotLoader'
@@ -43,6 +43,10 @@ export function GrownUps({ onBack }: { onBack: () => void }) {
         <FamilyCode />
         <div className="md:col-span-2"><DeviceSettings /></div>
       </div>
+      {/* / opens the last child on this device, so the landing page lives at /welcome too */}
+      <a href="/welcome" className="mt-8 flex min-h-10 items-center gap-2 text-body text-ink-2 underline underline-offset-4 hover:text-ink">
+        <House size={20} strokeWidth={1.75} /> {bi('Athena को गृहपृष्ठ', 'Athena home page')}
+      </a>
     </main>
   )
 }

@@ -17,6 +17,8 @@ type UiLang = 'en' | 'ne'
 //   1. sign in with Google, or continue without an account (a private family on this browser)
 //   2. add your child (onboarding), or skip and try the demo children
 // A returning signed-in family goes straight to its children.
+// On a device that already has a child, / opens that child (App.tsx); /welcome always shows
+// this page (linked from For grown-ups).
 
 // Leaving the landing page for the children: a grown-up is the one here, so they get the
 // change-reader screen (/switch) without its gate. A shared classroom device keeps the
@@ -37,10 +39,10 @@ const T = {
     lead: 'For children aged 4 to 10 learning to read, starting with Nepali and English. Each story uses only the letters your child can read today, about the things they love, and grows with them, letter by letter.',
     start: 'Start',
     features: [
-      ['Stories written for one child', 'About their favourite animal, food and games. Every word uses only letters they can read, checked by code, not by the AI.'],
+      ['Stories written for one child', 'About their favourite animal, food and games, and their best friends can join in. Every word uses only letters they can read, checked by code, not by the AI.'],
       ['Listens as they read aloud', 'Follows each word, notices where they get stuck, and helps in the way that works for them. Never says "wrong".'],
-      ['Letters, stories and maths', 'A playful letter game finds the starting point; new letters come when they unlock the most words.'],
-      ['Clear for parents', 'What they learned this week, what is hard, why each story was chosen, ideas for home, time limits.'],
+      ['Letters, stories and maths', 'A playful letter game finds the starting point; new letters come when they unlock the most words. Maths grows from counting to times tables.'],
+      ['Clear for parents', 'What they learned this week, how their reading speed grows, what is hard, why each story was chosen, ideas for home, time limits.'],
     ],
     safety: 'Every story is checked for child safety. First name only, no recordings kept.',
     tourTitle: 'Try it in 3 minutes',
@@ -59,7 +61,7 @@ const T = {
     keep: 'We keep only your Google account id and email. Children: first name only, no audio kept.',
     childTitle: 'Your child',
     signedAs: 'Signed in as',
-    childText: 'Add your child: about a minute together, then a short letter game finds where to start. Or skip and try Athena with two demo children first.',
+    childText: 'Add your child: about a minute together, then a short letter game finds where to start. Or skip and try Athena with three demo children first.',
     add: 'Add learner (child)',
     skip: 'Skip, try demo',
   },
@@ -68,10 +70,10 @@ const T = {
     lead: '४ देखि १० वर्षका, पढ्न सिक्दै गरेका बालबालिकाका लागि, सुरुमा नेपाली र अङ्ग्रेजी। हरेक कथामा बच्चाले आज पढ्न सक्ने अक्षर मात्र हुन्छन्, उसलाई मन पर्ने कुराबारे, र अक्षर-अक्षर गर्दै उसैसँग बढ्छ।',
     start: 'सुरु गरौँ',
     features: [
-      ['एउटै बच्चाका लागि लेखिएका कथा', 'मन पर्ने जनावर, खाना र खेलबारे। हरेक शब्दमा बच्चाले पढ्न सक्ने अक्षर मात्र, AI ले होइन, कोडले जाँचेको।'],
+      ['एउटै बच्चाका लागि लेखिएका कथा', 'मन पर्ने जनावर, खाना र खेलबारे, मिल्ने साथीहरू पनि कथामा आउँछन्। हरेक शब्दमा बच्चाले पढ्न सक्ने अक्षर मात्र, AI ले होइन, कोडले जाँचेको।'],
       ['ठूलो स्वरले पढ्दा सुन्छ', 'हरेक शब्द पछ्याउँछ, कहाँ अड्कियो थाहा पाउँछ, र बच्चालाई मिल्ने तरिकाले मद्दत गर्छ। कहिल्यै "गलत" भन्दैन।'],
-      ['अक्षर, कथा र गणित', 'रमाइलो अक्षर-खेलले सुरु गर्ने ठाउँ पत्ता लगाउँछ; धेरै शब्द खोल्ने नयाँ अक्षर पछि आउँछन्।'],
-      ['अभिभावकका लागि स्पष्ट', 'यो हप्ता के सिक्यो, के गाह्रो छ, हरेक कथा किन छानियो, घरमा गर्ने अभ्यास, समय सीमा।'],
+      ['अक्षर, कथा र गणित', 'रमाइलो अक्षर-खेलले सुरु गर्ने ठाउँ पत्ता लगाउँछ; धेरै शब्द खोल्ने नयाँ अक्षर पछि आउँछन्। गणित गन्तीदेखि गुणन तालिकासम्म बढ्छ।'],
+      ['अभिभावकका लागि स्पष्ट', 'यो हप्ता के सिक्यो, पढ्ने गति कसरी बढ्दैछ, के गाह्रो छ, हरेक कथा किन छानियो, घरमा गर्ने अभ्यास, समय सीमा।'],
     ],
     safety: 'हरेक कथा बाल-सुरक्षाका लागि जाँचिन्छ। पहिलो नाम मात्र, कुनै रेकर्डिङ राखिँदैन।',
     tourTitle: '३ मिनेटमा चलाएर हेर्नुहोस्',
@@ -90,7 +92,7 @@ const T = {
     keep: 'हामी तपाईंको Google खाता नम्बर र इमेल मात्र राख्छौँ। बच्चाको पहिलो नाम मात्र, कुनै आवाज राखिँदैन।',
     childTitle: 'तपाईंको बच्चा',
     signedAs: 'साइन इन:',
-    childText: 'बच्चा थप्नुहोस्: सँगै करिब एक मिनेट, त्यसपछि छोटो अक्षर-खेलले सुरु गर्ने ठाउँ पत्ता लगाउँछ। वा पहिले दुई नमुना बच्चासँग Athena चलाएर हेर्नुहोस्।',
+    childText: 'बच्चा थप्नुहोस्: सँगै करिब एक मिनेट, त्यसपछि छोटो अक्षर-खेलले सुरु गर्ने ठाउँ पत्ता लगाउँछ। वा पहिले तीन नमुना बच्चासँग Athena चलाएर हेर्नुहोस्।',
     add: 'बच्चा थप्नुहोस्',
     skip: 'पछि, नमुना हेर्नुहोस्',
   },
@@ -180,13 +182,13 @@ export function Landing({ step }: { step: LandingStep }) {
           {family?.google_client_id ? (
             <GoogleButton clientId={family.google_client_id} onSignedIn={signedIn} />
           ) : (
-            <p className="m-0 text-small text-ink-3">{t.noGoogle}</p>
+            <p className="m-0 text-body text-ink-3">{t.noGoogle}</p>
           )}
           <button type="button" onClick={() => setStep('learner')} className={secondary}>
             {t.continue} <ArrowRight size={24} />
           </button>
-          <p className="m-0 flex items-center gap-2 text-small text-ink-3">
-            <ShieldCheck size={16} className="shrink-0" /> {t.keep}
+          <p className="m-0 flex items-center gap-2 text-body text-ink-3">
+            <ShieldCheck size={20} className="shrink-0" /> {t.keep}
           </p>
         </section>
       </main>
@@ -220,7 +222,7 @@ export function Landing({ step }: { step: LandingStep }) {
       <section className="mb-12 grid items-center gap-8 md:grid-cols-2">
         <div>
           <h1 className="m-0 mb-4 text-display font-bold">{t.title}</h1>
-          <p className="m-0 mb-6 text-body text-ink-2">{t.lead}</p>
+          <p className="m-0 mb-6 text-lead text-ink-2">{t.lead}</p>
           <button type="button" onClick={start} disabled={busy} className={`${primary} md:w-auto`}>
             {busy ? <DotLoader /> : <>{t.start} <ArrowRight size={26} /></>}
           </button>
@@ -240,7 +242,7 @@ export function Landing({ step }: { step: LandingStep }) {
             <article key={title} className={card}>
               <Icon size={32} className="mb-3 text-primary" />
               <h2 className="m-0 mb-2 text-h3 font-bold">{title}</h2>
-              <p className="m-0 text-small text-ink-2">{text}</p>
+              <p className="m-0 text-body text-ink-2">{text}</p>
             </article>
           )
         })}
@@ -249,16 +251,16 @@ export function Landing({ step }: { step: LandingStep }) {
       {/* a short guided path for first-time visitors (and judges) */}
       <section className={`${card} mb-12`}>
         <h2 className="m-0 mb-3 text-h2 font-bold">{t.tourTitle}</h2>
-        <ol className="m-0 grid list-decimal gap-2 pl-6 text-body text-ink-2 marker:font-bold marker:text-primary">
+        <ol className="m-0 grid list-decimal gap-3 pl-6 text-body text-ink-2 marker:font-bold marker:text-primary">
           {t.tour.map((step, i) => (
             <li key={i}>{step}</li>
           ))}
         </ol>
       </section>
 
-      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-6 text-small text-ink-3">
+      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-6 text-body text-ink-3">
         <span className="flex items-center gap-2">
-          <ShieldCheck size={16} className="shrink-0" /> {t.safety}
+          <ShieldCheck size={20} className="shrink-0" /> {t.safety}
         </span>
         <a href="/switch" onClick={toChildren} className="underline underline-offset-4">{t.already}</a>
       </footer>

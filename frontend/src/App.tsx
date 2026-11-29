@@ -44,11 +44,12 @@ type Route =
   | { name: 'clap'; learnerId: string; lang: Language }
   | { name: 'landing'; step: LandingStep }
 
-// Routes (clean paths, nav.ts): /  /app  /new  /check/<learner>/<ne|en>  /styleguide  /mastery/<learner>
+// Routes (clean paths, nav.ts): /  /welcome  /app  /new  /check/<learner>/<ne|en>  /styleguide  /mastery/<learner>
 //   /parent/<learner>[/story/<id>]  /read/<learner>/<ne|en>  /maths/<learner>/<ne|en>  /teach/<learner>/<ne|en>
 function parse(path: string): Route {
   const p = path.replace(/\/+$/, '') || '/'
   if (p === '/') return { name: 'landing', step: 'hero' }
+  if (p === '/welcome') return { name: 'landing', step: 'hero' } // the landing page even on a device with a child
   if (p === '/start') return { name: 'landing', step: 'account' }
   if (p === '/start/child') return { name: 'landing', step: 'learner' }
   if (p === '/app') return { name: 'pick' }
