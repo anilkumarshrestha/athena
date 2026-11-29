@@ -5,7 +5,7 @@ import { SpeakButton } from '../components/SpeakButton'
 import { sfx } from '../sound'
 import { phraseUrl, useSayOnShow, type PhraseKey } from '../speech'
 import { bi, uiLang } from '../ui'
-import { ACTIVITIES, AGES, ANIMALS, AVATARS, BUDDIES, FOODS, GENDERS, LANGS, SETTINGS, pic, type Create, type Friend, type Tile } from '../profileChoices'
+import { ACTIVITIES, AGES, ANIMALS, AVATARS, FOODS, GENDERS, LANGS, SETTINGS, pic, type Create, type Friend, type Tile } from '../profileChoices'
 import { FriendsInput, cleanFriends, friendsOk } from '../components/FriendsInput'
 import { NepaliNameNote, useNepaliName } from '../nepaliName'
 
@@ -26,7 +26,7 @@ type Answers = {
   nameNe: string; nameEn: string
   gender?: Create['gender']; age?: Create['age']; languages?: Create['languages']
   animal?: Create['favorite_animal']; food?: Create['favorite_food']; activity?: Create['activity']
-  setting?: Create['setting']; buddy?: Create['buddy']; goal?: Create['daily_goal']; avatar?: Create['avatar']
+  setting?: Create['setting']; goal?: Create['daily_goal']; avatar?: Create['avatar']
   friends: Friend[]
 }
 
@@ -43,13 +43,12 @@ const STEPS: Step[] = [
   { key: 'activity', ne: 'के गर्न मन पर्छ?', en: 'What do you love doing?' },
   { key: 'friends', ne: 'तिम्रा मिल्ने साथी को को हुन्?', en: 'Who are your best friends?' },
   { key: 'setting', ne: 'तिमी कहाँ बस्छौ?', en: 'Where do you live?' },
-  { key: 'buddy', ne: 'आफ्नो पढ्ने साथी छान्नुस्!', en: 'Pick your reading buddy!' },
   { key: 'goal', ne: 'दिनमा कति बेर पढ्ने?', en: 'How long will you read each day?' },
   { key: 'done', ne: 'सबै तयार! अब तिमीले कुन अक्षर चिन्छौ, हेरौँ।', en: "All set! Now let's see which letters you know." },
 ]
 const TILES: Partial<Record<Step['key'], Tile<string>[]>> = {
   avatar: AVATARS, gender: GENDERS, age: AGES, languages: LANGS, animal: ANIMALS, food: FOODS,
-  activity: ACTIVITIES, setting: SETTINGS, buddy: BUDDIES, goal: GOALS,
+  activity: ACTIVITIES, setting: SETTINGS, goal: GOALS,
 }
 // grown-up notes, small, under the question
 const NOTE: Partial<Record<Step['key'], string>> = {
@@ -57,11 +56,10 @@ const NOTE: Partial<Record<Step['key'], string>> = {
   avatar: "It shows on the child's card, so they can find themselves without reading.",
   gender: 'Nepali verbs change with it (राम गयो, सीता गइन्), so stories read right.',
   age: 'The youngest start with the shortest stories.',
-  animal: 'Stories will often be about it.',
+  animal: 'Stories will often be about it, and it becomes the reading buddy the child teaches.',
   activity: 'Stories will sometimes be about it, too.',
   friends: 'Up to 3, first names only. Fill Nepali, English or both: a friend is in stories of the script given. Skip if you like; change it any time in For grown-ups.',
   setting: 'Only a general setting, never an exact place.',
-  buddy: 'The buddy is on the learner card, and the child teaches it in "Teach the buddy".',
   goal: "For the grown-up: the daily time limit. After it, the child sees \"see you tomorrow\". Change it any time in For grown-ups.",
 }
 
@@ -73,7 +71,7 @@ export function AddLearner({ onDone, onBack }: { onDone: (learnerId: string, lan
   const nepali = useNepaliName(a.nameEn, a.nameNe, (v) => setA((x) => ({ ...x, nameNe: v })))
   const step = STEPS[i]
   const tiles = TILES[step.key]
-  const buddyPic = BUDDIES.find((b) => b.id === a.buddy)?.pic ?? pic('बिरालो')
+  const buddyPic = ANIMALS.find((b) => b.id === a.animal)?.pic ?? pic('बिरालो') // the buddy is the animal they pick
   const nameOk = /^[A-Za-z][A-Za-z ]*$/.test(a.nameEn.trim()) && /^[ऀ-ॿ ]+$/.test(a.nameNe.trim())
   // the buddy asks out loud, in the interface language (a pre-reader can't read the bubble)
   const question = phraseUrl(uiLang() === 'en' ? 'en' : 'ne', `ob_${step.key}` as PhraseKey)
@@ -101,7 +99,6 @@ export function AddLearner({ onDone, onBack }: { onDone: (learnerId: string, lan
         favorite_food: a.food ?? 'dal_bhat',
         activity: a.activity ?? null,
         setting: a.setting ?? 'hills',
-        buddy: a.buddy ?? 'cat',
         daily_goal: a.goal ?? '30',
         avatar: a.avatar ?? null, // none chosen: the server gives a steady default
         friends: cleanFriends(a.friends),

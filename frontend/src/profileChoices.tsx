@@ -27,6 +27,7 @@ export const LANGS: Tile<NonNullable<Create['languages']>>[] = [
   { id: 'en', ne: 'अङ्ग्रेजी', en: 'English' },
   { id: 'both', ne: 'दुवै', en: 'Both' },
 ]
+// The favourite animal is also the child's reading buddy (athena/profile.py BUDDIES).
 export const ANIMALS: Tile<Create['favorite_animal']>[] = [
   { id: 'goat', ne: 'बाख्रा', en: 'Goat', pic: pic('बाख्रा') },
   { id: 'cat', ne: 'बिरालो', en: 'Cat', pic: pic('बिरालो') },
@@ -36,6 +37,7 @@ export const ANIMALS: Tile<Create['favorite_animal']>[] = [
   { id: 'buffalo', ne: 'भैंसी', en: 'Buffalo', pic: pic('भैंसी') },
   { id: 'bird', ne: 'चरा', en: 'Bird', pic: pic('चरा') },
   { id: 'yak', ne: 'याक', en: 'Yak', pic: pic('याक') },
+  { id: 'rabbit', ne: 'खरायो', en: 'Rabbit', pic: pic('खरायो') },
 ]
 export const FOODS: Tile<Create['favorite_food']>[] = [
   { id: 'dal_bhat', ne: 'दाल भात', en: 'Dal bhat', pic: pic('भात') },
@@ -60,13 +62,6 @@ export const SETTINGS: Tile<Create['setting']>[] = [
   { id: 'terai', ne: 'तराई', en: 'Terai', pic: pic('खेत') },
   { id: 'mountains', ne: 'हिमाल', en: 'Mountains', pic: pic('हिमाल') },
   { id: 'city', ne: 'सहर', en: 'City', pic: pic('बजार') },
-]
-export const BUDDIES: Tile<NonNullable<Create['buddy']>>[] = [
-  { id: 'cat', ne: 'बिरालो', en: 'Cat', pic: pic('बिरालो') },
-  { id: 'dog', ne: 'कुकुर', en: 'Dog', pic: pic('कुकुर') },
-  { id: 'goat', ne: 'बाख्रा', en: 'Goat', pic: pic('बाख्रा') },
-  { id: 'bird', ne: 'चरा', en: 'Bird', pic: pic('चरा') },
-  { id: 'rabbit', ne: 'खरायो', en: 'Rabbit', pic: pic('खरायो') },
 ]
 // The child's own picture (athena/profile.py AVATARS): 15 cartoon characters, static files.
 const av = (id: string) => `/avatars/${id}.jpg`

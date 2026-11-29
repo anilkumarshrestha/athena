@@ -278,7 +278,7 @@ _DEMOS = [
      {"ne": 2, "en": 2}, {"favorite_animal": "yak", "favorite_food": "momo", "setting": "mountains", "gender": "boy"}),
     ("leo", {"ne": "लियो", "en": "Leo"}, "fox", "ne_early", [], "en_p3", ["g:igh", "g:oa"],
      {"ne": 1, "en": 2}, {"favorite_animal": "dog", "favorite_food": "egg", "setting": "city", "gender": "boy",
-                          "languages": "en", "buddy": "dog", "activity": "football"}),
+                          "languages": "en", "activity": "football"}),
 ]
 
 

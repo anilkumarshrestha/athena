@@ -3,13 +3,13 @@ import { useState } from 'react'
 import type { components } from '../api-types'
 import { api, type Learner } from '../api'
 import {
-  ACTIVITIES, AGES, ANIMALS, BUDDIES, FOODS, GENDERS, LANGS, SETTINGS, type Friend, type Tile,
+  ACTIVITIES, AGES, ANIMALS, FOODS, GENDERS, LANGS, SETTINGS, type Friend, type Tile,
 } from '../profileChoices'
 import { bi } from '../ui'
 import { FriendsInput, cleanFriends, friendsOk } from './FriendsInput'
 
 type ProfileIn = components['schemas']['ProfileIn']
-type ChoiceKey = 'gender' | 'age' | 'languages' | 'favorite_animal' | 'favorite_food' | 'activity' | 'setting' | 'buddy'
+type ChoiceKey = 'gender' | 'age' | 'languages' | 'favorite_animal' | 'favorite_food' | 'activity' | 'setting'
 
 // The onboarding answers, changed by the grown-up for this child (DESIGN.md §6.18). Fixed choices
 // save on tap (like ContentControls); names and friends save with a button. A chosen chip has a
@@ -19,11 +19,10 @@ const ROWS: { key: ChoiceKey; ne: string; en: string; tiles: Tile<string>[]; hin
   { key: 'gender', ne: 'छोरा/छोरी', en: 'Boy or girl', tiles: GENDERS, hint: 'Nepali verbs agree with it.' },
   { key: 'age', ne: 'उमेर', en: 'Age', tiles: AGES },
   { key: 'languages', ne: 'भाषा', en: 'Learning to read', tiles: LANGS },
-  { key: 'favorite_animal', ne: 'मन पर्ने जनावर', en: 'Favourite animal', tiles: ANIMALS },
+  { key: 'favorite_animal', ne: 'मन पर्ने जनावर (पढ्ने साथी)', en: 'Favourite animal (reading buddy)', tiles: ANIMALS },
   { key: 'favorite_food', ne: 'मन पर्ने खाना', en: 'Favourite food', tiles: FOODS },
   { key: 'activity', ne: 'मन पर्ने काम', en: 'Loves doing', tiles: ACTIVITIES },
   { key: 'setting', ne: 'बस्ने ठाउँ', en: 'Lives in', tiles: SETTINGS, hint: 'A general setting, never an exact place.' },
-  { key: 'buddy', ne: 'पढ्ने साथी', en: 'Reading buddy', tiles: BUDDIES },
 ]
 
 const chip = (on: boolean) =>

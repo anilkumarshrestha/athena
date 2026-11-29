@@ -683,7 +683,7 @@ After the first reading of a story (UX_AUDIT §8.5, `athena/questions.py`). Chil
 - Onboarding step "Who are your best friends?" after "What do you love doing?": one empty row,
   Skip + Next (Next disabled while a box is wrong).
 - `ProfileSettings` (Parent, adult surface, above `ContentControls`): a row of small chips per
-  onboarding answer (gender, age, languages, animal, food, activity, setting, buddy), saved on tap
+  onboarding answer (gender, age, languages, animal, food, activity, setting; the animal is also the reading buddy), saved on tap
   with a check on the chosen one; name boxes and `FriendsInput` saved with one Save button, then
   "Saved" (check) or "Could not save" (cross).
 
@@ -732,7 +732,7 @@ a solved maths problem ("Well done!"), and the done-for-today screen. It is the 
 { buddyPic?: string } // plays once on mount; remount with a new key to replay
 ```
 
-- The child's reading buddy (their `buddy` picture, 112px round, `card` fill, 4px `sun-edge` border
+- The child's reading buddy (their favourite animal's picture, 112px round, `card` fill, 4px `sun-edge` border
   with an 8px bottom, `shadow-float`) rises from the bottom centre, hops twice (36px), rests, and
   sinks away: 2.4s.
 - At the same time 28 confetti pieces (`sun`, `coral`, `leaf`, `sky`, `primary`; small rounded bars

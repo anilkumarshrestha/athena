@@ -36,6 +36,7 @@ const GUIDE: Record<string, { ne: string; en: string }> = {
   buffalo: { ne: 'भैंसी', en: 'buffalo' },
   bird: { ne: 'चरा', en: 'bird' },
   yak: { ne: 'याक', en: 'yak' },
+  rabbit: { ne: 'खरायो', en: 'rabbit' },
 }
 
 export function DiagnosticScreen({ learnerId, lang, onDone }: { learnerId: string; lang: Language; onDone: () => void }) {

@@ -29,7 +29,6 @@ CHILD: dict[str, dict[str, str]] = {
         "ob_activity": "के गर्न मन पर्छ?",
         "ob_friends": "तिम्रा मिल्ने साथी को को हुन्?",
         "ob_setting": "तिमी कहाँ बस्छौ?",
-        "ob_buddy": "आफ्नो पढ्ने साथी छान्नुस्!",
         "ob_goal": "दिनमा कति बेर पढ्ने?",
         "ob_done": "सबै तयार! अब तिमीले कुन अक्षर चिन्छौ, हेरौँ।",
         # finding your way
@@ -83,7 +82,6 @@ CHILD: dict[str, dict[str, str]] = {
         "ob_activity": "What do you love doing?",
         "ob_friends": "Who are your best friends?",
         "ob_setting": "Where do you live?",
-        "ob_buddy": "Pick your reading buddy!",
         "ob_goal": "How long will you read each day?",
         "ob_done": "All set! Now let's see which letters you know.",
         "who_reading": "Who's reading today?",

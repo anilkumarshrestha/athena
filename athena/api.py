@@ -36,7 +36,7 @@ from athena.maths_progress import MAX_LEVEL as MATHS_MAX_LEVEL
 from athena.progression import LEVELS, MAX_PRACTICING, next_level, next_units, should_introduce, size_cap
 from athena.models import Language
 from athena.ratelimit import RateLimit
-from athena.profile import (ANIMALS, SETTINGS, ActivityId, AgeId, AnimalId, AvatarId, BuddyId, FoodId, GenderId, GoalId,
+from athena.profile import (ANIMALS, SETTINGS, ActivityId, AgeId, AnimalId, AvatarId, FoodId, GenderId, GoalId,
                             LanguagesId, SettingId, StartId, avatar_of, avatar_url, buddy, personal_themes)
 from athena.store import Learner, Story, new_learner, store
 from athena.names import devanagari_name
@@ -150,7 +150,6 @@ class LearnerCreate(BaseModel):
     age: AgeId | None = None
     languages: LanguagesId = "both"
     activity: ActivityId | None = None
-    buddy: BuddyId = "cat"
     daily_goal: GoalId = "10"
     avatar: AvatarId | None = None  # the child's own picture; a steady default if not chosen
     friends: list[FriendIn] = Field(default_factory=list, max_length=3)
@@ -565,7 +564,6 @@ def create_learner(req: LearnerCreate) -> LearnerOut:
         "setting": req.setting,
         "gender": req.gender,
         "languages": req.languages,
-        "buddy": req.buddy,
         "daily_goal": req.daily_goal,
     }
     if req.age:
@@ -1395,7 +1393,6 @@ class ProfileIn(BaseModel):
     favorite_food: FoodId | None = None
     activity: ActivityId | None = None
     setting: SettingId | None = None
-    buddy: BuddyId | None = None
     friends: list[FriendIn] | None = Field(default=None, max_length=3)
 
     @field_validator("name_ne")
@@ -1404,7 +1401,7 @@ class ProfileIn(BaseModel):
         return None if v is None else devanagari_name(v)
 
 
-PROFILE_KEYS = ("gender", "age", "languages", "favorite_animal", "favorite_food", "activity", "setting", "buddy")
+PROFILE_KEYS = ("gender", "age", "languages", "favorite_animal", "favorite_food", "activity", "setting")
 
 
 @app.put("/api/learners/{learner_id}/profile", response_model=LearnerOut)

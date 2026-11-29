@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 def _new(c, goal: str) -> str:
     return c.post("/api/learners", json={"name_ne": "अनु", "name_en": "Anu", "gender": "girl", "age": "7",
                                          "languages": "ne", "favorite_animal": "goat", "favorite_food": "mango",
-                                         "setting": "hills", "buddy": "cat", "daily_goal": goal, "start": "beginner"}).json()["id"]
+                                         "setting": "hills", "daily_goal": goal, "start": "beginner"}).json()["id"]
 
 
 def test_onboarding_time_is_the_limit_and_parents_can_type_their_own():

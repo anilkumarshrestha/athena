@@ -17,9 +17,13 @@ export function accentOf(id: string) {
   return ACCENTS[h % ACCENTS.length]
 }
 
-const BUDDY_NE: Record<string, string> = { cat: 'बिरालो', dog: 'कुकुर', goat: 'बाख्रा', bird: 'चरा', rabbit: 'खरायो' }
-export const buddyNe = (l: Learner) => BUDDY_NE[l.profile.buddy ?? 'cat'] ?? 'बिरालो'
-export const buddyEn = (l: Learner) => l.profile.buddy ?? 'cat'
+// The reading buddy is the child's favourite animal (athena/profile.py BUDDIES).
+const BUDDY_NE: Record<string, string> = {
+  goat: 'बाख्रा', cat: 'बिरालो', dog: 'कुकुर', hen: 'कुखुरा', cow: 'गाई', buffalo: 'भैंसी', bird: 'चरा', yak: 'याक', rabbit: 'खरायो',
+}
+const animalOf = (l: Learner) => (l.profile.favorite_animal && l.profile.favorite_animal in BUDDY_NE ? l.profile.favorite_animal : 'cat')
+export const buddyNe = (l: Learner) => BUDDY_NE[animalOf(l)]
+export const buddyEn = (l: Learner) => animalOf(l)
 /** The day's minutes for the bar on the child's card: the parent's limit, else 15 (no limit). */
 export const goalOf = (l: Learner) => Number(l.settings.daily_minutes ?? 0) || 15
 /** Level numbers are for ages 9+ (and grown-ups); younger children see the path, not the number. */

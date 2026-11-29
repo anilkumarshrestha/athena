@@ -1763,7 +1763,7 @@ export interface components {
              * Favorite Animal
              * @enum {string}
              */
-            favorite_animal: "goat" | "cat" | "dog" | "hen" | "cow" | "buffalo" | "bird" | "yak";
+            favorite_animal: "goat" | "cat" | "dog" | "hen" | "cow" | "buffalo" | "bird" | "yak" | "rabbit";
             /**
              * Favorite Food
              * @enum {string}
@@ -1795,12 +1795,6 @@ export interface components {
             languages: "ne" | "en" | "both";
             /** Activity */
             activity?: ("kite" | "football" | "dancing" | "drawing" | "singing" | "cycling") | null;
-            /**
-             * Buddy
-             * @default cat
-             * @enum {string}
-             */
-            buddy: "cat" | "dog" | "goat" | "bird" | "rabbit";
             /**
              * Daily Goal
              * @default 10
@@ -2178,15 +2172,13 @@ export interface components {
             /** Languages */
             languages?: ("ne" | "en" | "both") | null;
             /** Favorite Animal */
-            favorite_animal?: ("goat" | "cat" | "dog" | "hen" | "cow" | "buffalo" | "bird" | "yak") | null;
+            favorite_animal?: ("goat" | "cat" | "dog" | "hen" | "cow" | "buffalo" | "bird" | "yak" | "rabbit") | null;
             /** Favorite Food */
             favorite_food?: ("dal_bhat" | "momo" | "roti" | "mango" | "banana" | "milk" | "corn" | "egg") | null;
             /** Activity */
             activity?: ("kite" | "football" | "dancing" | "drawing" | "singing" | "cycling") | null;
             /** Setting */
             setting?: ("hills" | "terai" | "mountains" | "city") | null;
-            /** Buddy */
-            buddy?: ("cat" | "dog" | "goat" | "bird" | "rabbit") | null;
             /** Friends */
             friends?: components["schemas"]["FriendIn"][] | null;
         };
