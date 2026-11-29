@@ -9,7 +9,10 @@ import { sfx } from '../sound'
 const MAX_DOTS = 5 // more pages than this: a filling bar instead of dots
 const NAV_H = 88 // the page row (76px next button + its gap): taken from the text when there are pages
 
-type Turn = 'next' | 'back' | null
+// a turn in progress: the leaf shows `from` (next) or `to` (back) on its front face
+type Box = { top: number; left: number; width: number; height: number }
+type Flip = { from: number; to: number; dir: 'next' | 'back'; box: Box; text: Box }
+const FLIP_MS = 700
 
 export function BookPages({
   blocks,
@@ -25,7 +28,7 @@ export function BookPages({
   const area = useRef<HTMLDivElement>(null)
   const [pages, setPages] = useState<number[][] | null>(null) // null: measuring
   const [page, setPage] = useState(0)
-  const [turn, setTurn] = useState<Turn>(null)
+  const [flip, setFlip] = useState<Flip | null>(null)
   const [room, setRoom] = useState(0) // the text's height while paged, so the picture doesn't jump
   const [size, setSize] = useState('')
 
@@ -43,7 +46,7 @@ export function BookPages({
   useLayoutEffect(() => {
     setPages(null)
     setRoom(0)
-    setTurn(null)
+    setFlip(null)
   }, [layoutKey, size])
   useLayoutEffect(() => setPage(0), [layoutKey]) // a new story starts on page 1; a rotate keeps the page
   useLayoutEffect(() => {
@@ -76,7 +79,12 @@ export function BookPages({
   const go = useCallback(
     (to: number, sound = true) => {
       if (to < 0 || to >= n || to === now) return
-      setTurn(to > now ? 'next' : 'back')
+      const a = area.current
+      // the leaf covers the page from its top (and its spine) to the text's foot: not the page row
+      const pageW = (a?.offsetParent as HTMLElement | null)?.clientWidth
+      if (a && pageW) setFlip({ from: now, to, dir: to > now ? 'next' : 'back',
+        box: { top: 0, left: 0, width: pageW, height: a.offsetTop + a.offsetHeight },
+        text: { top: a.offsetTop, left: a.offsetLeft, width: a.offsetWidth, height: a.offsetHeight } })
       setPage(to)
       if (sound) sfx.flip()
     },
@@ -116,7 +124,16 @@ export function BookPages({
     if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(e.clientY - s.y)) go(dx < 0 ? now + 1 : now - 1)
   }
 
-  const shown = pages ? pages[now] ?? [] : blocks.map((_, i) => i)
+  // a turn ends when the leaf lands (or a little after, if the browser skipped the animation)
+  useEffect(() => {
+    if (!flip) return
+    const t = setTimeout(() => setFlip(null), FLIP_MS + 150)
+    return () => clearTimeout(t)
+  }, [flip])
+
+  // under the leaf: going on, the new page is already there; going back, the old one until covered
+  const under = flip?.dir === 'back' ? flip.from : now
+  const shown = pages ? pages[under] ?? [] : blocks.map((_, i) => i)
   const last = shown.flatMap((b) => words[b] ?? [])
   const atEnd = follow != null && last.length > 0 && follow === Math.max(...last) && now < n - 1
   const lonely = pages !== null && shown.length === 1 && n > 1 // one block taller than a page
@@ -125,16 +142,36 @@ export function BookPages({
     <div className="flex min-h-0 flex-1 flex-col">
       <div
         ref={area}
-        key={pages === null ? 'measure' : now}
+        key={pages === null ? 'measure' : under}
         onPointerDown={onDown}
         onPointerUp={onUp}
         style={room ? { height: room, flex: 'none' } : undefined}
-        className={`min-h-0 flex-1 ${lonely ? 'overflow-y-auto' : 'overflow-hidden'} ${pages === null ? 'invisible' : turn === 'next' ? 'animate-page-next' : turn === 'back' ? 'animate-page-back' : ''}`}
+        className={`min-h-0 flex-1 ${lonely ? 'overflow-y-auto' : 'overflow-hidden'} ${pages === null ? 'invisible' : ''}`}
       >
         {shown.map((b) => (
           <div key={b}>{blocks[b]}</div>
         ))}
       </div>
+      {flip && pages && (
+        // The leaf (DESIGN §6.25): positioned on the page (the nearest positioned box), turning round
+        // its left edge. Front: the page being turned; back: plain paper. Not clickable, not read out.
+        <div aria-hidden className="pointer-events-none absolute z-20 perspective-distant"
+          style={{ top: flip.box.top, left: flip.box.left, width: flip.box.width, height: flip.box.height }}>
+          <div className="absolute inset-0 animate-leaf-cast bg-linear-to-r from-ink/20 to-transparent" />
+          <div className={`book-leaf absolute inset-0 ${flip.dir === 'next' ? 'animate-leaf-next' : 'animate-leaf-back'}`}
+            onAnimationEnd={(e) => e.target === e.currentTarget && setFlip(null)} /* the leaf's own turn, not a face's fade */>
+            <div className="leaf-face overflow-hidden bg-page">
+              <div className="absolute" style={{ top: flip.text.top, left: flip.text.left, width: flip.text.width }}>
+                {(pages[flip.dir === 'next' ? flip.from : flip.to] ?? []).map((b) => <div key={b}>{blocks[b]}</div>)}
+              </div>
+              <div className="absolute inset-0 animate-leaf-shade bg-linear-to-l from-ink/25 to-transparent" />
+            </div>
+            <div className={`leaf-face leaf-back-face bg-page ${flip.dir === 'next' ? 'animate-leaf-land' : 'animate-leaf-lift'}`}>
+              <div className="absolute inset-0 bg-linear-to-l from-ink/10 to-transparent" />
+            </div>
+          </div>
+        </div>
+      )}
       {n > 1 && (
         <nav aria-label="Pages" className="flex shrink-0 items-center justify-between gap-3 pt-3">
           <button

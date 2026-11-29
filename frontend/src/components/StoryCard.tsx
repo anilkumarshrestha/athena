@@ -127,14 +127,17 @@ export function StoryCard({
 
   if (fit && wide && picture)
     return (
-      <article ref={card} className="relative flex h-full min-h-0 flex-row bg-paper">
-        <div className="relative flex w-1/2 min-w-0 items-center justify-center overflow-hidden">
+      // the open book on its cover (DESIGN §6.25): picture page | text page, paper with stacked edges
+      <article ref={card} className="relative flex h-full min-h-0 flex-row bg-book-cover p-3">
+        <div className="page-edges-left relative flex w-1/2 min-w-0 items-center justify-center overflow-hidden rounded-l-lg bg-page p-6">
           {picture}
+          <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-linear-to-l from-ink/10 to-transparent" />
           {banner && <div className="absolute inset-x-0 bottom-8 flex justify-center px-4">{banner}</div>}
         </div>
         {overlay}
-        {/* the right page, with the fold on its left edge */}
-        <div className="relative z-10 flex w-1/2 min-w-0 flex-col border-l-2 border-line bg-card shadow-inner">
+        {/* the right page: the spine's shadow on its left edge; the leaf turns from here */}
+        <div className="page-edges-right relative z-10 flex w-1/2 min-w-0 flex-col rounded-r-lg border-l border-page-edge bg-page">
+          <div aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-10 bg-linear-to-r from-ink/10 to-transparent" />
           <div className="flex min-h-0 flex-1 flex-col px-8 pt-tap-core">
             <div className="mx-auto flex min-h-0 w-full max-w-story flex-1 flex-col">{book}</div>
           </div>
@@ -156,7 +159,7 @@ export function StoryCard({
           </div>
         )}
         {overlay}
-        <div className={`relative z-10 flex min-h-0 flex-col bg-card ${picture ? '-mt-5 max-h-2/3 rounded-t-xl border-t-2 border-line' : 'flex-1 pt-tap-core'}`}>
+        <div className={`relative z-10 flex min-h-0 flex-col bg-page ${picture ? '-mt-5 max-h-2/3 rounded-t-xl border-t-2 border-page-edge' : 'flex-1 pt-tap-core'}`}>
           {!picture && banner && <div className="flex shrink-0 justify-center px-4 pt-2">{banner}</div>}
           <div className={`flex min-h-0 flex-col px-5 pt-5 ${picture ? '' : 'flex-1'}`}>
             <div className="mx-auto flex min-h-0 w-full max-w-story flex-1 flex-col">{book}</div>

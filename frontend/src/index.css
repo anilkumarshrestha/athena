@@ -24,6 +24,9 @@
   --color-paper: #EAF6FF;
   --color-paper-sunken: #D9EDFB;
   --color-card: #FFFFFF;
+  --color-page: #FFFBF0; /* §6.25 the story book's paper */
+  --color-page-edge: #E6DCC3;
+  --color-book-cover: #24508A;
   --color-line: #CFE3F2;
   --color-line-strong: #8FB4D0;
   --color-ink: #1E2A4A;
@@ -135,9 +138,13 @@
   /* §6.21 celebration: one short confetti fall and the buddy's two hops, then gone */
   --animate-confetti-fall: confetti-fall 1.9s ease-in 1 both;
   --animate-buddy-cheer: buddy-cheer 2.4s var(--ease-out) 1 both;
-  /* §6.25 a story page turns in around the fold (next: from the right edge; back: from the left) */
-  --animate-page-next: page-next 450ms var(--ease-out) 1 both;
-  --animate-page-back: page-back 450ms var(--ease-out) 1 both;
+  /* §6.25 a page turns like paper: the leaf swings round the spine; shade and cast shadow follow it */
+  --animate-leaf-next: leaf-next 700ms cubic-bezier(.45, .05, .35, 1) 1 both;
+  --animate-leaf-back: leaf-back 700ms cubic-bezier(.45, .05, .35, 1) 1 both;
+  --animate-leaf-shade: leaf-shade 700ms ease-in-out 1 both;
+  --animate-leaf-cast: leaf-cast 700ms ease-in-out 1 both;
+  --animate-leaf-land: leaf-land 700ms linear 1 both;
+  --animate-leaf-lift: leaf-lift 700ms linear 1 both;
 }
 
 @keyframes chip-pulse {
@@ -180,16 +187,35 @@
   85% { transform: translateY(0); }
   100% { transform: translateY(160%); }
 }
-@keyframes page-next {
-  0% { transform: perspective(1200px) rotateY(-75deg); opacity: .3; }
-  100% { transform: perspective(1200px) rotateY(0); opacity: 1; }
+@keyframes leaf-next { /* lifts at the outer edge, swings over, lies flat on the other side */
+  0% { transform: rotateY(0) skewY(0); }
+  45% { transform: rotateY(-80deg) skewY(-2deg); }
+  100% { transform: rotateY(-180deg) skewY(0); }
 }
-@keyframes page-back {
-  0% { transform: perspective(1200px) rotateY(75deg); opacity: .3; }
-  100% { transform: perspective(1200px) rotateY(0); opacity: 1; }
+@keyframes leaf-back {
+  0% { transform: rotateY(-180deg) skewY(0); }
+  55% { transform: rotateY(-100deg) skewY(2deg); }
+  100% { transform: rotateY(0) skewY(0); }
 }
-.animate-page-next { transform-origin: left center; }
-.animate-page-back { transform-origin: right center; }
+@keyframes leaf-shade { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+/* the leaf's back fades as it lands over the picture page (next), or in as it lifts off it (back).
+   On the face, never the leaf: opacity on the turning leaf would flatten its 3D (both faces show) */
+@keyframes leaf-land { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes leaf-lift { 0% { opacity: 0; } 20%, 100% { opacity: 1; } }
+@keyframes leaf-cast { 0%, 100% { opacity: 0; } 40% { opacity: 1; } }
+/* the leaf: two faces round the spine (its left edge) */
+.book-leaf { transform-style: preserve-3d; transform-origin: left center; }
+.leaf-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.leaf-back-face { transform: rotateY(180deg); }
+/* stacked paper at a page's outer edge (§6.25) */
+@utility page-edges-right {
+  box-shadow: 1px 0 0 var(--color-page-edge), 3px 0 0 var(--color-page), 4px 0 0 var(--color-page-edge),
+    6px 0 0 var(--color-page), 7px 0 0 var(--color-page-edge);
+}
+@utility page-edges-left {
+  box-shadow: -1px 0 0 var(--color-page-edge), -3px 0 0 var(--color-page), -4px 0 0 var(--color-page-edge),
+    -6px 0 0 var(--color-page), -7px 0 0 var(--color-page-edge);
+}
 @keyframes quest-shake {
   0%, 100% { transform: translateX(0); }
   25% { transform: translateX(-6px); }

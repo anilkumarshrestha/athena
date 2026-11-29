@@ -227,6 +227,7 @@ Findings: too easy for class 2-3; English and Nepali mixed ("Leoसंग"); pic
 ### UX-H The story as a book (user request 2026-11-29)
 - [x] H1 `BookPages` (DESIGN §6.25): measured pages of whole sentences, never a scroll; back / dots (bar over 5 pages) / next (76px); swipe, arrow keys; page-turn animation + `flip` sound; reading aloud turns the page itself, next pulses at a page's last word
 - [x] H2 Open book on wide landscape screens: picture left page, text right page with the fold; phones: picture on top, text up to two thirds; one picture per story (user decision: no extra image cost)
+- [x] H2b Realistic turn: the old page is a leaf that swings round the spine with shading, its plain back lands over the picture page, a shadow passes over the new page; paper pages (`page`), stacked edges, spine shadow, the open book on its `book-cover`
 - [ ] H3 You: try on a real tablet and phone (swipe feel, flip speed, auto-turn while reading a long story)
 
 ### UX later

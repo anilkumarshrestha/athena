@@ -46,6 +46,9 @@ All values are WCAG-checked against `paper` (#EAF6FF). Ratios in brackets.
 | `paper` | `#EAF6FF` | Page background, both surfaces |
 | `paper-sunken` | `#D9EDFB` | Wells, table header rows, code/log background |
 | `card` | `#FFFFFF` | Raised surfaces: story card, panels |
+| `page` | `#FFFBF0` | The story book's paper (§6.25): warm white, ink on it 14:1 |
+| `page-edge` | `#E6DCC3` | The book's page edges and the fold line |
+| `book-cover` | `#24508A` | The book's cover, showing round the open pages on wide screens |
 | `line` | `#CFE3F2` | Default 1px borders, dividers |
 | `line-strong` | `#8FB4D0` | Input borders, unseen-unit outlines, focus-adjacent |
 | `ink` | `#1E2A4A` | Primary text, story text (13:1) |
@@ -804,9 +807,15 @@ The story's text as pages (§6.5), so a child never has to discover that there i
   → ). Dots: done = filled `leaf` with a check, now = `sun` ring, ahead = dashed outline (shape, not
   colour alone); more than 5 pages: a `leaf` bar that fills instead, so the buttons keep their size.
   Hidden when the story is one page.
-- Turning: tap next/back, swipe left/right, or the arrow keys. The new page turns in around the
-  fold (`page-turn`, 450 ms, `rotateY`); reduced motion: no animation. A soft `flip` sound (the
-  buttons opt out of the tap pop).
+- Turning: tap next/back, swipe left/right, or the arrow keys. The page turns like paper: the old
+  page is a leaf that swings around the spine (its left edge) through 180° in 700 ms, darkening as
+  it lifts and showing its plain back as it lands, while the new page lies underneath and a soft
+  shadow from the leaf passes over it. Back: the leaf comes back the other way. The leaf covers the
+  text and the page row, never the reading bar. Reduced motion: no animation, the page just
+  changes. A soft `flip` sound (the buttons opt out of the tap pop).
+- It looks like a book: the text page is `page` paper with a shadow at the spine; on wide screens
+  the picture page is `page` paper too, the open book sits on its `book-cover` (12px showing round it),
+  with stacked `page-edge` lines at the outer edges of both pages.
 - Reading aloud (read to me, or the child with the mic) turns the page by itself when the word being
   read moves to the next page. When the last word of a page that isn't the last is reached, next
   pulses (`quest-pulse`).
