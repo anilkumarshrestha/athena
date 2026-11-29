@@ -135,6 +135,9 @@
   /* §6.21 celebration: one short confetti fall and the buddy's two hops, then gone */
   --animate-confetti-fall: confetti-fall 1.9s ease-in 1 both;
   --animate-buddy-cheer: buddy-cheer 2.4s var(--ease-out) 1 both;
+  /* §6.25 a story page turns in around the fold (next: from the right edge; back: from the left) */
+  --animate-page-next: page-next 450ms var(--ease-out) 1 both;
+  --animate-page-back: page-back 450ms var(--ease-out) 1 both;
 }
 
 @keyframes chip-pulse {
@@ -177,6 +180,16 @@
   85% { transform: translateY(0); }
   100% { transform: translateY(160%); }
 }
+@keyframes page-next {
+  0% { transform: perspective(1200px) rotateY(-75deg); opacity: .3; }
+  100% { transform: perspective(1200px) rotateY(0); opacity: 1; }
+}
+@keyframes page-back {
+  0% { transform: perspective(1200px) rotateY(75deg); opacity: .3; }
+  100% { transform: perspective(1200px) rotateY(0); opacity: 1; }
+}
+.animate-page-next { transform-origin: left center; }
+.animate-page-back { transform-origin: right center; }
 @keyframes quest-shake {
   0%, 100% { transform: translateX(0); }
   25% { transform: translateX(-6px); }

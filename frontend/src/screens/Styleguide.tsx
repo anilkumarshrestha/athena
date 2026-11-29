@@ -364,6 +364,25 @@ export function Styleguide() {
         </div>
       </Section>
 
+      <Section id="book" title="StoryCard as a book: BookPages (§6.25)">
+        <Panel label="a long story (size 5): pages that turn; wide landscape screens open the book, picture left">
+          <div className="h-160 overflow-hidden rounded-lg border border-line">
+            <StoryCard
+              fit
+              lang="en"
+              title="The Lost Hen"
+              imageUrl="/api/pictures/en/hen"
+              sentences={[
+                'Mum has a red hen.', 'One day the hen is lost!', 'Sam looks in the shed.', 'The hen is not in the shed.',
+                'Sam looks in the pen.', 'The hen is not in the pen.', 'Then Sam hears a cluck.', 'The hen is in a big box!',
+                'Sam hugs the hen.', 'Mum is glad.',
+              ]}
+              footer={<span className="text-body text-ink-3">(the reading bar)</span>}
+            />
+          </div>
+        </Panel>
+      </Section>
+
       <Section id="questions" title="QuestionCard (§6.17)">
         <Panel label="1: pictures (words this child can't read yet); 2: words only (the usual case). Dog, then cat, are right">
           <div className="max-w-story">

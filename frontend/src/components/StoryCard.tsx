@@ -1,6 +1,7 @@
 import { Mic, Square } from 'lucide-react'
 import { Fragment, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { DisplayWord, Language } from '../api'
+import { BookPages } from './BookPages'
 import { DotLoader } from './DotLoader'
 import { WordToken, type Outcome } from './WordToken'
 
@@ -58,24 +59,16 @@ export function StoryCard({
     (display?.length ? display : undefined) ??
     sentences?.map((s) => s.split(/\s+/).filter(Boolean).map((text) => ({ text, indices: [] })))
 
-  const text = useRef<HTMLDivElement>(null)
-  // read-along in a scrolling sheet: keep the word being read in view, so the child never scrolls
-  const following = live?.next
-  useEffect(() => {
-    if (!fit || following == null) return
-    text.current?.querySelector(`[data-word="${following}"]`)?.scrollIntoView({ block: 'nearest' })
-  }, [fit, following])
+  // the open book: picture page | text page, on wide landscape screens (DESIGN §6.5)
+  const wide = useMedia('(min-width: 768px) and (orientation: landscape)')
 
-  const words = lines ? (
-    <>
-      {title && (
-        <h1 className={`${fit ? 'mb-2' : 'mb-4'} text-child-title font-semibold ${lang === 'ne' ? 'font-story-ne' : 'font-story-en'}`}>
-          {title}
-        </h1>
-      )}
-      <div className="story-spacing text-story-md md:text-story-lg lg:text-story-xl">
-        {lines.map((line, i) => (
-          <p key={i} className={wordPractice ? 'm-0 flex flex-wrap gap-x-8 gap-y-2' : 'm-0'}>
+  const heading = title && (
+    <h1 className={`${fit ? 'mb-2' : 'mb-4'} text-child-title font-semibold ${lang === 'ne' ? 'font-story-ne' : 'font-story-en'}`}>
+      {title}
+    </h1>
+  )
+  const lineNodes = (lines ?? []).map((line, i) => (
+          <p key={i} className={`story-spacing ${fit && wide && imageUrl ? 'text-story-md lg:text-story-lg' : 'text-story-md md:text-story-lg lg:text-story-xl'} ${wordPractice ? 'm-0 flex flex-wrap gap-x-8 gap-y-2' : 'm-0'}`}>
             {line.map((w, j) => (
               // Real space text nodes: word-spacing needs them to act on.
               <Fragment key={j}>
@@ -98,8 +91,11 @@ export function StoryCard({
               </Fragment>
             ))}
           </p>
-        ))}
-      </div>
+  ))
+  const words = lines ? (
+    <>
+      {heading}
+      <div className="story-spacing text-story-md md:text-story-lg lg:text-story-xl">{lineNodes}</div>
     </>
   ) : (
     <div className="flex min-h-48 items-center justify-center">
@@ -117,11 +113,42 @@ export function StoryCard({
     </WordPopover>
   )
 
+  // fit: the text as turning pages (§6.25), never a scroll
+  const book = lines ? (
+    <BookPages
+      blocks={[...(heading ? [heading] : []), ...lineNodes]}
+      words={[...(heading ? [[]] : []), ...lines.map((l) => l.flatMap((w) => w.indices))]}
+      layoutKey={`${wide}|${title ?? ''}|${lines.map((l) => l.map((w) => w.text).join(' ')).join('|')}`}
+      follow={live?.next ?? null}
+    />
+  ) : (
+    words
+  )
+
+  if (fit && wide && picture)
+    return (
+      <article ref={card} className="relative flex h-full min-h-0 flex-row bg-paper">
+        <div className="relative flex w-1/2 min-w-0 items-center justify-center overflow-hidden">
+          {picture}
+          {banner && <div className="absolute inset-x-0 bottom-8 flex justify-center px-4">{banner}</div>}
+        </div>
+        {overlay}
+        {/* the right page, with the fold on its left edge */}
+        <div className="relative z-10 flex w-1/2 min-w-0 flex-col border-l-2 border-line bg-card shadow-inner">
+          <div className="flex min-h-0 flex-1 flex-col px-8 pt-tap-core">
+            <div className="mx-auto flex min-h-0 w-full max-w-story flex-1 flex-col">{book}</div>
+          </div>
+          <div className="mx-auto flex w-full max-w-story shrink-0 flex-col items-center gap-1 px-4 pb-4 pt-3">{footer}</div>
+        </div>
+        {popover}
+      </article>
+    )
+
   if (fit)
     return (
       <article ref={card} className="relative flex h-full min-h-0 flex-col bg-paper">
         {/* the picture takes what the text leaves, never less than a strip; no picture (off or
-            failed): no empty box either, the text sheet takes the screen below the top row */}
+            failed): no empty box either, the text page takes the screen below the top row */}
         {picture && (
           <div className="relative flex min-h-28 flex-1 basis-0 items-center justify-center overflow-hidden">
             {picture}
@@ -129,10 +156,10 @@ export function StoryCard({
           </div>
         )}
         {overlay}
-        <div className={`relative z-10 flex min-h-0 flex-col bg-card ${picture ? '-mt-5 rounded-t-xl border-t-2 border-line' : 'flex-1 pt-tap-core'}`}>
+        <div className={`relative z-10 flex min-h-0 flex-col bg-card ${picture ? '-mt-5 max-h-2/3 rounded-t-xl border-t-2 border-line' : 'flex-1 pt-tap-core'}`}>
           {!picture && banner && <div className="flex shrink-0 justify-center px-4 pt-2">{banner}</div>}
-          <div ref={text} className={`min-h-0 overflow-y-auto px-5 pt-5 ${picture ? '' : 'flex-1'}`}>
-            <div className="mx-auto max-w-story">{words}</div>
+          <div className={`flex min-h-0 flex-col px-5 pt-5 ${picture ? '' : 'flex-1'}`}>
+            <div className="mx-auto flex min-h-0 w-full max-w-story flex-1 flex-col">{book}</div>
           </div>
           <div className="mx-auto flex w-full max-w-story shrink-0 flex-col items-center gap-1 px-4 pb-4 pt-3">{footer}</div>
         </div>
@@ -276,4 +303,17 @@ export function RecordButton({
       )}
     </button>
   )
+}
+
+
+/** true while the media query matches (the open book on wide landscape screens) */
+function useMedia(query: string): boolean {
+  const [on, setOn] = useState(() => typeof window !== 'undefined' && window.matchMedia(query).matches)
+  useEffect(() => {
+    const m = window.matchMedia(query)
+    const change = () => setOn(m.matches)
+    m.addEventListener('change', change)
+    return () => m.removeEventListener('change', change)
+  }, [query])
+  return on
 }

@@ -62,6 +62,11 @@ export function setMicOpen(open: boolean): void {
 export const isMicOpen = (): boolean => micOpen
 
 export const sfx = {
+  /** a story page turns (§6.25): a soft papery swish, two falling notes */
+  flip: () => {
+    note(520, 0, 0.09, 0.05, 'triangle', 260)
+    note(380, 0.07, 0.12, 0.04, 'triangle', 190)
+  },
   /** tap a word, tile, letter card */
   pop: () => note(660, 0, 0.09, 0.1, 'sine', 990),
   /** go back / forward / home: softer and lower than pop */

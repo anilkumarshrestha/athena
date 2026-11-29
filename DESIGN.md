@@ -466,6 +466,14 @@ With no picture (off or failed), the picture area is gone, not left blank: the `
 the screen from below the floating top row (`tap-core` top padding, square corners), and praise
 sits at the top of the sheet instead of over the picture.
 
+**A book, not a scroll (§6.25).** The story text never scrolls: it is split into pages that fit
+(`BookPages`), whole sentences per page. Wide screens (≥768px and landscape: tablets on their side,
+laptops) open the book: the picture is the left page and stays while pages turn; the text is the
+right page (`card`, a 2px `line` fold on its left edge), with the bar at its foot. On the
+half-width page the text goes one size down (`story-md`, `story-lg` from `lg`). Phones and
+portrait tablets keep the picture on top and the text below, its height capped at two thirds of
+the screen; the picture takes the rest. Short stories are one page and look as before.
+
 ### 6.6 `RiverCrossing`
 
 Progress for the card check (placement game): the child's favourite animal crosses a river.
@@ -786,13 +794,30 @@ Both sit in the parent view's Progress tab (§7) and follow §2 dataviz: one `pr
 
 ---
 
+### 6.25 `BookPages` (turning the story's pages)
+
+The story's text as pages (§6.5), so a child never has to discover that there is more below.
+- Pages are **measured**, not guessed: every line is laid out once at the real width and font, then
+  whole lines fill each page until the next would overflow. Re-measured when the screen changes.
+  The title starts page 1. A line taller than a page gets a page of its own (and only it scrolls).
+- Under the text, one row: back (64px, `card`, ← , from page 2), page dots, next (76px, `primary`,
+  → ). Dots: done = filled `leaf` with a check, now = `sun` ring, ahead = dashed outline (shape, not
+  colour alone); more than 5 pages: a `leaf` bar that fills instead, so the buttons keep their size.
+  Hidden when the story is one page.
+- Turning: tap next/back, swipe left/right, or the arrow keys. The new page turns in around the
+  fold (`page-turn`, 450 ms, `rotateY`); reduced motion: no animation. A soft `flip` sound (the
+  buttons opt out of the tap pop).
+- Reading aloud (read to me, or the child with the mic) turns the page by itself when the word being
+  read moves to the next page. When the last word of a page that isn't the last is reached, next
+  pulses (`quest-pulse`).
+
 ## 7. Screens (composition only)
 
 | Screen | Surface | Composed from |
 |---|---|---|
 | Learner pick | Child | Avatar tiles (`lg` radius, 120px), name in `child-title`, `compact` `StageBadge` per language |
 | Child home | Child | Reading tiles with a `full` `StageBadge` per language; maths tiles keep `LevelStars` |
-| Story / read | Child | One screen, never scrolls: full-page `StoryCard` (`fit`, §6.5), `WordToken`; `StoryWait` while the story is written; then questions, then the result, one at a time |
+| Story / read | Child | One screen, never scrolls: full-page `StoryCard` (`fit`, §6.5) as a book whose pages turn (`BookPages`, §6.25), `WordToken`; `StoryWait` while the story is written; then questions, then the result, one at a time |
 | Result | Child | After the questions, its own screen: praise, `LevelUpCard` when the child moved forward, `StageBadge`, `lg` `UnitChip`s that changed; pinned Read it again + one way on |
 | For grown-ups | Adult | "Children": one card per child (avatar, names, `StageBadge` per language; the card opens the parent view, a quiet "Teacher view" link beside it); "Settings": account + family code + this device in a 2-up grid (1 up on phone) |
 | Mastery | Adult | Read-only. `Stat` row (reading level, maths level, last sessions); the rules in a closed `<details>`; `sm` `Tabs` for the languages the child learns; `md` `Tabs` Letters · Next up · Maths. Letters: `MasteryGrid`; Next up: `SkillGraph`; Maths: `MathsProgress` with `detail`. Parts: `MasteryGrid` + `SkillGraph` (next units, units waiting with each prerequisite as icon + "known"/"not yet", maths chain of status cards: icon + word) + `MathsProgress` with `detail` (every recent problem, the child's taps, outcome as icon + word) |
