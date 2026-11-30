@@ -28,6 +28,7 @@ import { QuestionCard, type Question } from '../components/QuestionCard'
 import { go } from '../nav'
 
 const POLL_MS = 1500
+const POLL_MAX = 40 // ~1 minute; a picture still pending by then is not coming
 
 const WAIT_MS = 400 // a story slower than this shows StoryWait
 const PAUSE_MS = 4000 // athena/reteach.py PAUSE_S
@@ -195,8 +196,14 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
   }, [learnerId, lang, choose])
 
   // Image is generated in parallel; poll until it lands.
+  const polls = useRef<{ id: string; n: number }>({ id: '', n: 0 })
   useEffect(() => {
     if (!story || story.image_status !== 'pending') return
+    if (polls.current.id !== story.id) polls.current = { id: story.id, n: 0 }
+    if (++polls.current.n > POLL_MAX) {
+      setStory({ ...story, image_status: 'failed' })
+      return
+    }
     const t = setTimeout(() => {
       api.story(story.id).then((s) => s.id === story.id && setStory(s)).catch(() => {})
     }, POLL_MS)

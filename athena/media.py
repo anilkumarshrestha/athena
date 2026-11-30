@@ -67,7 +67,11 @@ def load(media_id: str) -> tuple[bytes, str] | None:
         return None
     mime = _MIME[media_id.rsplit(".", 1)[1]]
     if settings().media_bucket:
-        blob = _bucket().blob(f"images/{media_id}")
-        return (blob.download_as_bytes(), mime) if blob.exists() else None
+        from google.api_core.exceptions import NotFound
+
+        try:
+            return _bucket().blob(f"images/{media_id}").download_as_bytes(), mime
+        except NotFound:
+            return None
     path = LOCAL_DIR / media_id
     return (path.read_bytes(), mime) if path.exists() else None

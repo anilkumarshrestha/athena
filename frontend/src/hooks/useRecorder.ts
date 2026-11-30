@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { setMicOpen } from '../sound'
 
 export type RecorderState = 'idle' | 'recording' | 'error'
@@ -81,6 +81,22 @@ export function useRecorder() {
         }
         r.stop()
       }),
+    [],
+  )
+
+  // Left the screen while recording (Back, a closed card): release the mic, unmute sounds.
+  useEffect(
+    () => () => {
+      const r = rec.current
+      stopVad()
+      if (r) {
+        r.onstop = null
+        if (r.state !== 'inactive') r.stop()
+        r.stream.getTracks().forEach((t) => t.stop())
+        rec.current = null
+        setMicOpen(false)
+      }
+    },
     [],
   )
 

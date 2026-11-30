@@ -134,7 +134,11 @@ gcloud run deploy "$SERVICE" \
 
 URL="$(gcloud run services describe "$SERVICE" --region "$REGION" --format='value(status.url)')"
 echo "deployed: $URL"
-curl -sf "$URL/api/health" && echo " health ok"
+for i in 1 2 3; do  # a cold start can take a few seconds
+  if curl -sf "$URL/api/health"; then echo " health ok"; break; fi
+  [[ $i == 3 ]] && { echo "health check FAILED: $URL/api/health" >&2; exit 1; }
+  sleep 5
+done
 # Rate limits must see the real caller, not a header the caller wrote:
 seen="$(curl -sf -H 'X-Forwarded-For: 1.2.3.4' "$URL/api/health" | python3 -c 'import json,sys; print(json.load(sys.stdin)["client"])' || true)"
 if [[ "$seen" == "1.2.3.4" ]]; then

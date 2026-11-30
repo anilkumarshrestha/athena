@@ -52,9 +52,18 @@ HOUSEKEEP_EVERY_S = 600
 _last_housekeep = time.monotonic()
 
 
+THREADS = 100  # above Cloud Run's --concurrency (80), so it is the real cap
+_threads_set = False
+
+
 @app.middleware("http")
 async def instance_header(request: Request, call_next):
-    global _last_housekeep
+    global _last_housekeep, _threads_set
+    if not _threads_set:  # sync routes wait on Gemini/STT in threads; anyio's default is 40
+        import anyio.to_thread
+
+        anyio.to_thread.current_default_thread_limiter().total_tokens = THREADS
+        _threads_set = True
     if time.monotonic() - _last_housekeep > HOUSEKEEP_EVERY_S:
         _last_housekeep = time.monotonic()
         _pool.submit(_housekeep)  # off the request path
@@ -1635,6 +1644,8 @@ def close_letters(learner_id: str, req: LetterCheckIn) -> CloseOut:
     lang, units = req.language, learner.units[req.language]
     if not req.results or any(not re.fullmatch(r"[cmkgw]:[^\s/]{1,8}", u) for u in req.results):
         raise HTTPException(400, "results must be unit signatures")
+    if len(req.results) > 50 or any(u not in units for u in req.results):
+        raise HTTPException(400, "results must be this child's letters")
     correct = {u: 1 for u, ok in req.results.items() if ok}
     errors = {u: 1 for u, ok in req.results.items() if not ok}
     stage_before = stage_out(lang, units)
@@ -2687,14 +2698,16 @@ async def live_follow(ws: WebSocket, story_id: str) -> None:
     from athena.assess.live import LiveTracker
     from athena.assess.stream import StreamSession
 
-    s = store.get_story(story_id)
-    if not s:
-        await ws.close(code=4404)
-        return
+    from starlette.concurrency import run_in_threadpool
+
     try:
         live_limit(ws)  # same per-IP / global caps as other model endpoints
     except HTTPException:
         await ws.close(code=4429)
+        return
+    s = await run_in_threadpool(store.get_story, story_id)  # a Firestore read: not on the event loop
+    if not s:
+        await ws.close(code=4404)
         return
     await ws.accept()
     tracker = LiveTracker(s.language, " ".join(s.result.sentences))
@@ -2786,4 +2799,6 @@ if DIST.exists():
         if path.startswith("api/"):
             raise HTTPException(404)
         f = DIST / path
-        return FileResponse(f if path and f.is_file() and DIST in f.resolve().parents else DIST / "index.html")
+        if path and f.is_file() and DIST in f.resolve().parents:
+            return FileResponse(f)
+        return FileResponse(DIST / "index.html", headers={"Cache-Control": "no-cache"})

@@ -267,7 +267,7 @@ class MemoryStore:
         copies = []
         for t in self.family_learners(families.DEMO):
             # same letters and level as the demo child; their own fresh history
-            c = learner_from_dict({**learner_to_dict(t), "id": uuid.uuid4().hex[:8], "family": fam,
+            c = learner_from_dict({**learner_to_dict(t), "id": uuid.uuid4().hex[:16], "family": fam,
                                    "sessions": [], "history": {"ne": [], "en": []},
                                    "profile": {**t.profile, "demo_copy": "1", "demo_of": t.id}})
             copies.append(c)
@@ -415,7 +415,7 @@ def new_learner(name_ne: str, name_en: str, profile: dict[str, str], start: str)
         for lang, p in (("ne", ne_preset), ("en", en_preset))
     }
     return Learner(
-        id=uuid.uuid4().hex[:8],
+        id=uuid.uuid4().hex[:16],
         name={"ne": name_ne, "en": name_en},
         avatar=profile.get("favorite_animal", ""),
         units=units,

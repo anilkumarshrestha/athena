@@ -506,7 +506,10 @@ class FirestoreStore(MemoryStore):
         with self._write_lock:
             for lid, ours in payload.items():
                 if self._written.get(lid) != _key_of(ours):
-                    self._write_learner(lid, ours)
+                    try:
+                        self._write_learner(lid, ours)
+                    except Exception:  # noqa: BLE001 - still unwritten: the next save tries again
+                        log.exception("learner save failed: %s", lid)
 
     def _write_learner(self, lid: str, ours: dict) -> None:
         """Only over the version this instance read (Firestore checks update_time). If another
