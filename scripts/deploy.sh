@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Deploy Athena to Cloud Run (one service: API + WebSocket + frontend).
 #   ./scripts/deploy.sh            # first deploy and every redeploy
-#   MIN_INSTANCES=1 ./scripts/deploy.sh   # scaling: shell, else .env, else defaults (min 0 / max 1)
+#   MIN_INSTANCES=1 ./scripts/deploy.sh   # scaling: shell, else .env, else defaults (min 0 / max 3)
 # Optional: GOOGLE_OAUTH_CLIENT_ID=<web client id> for "Sign in with Google" (public, not a secret).
 # Needs: gcloud logged in, project set, billing on. Creates (idempotent): Secret Manager secret
 # for the Gemini key, a private media bucket, a service account with least privilege.
@@ -24,9 +24,10 @@ REGION="$(from_env REGION asia-southeast1)"
 # config.py default (us-central1) put every call on the far side of the Pacific.
 GEMINI_LOCATION="$(from_env GOOGLE_CLOUD_LOCATION global)"
 MIN_INSTANCES="$(from_env MIN_INSTANCES 0)"  # 0: scale to zero (cheap); 1 on demo days (no cold start)
-MAX_INSTANCES="$(from_env MAX_INSTANCES 1)"  # keep 1: open stories live in instance memory (see step 4)
-[[ "$MIN_INSTANCES" =~ ^[0-9]+$ && "$MAX_INSTANCES" =~ ^[0-9]+$ ]] || {
-  echo "MIN_INSTANCES/MAX_INSTANCES must be whole numbers (got '$MIN_INSTANCES', '$MAX_INSTANCES')" >&2; exit 1; }
+MAX_INSTANCES="$(from_env MAX_INSTANCES 3)"  # any instance serves any request (Firestore + bucket; see step 4)
+CONCURRENCY="$(from_env CONCURRENCY 80)"  # requests one instance takes at once (mostly waiting on Gemini)
+[[ "$MIN_INSTANCES" =~ ^[0-9]+$ && "$MAX_INSTANCES" =~ ^[0-9]+$ && "$CONCURRENCY" =~ ^[0-9]+$ ]] || {
+  echo "MIN_INSTANCES/MAX_INSTANCES/CONCURRENCY must be whole numbers (got '$MIN_INSTANCES', '$MAX_INSTANCES', '$CONCURRENCY')" >&2; exit 1; }
 if (( MIN_INSTANCES > MAX_INSTANCES )); then
   echo "MIN_INSTANCES ($MIN_INSTANCES) > MAX_INSTANCES ($MAX_INSTANCES)" >&2; exit 1
 fi
@@ -55,8 +56,9 @@ if ! gcloud secrets describe family-secret >/dev/null 2>&1; then
   python3 -c 'import secrets; print(secrets.token_hex(32), end="")' | gcloud secrets versions add family-secret --data-file=- >/dev/null
 fi
 
-# 2. Private bucket for story illustrations (served through the API only). Word audio and
-#    word pictures stay in the instance cache, warm-started from the image.
+# 2. Private bucket for story illustrations (served through the API only). Spoken words and
+#    sentences and their timings are shared there too (tts/), so "read to me" built on one
+#    instance plays from another. Word pictures stay in the instance cache, warm-started from the image.
 gcloud storage buckets describe "gs://${BUCKET}" >/dev/null 2>&1 || \
   gcloud storage buckets create "gs://${BUCKET}" --location="$REGION" --uniform-bucket-level-access --public-access-prevention
 
@@ -81,20 +83,26 @@ gcloud projects add-iam-policy-binding "$PROJECT" --member="serviceAccount:$SA" 
 # (aiplatform.endpoints.predict) and stories fall back to templates / the shelf.
 gcloud projects add-iam-policy-binding "$PROJECT" --member="serviceAccount:$SA" --role=roles/aiplatform.user --condition=None --quiet >/dev/null
 
+# 3b. Open stories (athena/firestore_store.py) carry expire_at: Firestore deletes them a week on.
+if [[ -z "$(gcloud firestore fields describe expire_at --collection-group=stories --format='value(ttlConfig.state)' 2>/dev/null || true)" ]]; then
+  gcloud firestore fields ttls update expire_at --collection-group=stories --enable-ttl --async --quiet
+fi
+
 # "Sign in with Google": the public Web client id, from the shell or else from .env.
 GOOGLE_OAUTH_CLIENT_ID="${GOOGLE_OAUTH_CLIENT_ID:-$(.venv/bin/python -c 'from athena.config import settings; print(settings().google_oauth_client_id, end="")')}"
 
 # 4. Build from source with Cloud Build and deploy.
-#    Learners + story history in Firestore: they survive restarts and scale-to-zero.
-#    Max one instance: an open story and its prepared "next" live in that instance's memory.
-#    Long timeout + session affinity: WebSocket live follow-along.
+#    Learners, open stories and story history in Firestore: they survive restarts and
+#    scale-to-zero, and any instance serves any request (memory is only a cache).
+#    Session affinity keeps a browser on one instance when it can (the cache's fast path;
+#    the prepared "next" story lives there). Long timeout + affinity: WebSocket live follow-along.
 gcloud run deploy "$SERVICE" \
   --source . \
   --region "$REGION" \
   --service-account "$SA" \
   --set-secrets "GEMINI_API_KEY=gemini-api-key:latest,FAMILY_SECRET=family-secret:latest" \
   --set-env-vars "GOOGLE_GENAI_USE_VERTEXAI=true,GOOGLE_CLOUD_PROJECT=${PROJECT},GOOGLE_CLOUD_LOCATION=${GEMINI_LOCATION},MEDIA_BUCKET=${BUCKET},STORE_BACKEND=firestore,GOOGLE_OAUTH_CLIENT_ID=${GOOGLE_OAUTH_CLIENT_ID:-}" \
-  --min-instances "$MIN_INSTANCES" --max-instances "$MAX_INSTANCES" \
+  --min-instances "$MIN_INSTANCES" --max-instances "$MAX_INSTANCES" --concurrency "$CONCURRENCY" \
   --cpu 2 --memory 2Gi --timeout 900 --session-affinity \
   --allow-unauthenticated \
   --quiet
