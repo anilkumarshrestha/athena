@@ -41,10 +41,22 @@ class _Doc:
         self.db.times[self.path] = next(self.db.clock)
         return _Result(self.db.times[self.path])
 
-    def update(self, fields):
+    def update(self, fields, option=None):
+        from google.api_core.exceptions import FailedPrecondition, NotFound
+        from google.cloud.firestore_v1 import ArrayUnion
+
         if self.path not in self.db.data:
-            raise KeyError(f"404 No document to update: {self.path}")  # google.api_core NotFound
-        return self.set({**self.db.data[self.path], **fields})
+            raise NotFound(f"No document to update: {self.path}")
+        if option is not None and self.db.times[self.path] != option.last_update_time:
+            raise FailedPrecondition("the stored version has another update_time")
+        doc = dict(self.db.data[self.path])
+        for k, v in fields.items():
+            if isinstance(v, ArrayUnion):  # append what is not there yet
+                have = list(doc.get(k) or [])
+                doc[k] = have + [x for x in v.values if x not in have]
+            else:
+                doc[k] = v
+        return self.set(doc)
 
     def get(self):
         self.db.reads += 1
@@ -117,6 +129,10 @@ class FakeDB:
 
     def batch(self):
         return _Batch()
+
+    @staticmethod
+    def write_option(last_update_time):
+        return type("LastUpdateOption", (), {"last_update_time": last_update_time})()
 
 
 def test_firestore_store_loads_saves_and_keeps_accounts():
@@ -366,3 +382,169 @@ def test_deleting_a_learner_deletes_their_stories(two):
     assert f"t_stories/{story.id}" in db.data
     a.delete_learner(x.id)
     assert f"t_stories/{story.id}" not in db.data
+
+
+# --- races: two instances change the same thing at once ---
+
+
+def _both_holding(a, b):
+    """A child each instance has read and is in the middle of changing (no re-read in between)."""
+    x = _child(family.new_id())
+    a.put_learner(x)
+    return x, a.get_learner(x.id), b.get_learner(x.id)
+
+
+def test_learner_changes_on_two_instances_at_once_are_both_kept(two):
+    db, a, b = two
+    x, on_a, on_b = _both_holding(a, b)
+    on_a.level["en"] = 4
+    on_b.level["ne"] = 3
+    a.save()
+    b.save()  # B's copy is stale: the write is refused, B merges and writes again
+    doc = db.data[f"t_learners/{x.id}"]
+    assert doc["level"] == {"ne": 3, "en": 4}
+    assert on_b.level == {"ne": 3, "en": 4}  # B's request object now has A's change too
+
+
+def test_sessions_appended_on_two_instances_are_both_kept(two):
+    _, a, b = two
+    x, on_a, on_b = _both_holding(a, b)
+    on_a.sessions.append({"at": 1.0, "lang": "en", "title": "on A"})
+    on_b.sessions.append({"at": 2.0, "lang": "en", "title": "on B"})
+    a.save()
+    b.save()
+    assert [s["title"] for s in a.get_learner(x.id).sessions] == ["on A", "on B"]
+
+
+def test_same_value_changed_on_both_keeps_the_later_save_and_says_so(two, caplog):
+    _, a, b = two
+    x, on_a, on_b = _both_holding(a, b)
+    on_a.level["en"] = 4
+    on_b.level["en"] = 5
+    a.save()
+    b.save()
+    assert a.get_learner(x.id).level["en"] == 5
+    assert "changed on two instances at once" in caplog.text and "level.en" in caplog.text
+
+
+def test_save_after_delete_elsewhere_drops_the_change(two, caplog):
+    db, a, b = two
+    x, _, on_b = _both_holding(a, b)
+    a.delete_learner(x.id)
+    on_b.level["en"] = 2
+    b.save()  # no crash, and the child is not brought back
+    assert f"t_learners/{x.id}" not in db.data and x.id not in b.learners
+    assert "deleted on another instance" in caplog.text
+
+
+def test_merge3_rules():
+    from athena.firestore_store import merge3
+
+    base = {"a": 1, "l": [1], "d": {"x": 1, "y": 1}}
+    clashes = []
+    out = merge3(base, {"a": 2, "l": [1, 2], "d": {"x": 2, "y": 1}},
+                 {"a": 1, "l": [1, 3], "d": {"x": 1, "y": 3}, "new": 1}, clashes=clashes)
+    assert out == {"a": 2, "l": [1, 3, 2], "d": {"x": 2, "y": 3}, "new": 1} and clashes == []
+    assert merge3([1, 2], [1], [9], clashes=clashes) == [1] and clashes == [""]  # not appends: ours
+
+
+def test_reading_survives_a_refresh_while_it_is_being_saved(two):
+    """One instance: a reading is appended, another request refreshes the story (another
+    instance wrote it meanwhile), then the reading is saved. It must not be dropped."""
+    db, a, b = two
+    fid = family.new_id()
+    _, story = _story(a, fid)
+    token = family.current.set(fid)
+    try:
+        assert b.get_story(story.id) is not None
+        b.set_image(story.id, "ready", "f" * 32 + ".png", 900)  # B writes the story meanwhile
+        story.readings.append(_reading())  # request 1, on A, before its put_story
+        a.get_story(story.id)  # request 2 on A: the document is newer (B's picture)
+        assert story.readings == [_reading()]
+        a.put_story(story, ("readings",))
+        assert len(db.data[f"t_stories/{story.id}"]["readings"]) == 1
+        assert story.image_status == "ready"  # and the picture arrived too
+    finally:
+        family.current.reset(token)
+
+
+def test_readings_saved_on_two_instances_at_once_are_both_kept(two):
+    from dataclasses import replace
+
+    db, a, b = two
+    fid = family.new_id()
+    _, story = _story(a, fid)
+    token = family.current.set(fid)
+    try:
+        on_b = b.get_story(story.id)
+        story.readings.append(_reading())
+        on_b.readings.append(replace(_reading(), wcpm=45.0))
+        a.put_story(story, ("readings",))
+        b.put_story(on_b, ("readings",))
+        assert sorted(r["wcpm"] for r in db.data[f"t_stories/{story.id}"]["readings"]) == [30.0, 45.0]
+        assert len(a.get_story(story.id).readings) == 2
+    finally:
+        family.current.reset(token)
+
+
+def test_question_taps_on_two_instances_are_merged(two):
+    from athena.questions import Question
+
+    db, a, b = two
+    fid = family.new_id()
+    _, story = _story(a, fid)
+    token = family.current.set(fid)
+    try:
+        story.questions = _ready([Question("Who?", "सीता", ["सीता", "घर", "राम"], {}, 0),
+                                  Question("Where?", "घर", ["सीता", "घर", "राम"], {}, 0)])
+        a.put_story(story, ("questions",))
+        on_b = b.get_story(story.id)
+        story.questions.result()[0].tries.append("राम")
+        on_b.questions.result()[1].tries.append("घर")
+        a.put_story(story, ("questions",))
+        b.put_story(on_b, ("questions",))
+        saved = db.data[f"t_stories/{story.id}"]["questions"]
+        assert [q["tries"] for q in saved] == [["राम"], ["घर"]]
+    finally:
+        family.current.reset(token)
+
+
+def test_only_one_instance_can_close_a_story(two):
+    _, a, b = two
+    fid = family.new_id()
+    _, story = _story(a, fid)
+    token = family.current.set(fid)
+    try:
+        on_b = b.get_story(story.id)
+        assert a.claim_close(story) is True
+        assert b.claim_close(on_b) is False  # the second "done" elsewhere is refused
+        assert a.claim_close(story) is False  # and on the same instance
+        a.release_close(story)  # the close failed: it can be closed again
+        assert b.claim_close(on_b) is True
+    finally:
+        family.current.reset(token)
+
+
+def test_close_endpoint_counts_a_reading_once_and_frees_a_failed_close(own, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    import athena.api as api
+    from athena.store import store
+    from tests.test_prefetch import fake_result
+
+    c = TestClient(api.app, raise_server_exceptions=False)
+    learner = store.get_learner("sita")
+    own(c, learner)
+    s = store.add_story(learner.id, "ne", fake_result(learner, ["सीता घर गइन्।"]))
+    s.readings.append(_reading())
+    assert store.claim_close(s)  # a close already running (another request)
+    assert c.post("/api/session/close", json={"story_id": s.id}).status_code == 409
+    store.release_close(s)
+
+    def boom(*_a):
+        raise RuntimeError("failed mid-close")
+
+    monkeypatch.setattr(api, "_close", boom)
+    assert c.post("/api/session/close", json={"story_id": s.id}).status_code == 500
+    assert store.claim_close(s)  # the failed close let go of the story
+    store.release_close(s)

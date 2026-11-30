@@ -71,6 +71,24 @@ if [[ "$BUCKET" != "$OLD_BUCKET" ]] && gcloud storage buckets describe "gs://${O
   gcloud storage rsync -r "gs://${OLD_BUCKET}" "gs://${BUCKET}"
 fi
 
+# 2c. Pre-made word pictures and fixed phrases (media/pictures, media/sounds) are made once
+#     (scripts/warm_pictures.py, scripts/warm_sounds.py) and are not in git, but the Dockerfile
+#     ships them. The bucket keeps the shared copy (shipped/): a checkout that has them sends
+#     what is new, one that doesn't (a fresh clone, a worktree) takes them from there.
+for d in pictures sounds; do
+  if [[ -n "$(ls -A "media/$d" 2>/dev/null)" ]]; then
+    gcloud storage rsync -r "media/$d" "gs://${BUCKET}/shipped/$d" --quiet
+  else
+    mkdir -p "media/$d"
+    gcloud storage rsync -r "gs://${BUCKET}/shipped/$d" "media/$d" --quiet 2>/dev/null || true
+  fi
+  if [[ -z "$(ls -A "media/$d" 2>/dev/null)" ]]; then
+    echo "media/$d is empty here and in gs://${BUCKET}/shipped/$d: deploy once from a checkout that has it" >&2
+    echo "(or make it: scripts/warm_pictures.py / scripts/warm_sounds.py). Not deploying without it." >&2
+    exit 1
+  fi
+done
+
 # 3. Service account: read the secret, use the bucket, call Speech-to-Text, read/write Firestore.
 gcloud iam service-accounts describe "$SA" >/dev/null 2>&1 || \
   gcloud iam service-accounts create athena-run --display-name="Athena Cloud Run"
@@ -84,8 +102,10 @@ gcloud projects add-iam-policy-binding "$PROJECT" --member="serviceAccount:$SA" 
 gcloud projects add-iam-policy-binding "$PROJECT" --member="serviceAccount:$SA" --role=roles/aiplatform.user --condition=None --quiet >/dev/null
 
 # 3b. Open stories (athena/firestore_store.py) carry expire_at: Firestore deletes them a week on.
+#     Housekeeping only: if it fails the deploy goes on (old stories just stay until enabled).
 if [[ -z "$(gcloud firestore fields describe expire_at --collection-group=stories --format='value(ttlConfig.state)' 2>/dev/null || true)" ]]; then
-  gcloud firestore fields ttls update expire_at --collection-group=stories --enable-ttl --async --quiet
+  gcloud firestore fields ttls update expire_at --collection-group=stories --enable-ttl --async --quiet \
+    || echo "WARNING: could not turn on Firestore TTL for stories.expire_at (deploy continues)" >&2
 fi
 
 # "Sign in with Google": the public Web client id, from the shell or else from .env.

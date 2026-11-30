@@ -112,7 +112,7 @@ def flow(base: str) -> Client:
     c.json("close", "POST", "/api/session/close", {"story_id": sid})
     if c.json("current story", "GET", f"/api/learners/{leo['id']}/current/en") is not None:
         raise RuntimeError("the closed story is still offered as today's story")
-    if not any(s["id"] == sid for s in c.json("story history", "GET", f"/api/learners/{leo['id']}/stories")):
+    if not any(s["story_id"] == sid for s in c.json("story history", "GET", f"/api/learners/{leo['id']}/stories")):
         raise RuntimeError("the story is missing from the history")
     return c
 

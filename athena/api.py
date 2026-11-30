@@ -1191,6 +1191,16 @@ def close_session(req: CloseRequest) -> CloseOut:
         raise HTTPException(409, "session already closed")
     if not s.readings:
         raise HTTPException(400, "no reading to score yet")
+    if not store.claim_close(s):  # a second "done", on any instance: the reading counts once
+        raise HTTPException(409, "session already closed")
+    try:
+        return _close(s, learner)
+    except Exception:
+        store.release_close(s)
+        raise
+
+
+def _close(s: Story, learner: Learner) -> CloseOut:
     a = s.readings[-1]
     lang, units = s.language, learner.units[s.language]
     stage_before = stage_out(lang, units)

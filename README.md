@@ -293,7 +293,9 @@ Spoken audio and word timings are shared through the bucket. Session affinity ke
 one instance when it can, so most reads find nothing new. Per instance, on purpose: rate limits
 (so the global caps are per instance), the prepared next story, and model caches; a miss there
 costs time or money, never an error. Open maths and "teach the cat" rounds rebuild from history.
-Two instances changing the same child in the same moment: the last write wins. The real ceiling
+Two instances changing the same child at once: a save only lands over the version it read, else it
+re-reads and merges (appends from both kept; a value both changed: the later one, logged). A story
+is closed once whichever instance gets the second "done", and readings are appended, not replaced. The real ceiling
 at scale is Gemini quota, not instances. Check a deploy with
 `MIN_INSTANCES=2 ./scripts/deploy.sh`, then `.venv/bin/python scripts/scalecheck.py <url>`. The service
 account gets least privilege, including `roles/aiplatform.user` (without it every Gemini call is

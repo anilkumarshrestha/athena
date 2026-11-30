@@ -167,6 +167,7 @@ class MemoryStore:
         self.learners: dict[str, Learner] = {}
         self.stories: dict[str, Story] = {}
         self.accounts: dict[str, dict] = {}  # Google account id (sub) -> {"family", "email"}
+        self._closing: set[str] = set()  # story ids a close is running for (claim_close)
 
     def _accounts_path(self) -> Path | None:
         return self.path.parent / "accounts.json" if self.path else None
@@ -331,6 +332,19 @@ class MemoryStore:
 
     def put_story(self, story: Story, fields: tuple[str, ...] = ()) -> None:
         """Persist a story, or only the given STORY_FIELDS of it. Memory: nothing to do."""
+
+    def claim_close(self, story: Story) -> bool:
+        """One close per story: False when it is closed, or a close is already running."""
+        with self._lock:
+            if story.changes is not None or story.id in self._closing:
+                return False
+            self._closing.add(story.id)
+            return True
+
+    def release_close(self, story: Story) -> None:
+        """The close failed before it finished: the story can be closed again."""
+        with self._lock:
+            self._closing.discard(story.id)
 
     def open_stories(self, learner_id: str) -> list[Story]:
         """The learner's stories not closed yet (read but not applied to mastery)."""

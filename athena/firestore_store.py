@@ -12,9 +12,11 @@ source of truth; the in-memory learner and story dicts are a cache. A read check
 document (at most once a second each) and takes it when another instance wrote it since:
 the object is updated in place, so code already holding it sees the new data. With session
 affinity most reads find nothing new. Every save writes the changed learners through.
-Last writer wins if two instances change the same child within the same moment. A story
-is written whole once, then field by field (picture, readings, questions, close), so a
-late picture on one instance never undoes a reading made on another.
+A learner is saved only over the version this instance read (update_time precondition); if
+another instance saved since, the two are merged (merge3) and saved again. A story is
+written whole once, then field by field: readings appended (ArrayUnion), question taps
+merged, the picture and the close set once (claim_close: one close per story anywhere).
+Story fields only move forward, so a refresh merges and never undoes a pending change.
 Deleting a learner deletes their events too. No audio is ever stored.
 """
 
@@ -83,9 +85,75 @@ def _dec(x):
     return x
 
 
+def _key_of(d: dict) -> str:
+    return json.dumps(_enc(d), sort_keys=True, ensure_ascii=False)
+
+
 def _key(learner: Learner) -> str:
     """What save() compares to decide whether a learner changed."""
-    return json.dumps(_enc(learner_to_dict(learner)), sort_keys=True, ensure_ascii=False)
+    return _key_of(learner_to_dict(learner))
+
+
+_MISSING = object()
+
+
+def merge3(base, ours, theirs, path: str = "", clashes: list[str] | None = None):
+    """Three-way merge of plain data: what both instances started from, ours, theirs.
+    Only one side changed a value: take that side. Both appended to a list: theirs, then ours.
+    Both changed the same value differently: ours, and the path goes into `clashes`."""
+    if ours == base:
+        return theirs
+    if theirs == base or theirs == ours:
+        return ours
+    if isinstance(ours, dict) and isinstance(theirs, dict):
+        b = base if isinstance(base, dict) else {}
+        out = {}
+        for k in dict.fromkeys([*theirs, *ours]):
+            v = merge3(b.get(k, _MISSING), ours.get(k, _MISSING), theirs.get(k, _MISSING), f"{path}.{k}", clashes)
+            if v is not _MISSING:
+                out[k] = v
+        return out
+    if (isinstance(ours, list) and isinstance(theirs, list) and isinstance(base, list)
+            and ours[:len(base)] == base and theirs[:len(base)] == base):
+        return theirs + ours[len(base):]
+    if clashes is not None:
+        clashes.append(path.lstrip("."))
+    return ours
+
+
+MAX_MERGES = 3  # a save that keeps losing the race this often gives up (logged)
+
+
+def _merge_tries(local: list[str], fresh: list[str]) -> list[str]:
+    if local[:len(fresh)] == fresh:
+        return local  # this instance is ahead (or the same)
+    if fresh[:len(local)] == local:
+        return fresh
+    return fresh + [t for t in local if t not in fresh]
+
+
+def _merge_story(current: Story, fresh: Story) -> None:
+    """Story fields only move forward (readings and question taps are added, the picture
+    arrives, the story closes once), so a refresh keeps the furthest of both. It never undoes
+    something this instance has and has not finished writing."""
+    current.readings = fresh.readings + [r for r in current.readings if r not in fresh.readings]
+    if current.changes is None:
+        current.changes = fresh.changes
+    if current.image_status == "pending":
+        current.image_status, current.image_id, current.image_latency_ms = (
+            fresh.image_status, fresh.image_id, fresh.image_latency_ms)
+    if fresh.questions is None:
+        return
+    mine = current.questions
+    if mine is None or not mine.done() or mine.cancelled() or mine.exception() is not None:
+        current.questions = fresh.questions  # the saved questions are the ones everyone asks
+        return
+    ours, theirs = mine.result(), fresh.questions.result()
+    if [q.question for q in ours] != [q.question for q in theirs]:
+        current.questions = fresh.questions
+        return
+    for q, t in zip(ours, theirs):  # in place: a request may be holding these
+        q.tries = _merge_tries(q.tries, t.tries)
 
 
 class FirestoreHistory(History):
@@ -255,10 +323,7 @@ class FirestoreStore(MemoryStore):
             if current is None:
                 self.stories[snap.id] = fresh
             else:
-                questions = current.questions  # still being written here: keep the Future
-                current.__dict__.update(fresh.__dict__)
-                if current.questions is None:
-                    current.questions = questions
+                _merge_story(current, fresh)
             self._story_seen[snap.id] = snap.update_time
 
     def _refresh_story(self, story_id: str, force: bool = False) -> None:
@@ -287,11 +352,79 @@ class FirestoreStore(MemoryStore):
                 self._story_seen[story.id] = result.update_time
                 self._checked[("story", story.id)] = time.monotonic()
                 return
-            names = [n for f in fields for n in _STORY_UPDATE[f] if n in doc]
-            if names:
-                self._story_ref(story.id).update({n: doc[n] for n in names})
+            for f in fields:
+                if f == "questions":
+                    self._write_questions(story)
+                    continue
+                names = [n for n in _STORY_UPDATE[f] if n in doc]
+                if f == "readings":  # appended, not replaced: two readings at once both stay
+                    from google.cloud.firestore_v1 import ArrayUnion
+
+                    update = {"readings": ArrayUnion(doc["readings"])}
+                else:
+                    update = {n: doc[n] for n in names}
+                if f == "changes":
+                    update["closing"] = False
+                if update:
+                    self._story_ref(story.id).update(update)
         except Exception:  # noqa: BLE001 - this instance still has it; never break the child's flow
             log.exception("story write failed: %s %s", story.id, fields)
+
+    def _write_questions(self, story: Story) -> None:
+        """Questions and taps: read, merge (taps from every instance), write only over that read."""
+        from google.api_core.exceptions import FailedPrecondition
+
+        ref = self._story_ref(story.id)
+        for _ in range(MAX_MERGES + 1):
+            snap = ref.get()
+            if snap.exists:
+                self._apply_story(snap)
+            doc = _enc(story_to_dict(story))
+            if "questions" not in doc:
+                return
+            option = self.db.write_option(last_update_time=snap.update_time) if snap.exists else None
+            try:
+                ref.update({"questions": doc["questions"]}, option=option)
+                return
+            except FailedPrecondition:
+                continue
+        log.error("story %s: questions lost the race %d times", story.id, MAX_MERGES + 1)
+
+    def claim_close(self, story: Story) -> bool:
+        """Only one "done" per story counts, whichever instance it reaches: marks the document
+        closing, over the version just read, so a second close on another instance sees it."""
+        from google.api_core.exceptions import FailedPrecondition
+
+        if not super().claim_close(story):
+            return False
+        ref = self._story_ref(story.id)
+        try:
+            for _ in range(MAX_MERGES + 1):
+                snap = ref.get()
+                if not snap.exists:
+                    return True  # never saved (Firestore was down): this instance decides
+                d = snap.to_dict()
+                if not d.get("open", True) or d.get("closing"):
+                    self._apply_story(snap)
+                    super().release_close(story)
+                    return False
+                try:
+                    ref.update({"closing": True}, option=self.db.write_option(last_update_time=snap.update_time))
+                    return True
+                except FailedPrecondition:
+                    continue
+        except Exception:  # noqa: BLE001 - Firestore down: don't block the child; memory still guards this instance
+            log.exception("close claim failed: %s", story.id)
+            return True
+        super().release_close(story)
+        return False
+
+    def release_close(self, story: Story) -> None:
+        super().release_close(story)
+        try:
+            self._story_ref(story.id).update({"closing": False})
+        except Exception:  # noqa: BLE001
+            log.exception("close release failed: %s", story.id)
 
     def open_stories(self, learner_id: str) -> list[Story]:
         try:
@@ -330,26 +463,55 @@ class FirestoreStore(MemoryStore):
         return bool(docs)
 
     def save(self) -> None:
-        """Write through the learners that changed since the last write (batched, atomic).
+        """Write through the learners that changed since the last write (one or two per request).
         Many families share the store: rewriting every learner on each answer would not scale."""
         with self._lock:
-            payload = {lid: _enc(learner_to_dict(x)) for lid, x in self.learners.items()}
+            payload = {lid: learner_to_dict(x) for lid, x in self.learners.items()}
         with self._write_lock:
-            changed = {}
-            for lid, data in payload.items():
-                key = json.dumps(data, sort_keys=True, ensure_ascii=False)
-                if self._written.get(lid) != key:
-                    changed[lid] = (data, key)
-            for start in range(0, len(changed), 400):  # Firestore: at most 500 writes per batch
-                batch = self.db.batch()
-                chunk = list(changed.items())[start:start + 400]
-                for lid, (data, _) in chunk:
-                    batch.set(self.db.collection(self.col).document(lid), data)
-                results = batch.commit() or []
-                for i, (lid, (_, key)) in enumerate(chunk):
-                    self._written[lid] = key
-                    if i < len(results):  # our own write: not "newer" on the next read
-                        self._seen[lid] = results[i].update_time
+            for lid, ours in payload.items():
+                if self._written.get(lid) != _key_of(ours):
+                    self._write_learner(lid, ours)
+
+    def _write_learner(self, lid: str, ours: dict) -> None:
+        """Only over the version this instance read (Firestore checks update_time). If another
+        instance saved since, read theirs, merge (merge3) and try again: nothing is lost."""
+        from google.api_core.exceptions import FailedPrecondition, NotFound
+
+        ours = _dec(json.loads(_key_of(ours)))  # as Firestore gives it back (tuples are lists), so merges compare equal
+        ref = self.db.collection(self.col).document(lid)
+        seen = self._seen.get(lid)
+        if seen is None:  # new here: nobody else has it
+            result = ref.set(_enc(ours))
+            self._written[lid], self._seen[lid] = _key_of(ours), result.update_time
+            return
+        base = _dec(json.loads(self._written[lid])) if lid in self._written else ours
+        merged = False
+        for _ in range(MAX_MERGES + 1):
+            try:
+                result = ref.update(_enc(ours), option=self.db.write_option(last_update_time=seen))
+                break
+            except (FailedPrecondition, NotFound):  # saved (or deleted) elsewhere since we read it
+                snap = ref.get()
+                if not snap.exists:
+                    log.warning("learner %s deleted on another instance; change dropped", lid)
+                    with self._lock:
+                        self.learners.pop(lid, None)
+                    self._seen.pop(lid, None)
+                    self._written.pop(lid, None)
+                    return
+                theirs, clashes = _dec(snap.to_dict()), []
+                ours = merge3(base, ours, theirs, clashes=clashes)
+                if clashes:
+                    log.warning("learner %s changed on two instances at once; kept this one's %s", lid, clashes)
+                base, seen, merged = theirs, snap.update_time, True
+        else:
+            log.error("learner %s: save lost the race %d times; this change is not saved", lid, MAX_MERGES + 1)
+            return
+        if merged:  # the request's object now holds both instances' changes
+            with self._lock:
+                if (current := self.learners.get(lid)) is not None:
+                    current.__dict__.update(learner_from_dict(ours).__dict__)
+        self._written[lid], self._seen[lid] = _key_of(ours), result.update_time
 
     def delete_learner(self, learner_id: str) -> bool:
         if self.get_learner(learner_id) is None:  # unknown, or another family's child
