@@ -99,6 +99,7 @@ def learner_from_dict(d: dict) -> Learner:
 
 
 STORY_FIELDS = ("image", "readings", "questions", "changes")  # what put_story can update alone
+STORY_KEEP_S = 24 * 3600  # stories older than this leave memory (store.prune)
 
 
 def story_to_dict(s: Story) -> dict:
@@ -330,6 +331,19 @@ class MemoryStore:
                 s.image_status, s.image_id, s.image_latency_ms = status, image_id, latency_ms
         if s:
             self.put_story(s, ("image",))
+
+    def prune(self, now: float, keep_s: float = STORY_KEEP_S) -> None:
+        """Forget stories older than keep_s (a day: only today's open story comes back).
+        Memory backend: that is the end of them; Firestore: still there, read back on demand."""
+        with self._lock:
+            old = [k for k, s in self.stories.items() if now - s.created_at > keep_s]
+            for k in old:
+                self.stories.pop(k, None)
+                self._closing.discard(k)
+        self._pruned(old)
+
+    def _pruned(self, story_ids: list[str]) -> None:
+        """Hook: the Firestore store forgets its bookkeeping for these."""
 
     def put_story(self, story: Story, fields: tuple[str, ...] = ()) -> None:
         """Persist a story, or only the given STORY_FIELDS of it. Memory: nothing to do."""

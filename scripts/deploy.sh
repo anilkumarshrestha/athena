@@ -26,6 +26,9 @@ GEMINI_LOCATION="$(from_env GOOGLE_CLOUD_LOCATION global)"
 MIN_INSTANCES="$(from_env MIN_INSTANCES 0)"  # 0: scale to zero (cheap); 1 on demo days (no cold start)
 MAX_INSTANCES="$(from_env MAX_INSTANCES 3)"  # any instance serves any request (Firestore + bucket; see step 4)
 CONCURRENCY="$(from_env CONCURRENCY 80)"  # requests one instance takes at once (mostly waiting on Gemini)
+# Rate limits count the caller's address from X-Forwarded-For, this many entries from the right.
+# Check after a deploy: curl -H 'X-Forwarded-For: 1.2.3.4' $URL/api/health must show YOUR address.
+PROXY_HOPS="$(from_env PROXY_HOPS 1)"
 [[ "$MIN_INSTANCES" =~ ^[0-9]+$ && "$MAX_INSTANCES" =~ ^[0-9]+$ && "$CONCURRENCY" =~ ^[0-9]+$ ]] || {
   echo "MIN_INSTANCES/MAX_INSTANCES/CONCURRENCY must be whole numbers (got '$MIN_INSTANCES', '$MAX_INSTANCES', '$CONCURRENCY')" >&2; exit 1; }
 if (( MIN_INSTANCES > MAX_INSTANCES )); then
@@ -123,7 +126,7 @@ gcloud run deploy "$SERVICE" \
   --region "$REGION" \
   --service-account "$SA" \
   --set-secrets "GEMINI_API_KEY=gemini-api-key:latest,FAMILY_SECRET=family-secret:latest" \
-  --set-env-vars "GOOGLE_GENAI_USE_VERTEXAI=true,GOOGLE_CLOUD_PROJECT=${PROJECT},GOOGLE_CLOUD_LOCATION=${GEMINI_LOCATION},MEDIA_BUCKET=${BUCKET},STORE_BACKEND=firestore,GOOGLE_OAUTH_CLIENT_ID=${GOOGLE_OAUTH_CLIENT_ID:-}" \
+  --set-env-vars "GOOGLE_GENAI_USE_VERTEXAI=true,GOOGLE_CLOUD_PROJECT=${PROJECT},GOOGLE_CLOUD_LOCATION=${GEMINI_LOCATION},MEDIA_BUCKET=${BUCKET},STORE_BACKEND=firestore,PROXY_HOPS=${PROXY_HOPS},GOOGLE_OAUTH_CLIENT_ID=${GOOGLE_OAUTH_CLIENT_ID:-}" \
   --min-instances "$MIN_INSTANCES" --max-instances "$MAX_INSTANCES" --concurrency "$CONCURRENCY" \
   --cpu 2 --memory 2Gi --timeout 900 --session-affinity \
   --allow-unauthenticated \
@@ -132,3 +135,10 @@ gcloud run deploy "$SERVICE" \
 URL="$(gcloud run services describe "$SERVICE" --region "$REGION" --format='value(status.url)')"
 echo "deployed: $URL"
 curl -sf "$URL/api/health" && echo " health ok"
+# Rate limits must see the real caller, not a header the caller wrote:
+seen="$(curl -sf -H 'X-Forwarded-For: 1.2.3.4' "$URL/api/health" | python3 -c 'import json,sys; print(json.load(sys.stdin)["client"])' || true)"
+if [[ "$seen" == "1.2.3.4" ]]; then
+  echo "WARNING: rate limits trust a client-written X-Forwarded-For (PROXY_HOPS=$PROXY_HOPS is too high?)" >&2
+else
+  echo "rate limits count this machine as $seen (should be your public address)"
+fi

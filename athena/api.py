@@ -48,11 +48,40 @@ app.add_middleware(families.FamilyMiddleware)  # every /api call belongs to one 
 INSTANCE = uuid.uuid4().hex[:8]  # this process: which Cloud Run instance served a request (scripts/scalecheck.py)
 
 
+HOUSEKEEP_EVERY_S = 600
+_last_housekeep = time.monotonic()
+
+
 @app.middleware("http")
 async def instance_header(request: Request, call_next):
+    global _last_housekeep
+    if time.monotonic() - _last_housekeep > HOUSEKEEP_EVERY_S:
+        _last_housekeep = time.monotonic()
+        _pool.submit(_housekeep)  # off the request path
     response = await call_next(request)
     response.headers["X-Athena-Instance"] = INSTANCE
     return response
+
+
+def _housekeep(now: float | None = None) -> None:
+    """Keep a long-lived instance's memory flat (Cloud Run: the disk is memory too).
+    Everything dropped is in Firestore / history, or can be made again."""
+    from athena import diskcache, gloss, names, narration
+    from athena.agents import coach
+
+    now = now or time.time()
+    try:
+        store.prune(now)
+        for table, keep in ((_maths, MATHS_KEEP_S), (_teach, MATHS_KEEP_S), (_prefetch, PREFETCH_TTL_S)):
+            for k, v in list(table.items()):
+                at = v["at"] if isinstance(v, dict) else v[0]
+                if now - at > keep:
+                    table.pop(k, None)
+        coach.prune()
+        diskcache.trim([tts.CACHE, narration.TIMING_CACHE, gloss.CACHE, names.CACHE],
+                       settings().cache_max_mb * 1_000_000)
+    except Exception:  # noqa: BLE001 - housekeeping never breaks anything
+        log.exception("housekeeping failed")
 
 _pool = ThreadPoolExecutor(max_workers=8)
 story_limit = RateLimit(per_ip=6, global_=40)
@@ -349,8 +378,10 @@ def story_out(s: Story) -> StoryOut:
 
 
 @app.get("/api/health")
-def health() -> dict:
-    return {"ok": True}
+def health(request: Request) -> dict:
+    """client: the address rate limits count for this caller (a deploy check: send a made-up
+    X-Forwarded-For and this must still be your own address)."""
+    return {"ok": True, "client": RateLimit.client_ip(request)}
 
 
 family_limit = RateLimit(per_ip=20, global_=300, window_s=3600)  # new families (demo copies) per hour

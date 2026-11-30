@@ -475,16 +475,28 @@ class FirestoreStore(MemoryStore):
         self.db.collection(self.accounts_col).document(sub).set(data)
 
     def load(self) -> bool:
-        """Warm the cache at startup (also what _seed and adopt_unassigned look at)."""
-        self.accounts = {d.id: d.to_dict() for d in self.db.collection(self.accounts_col).stream()}
-        docs = list(self.db.collection(self.col).stream())
+        """At startup, only what _seed and adopt_unassigned look at: the demo templates and any
+        learner from before families. Every other learner and account is read on demand, so a
+        cold start does not grow with every family that ever tried the demo.
+        True if the database has any learner at all."""
+        col = self.db.collection(self.col)
+        docs = [*col.where(filter=_eq("family", families.DEMO)).stream(), *col.where(filter=_eq("family", "")).stream()]
         now = time.monotonic()
         with self._lock:
+            self.accounts = {}
             self.learners = {d.id: learner_from_dict(_dec(d.to_dict())) for d in docs}
             self._written = {lid: _key(x) for lid, x in self.learners.items()}
             self._seen = {d.id: d.update_time for d in docs}
             self._checked = {d.id: now for d in docs}
-        return bool(docs)
+        return bool(docs) or bool(list(col.limit(1).stream()))
+
+    def _pruned(self, story_ids: list[str]) -> None:
+        for sid in story_ids:
+            self._story_seen.pop(sid, None)
+            self._checked.pop(("story", sid), None)
+        cutoff = time.monotonic() - 3600  # read checks older than an hour are long stale anyway
+        for k in [k for k, t in list(self._checked.items()) if t < cutoff]:
+            self._checked.pop(k, None)
 
     def save(self) -> None:
         """Write through the learners that changed since the last write (one or two per request).

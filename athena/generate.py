@@ -7,6 +7,7 @@ Fallbacks are themselves verified, so final_violation_count is always 0:
 """
 
 import json
+import os
 import random
 import time
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
@@ -307,7 +308,9 @@ def generate(
         total_latency_ms=int((time.perf_counter() - t0) * 1000),
         safety={**safety_info, **({"sense": sense_log} if sense_log else {}), **({"hedged": len(hedges)} if hedges else {})},
     )
-    if log:
+    if log and os.environ.get("K_SERVICE"):  # Cloud Run: the disk is memory; stdout goes to Cloud Logging
+        print(res.model_dump_json(), flush=True)
+    elif log:
         LOG.parent.mkdir(exist_ok=True)
         with LOG.open("a", encoding="utf-8") as f:
             f.write(res.model_dump_json() + "\n")

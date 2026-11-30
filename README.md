@@ -223,6 +223,8 @@ All settings come from `.env` (read by `athena/config.py`). Never commit `.env`;
 | `GOOGLE_OAUTH_CLIENT_ID` | empty | Web client id for "Sign in with Google" (public); empty hides the button |
 | `FAMILY_SECRET` | local file | Cookie signing key; set from Secret Manager in production |
 | `MIN_INSTANCES` / `MAX_INSTANCES` / `CONCURRENCY` | `0` / `3` / `80` | Deploy only (`scripts/deploy.sh`). `MIN_INSTANCES=1` on demo days (no cold start). Instances share nothing in memory that matters (see Deploy) |
+| `PROXY_HOPS` | `1` | X-Forwarded-For entries our proxies append; rate limits count the caller from the right. `deploy.sh` checks it after deploying |
+| `CACHE_MAX_MB` | `300` | On-disk caches (audio, timings, glosses, names) are trimmed above this: on Cloud Run the disk is memory |
 
 A Vertex key only works with `GOOGLE_GENAI_USE_VERTEXAI=true` (otherwise `403 API_KEY_SERVICE_BLOCKED`).
 
