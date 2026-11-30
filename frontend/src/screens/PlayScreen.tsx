@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { api, type Learner } from '../api'
 import { DotLoader } from '../components/DotLoader'
 import { LevelStars } from '../components/LevelStars'
+import { GrownUpsButton } from '../components/GrownUpsButton'
 import { SpeakButton } from '../components/SpeakButton'
 import { StageBadge } from '../components/StageBadge'
 import { accentOf, buddyEn, buddyNe, learns, showsLevelNumbers } from '../learner'
@@ -72,6 +73,7 @@ export function PlayScreen({ learnerId, onBack }: { learnerId: string; onBack: (
           </Tile>
         ))}
       </div>
+      <div className="mt-8"><GrownUpsButton /></div>
     </main>
   )
 }

@@ -1,5 +1,6 @@
-import { Gamepad2, VolumeX } from 'lucide-react'
+import { ArrowLeftRight, Gamepad2, VolumeX } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { GrownUpsButton } from '../components/GrownUpsButton'
 import { api, type Language, type Learner, type Quest } from '../api'
 import { DotLoader } from '../components/DotLoader'
 import { LevelStars } from '../components/LevelStars'
@@ -81,13 +82,21 @@ export function ChildHome({ learnerId, onSwitch }: { learnerId: string; onSwitch
       )}
 
       <div className="pointer-events-none absolute inset-x-0 top-0 z-20 px-3 pt-3 md:px-8">
-      <div ref={bar} className="pointer-events-auto mx-auto flex max-w-story flex-col gap-2 rounded-2xl border-2 border-line bg-card p-2 shadow-float">
+      {/* measured together: the bar and the grown-ups' door under it; the map starts below both */}
+      <div ref={bar} className="mx-auto max-w-story">
+      <div className="pointer-events-auto flex flex-col gap-2 rounded-2xl border-2 border-line bg-card p-2 shadow-float">
       <header className="flex items-center gap-3">
         {/* The child's own picture, top-left (UX_AUDIT §8.1). Changing who reads goes through the
             grown-up gate, so siblings don't read on each other's profile. */}
         <button type="button" onClick={onSwitch} aria-label={bi('अर्को पढ्ने (ठूला मान्छे)', 'Change reader (grown-ups)')}
-          className={`size-tap-core shrink-0 overflow-hidden rounded-full border-4 bg-card ${a.ring}`}>
-          <img src={l.avatar_url} alt="" className="size-full object-cover" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
+          className={`relative size-tap-core shrink-0 rounded-full border-4 bg-card ${a.ring}`}>
+          <span className="block size-full overflow-hidden rounded-full">
+            <img src={l.avatar_url} alt="" className="size-full object-cover" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
+          </span>
+          {/* ⇄: a grown-up can see the picture does something (change reader, through the gate) */}
+          <span aria-hidden className="absolute -bottom-1 -right-1 flex size-6 items-center justify-center rounded-full border border-line-strong bg-card text-ink-2">
+            <ArrowLeftRight size={14} strokeWidth={2.5} />
+          </span>
         </button>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
@@ -134,6 +143,8 @@ export function ChildHome({ learnerId, onSwitch }: { learnerId: string; onSwitch
         </p>
       )}
 
+      </div>
+      <div className="mt-2"><GrownUpsButton hint /></div>
       </div>
       </div>
     </main>
