@@ -828,8 +828,8 @@ The story's text as pages (§6.5), so a child never has to discover that there i
 
 The child's picture on the home bar is the only way to change reader and reach the grown-up pages
 (through the gate; user decision 2026-11-30: no separate grown-ups button). So a grown-up knows:
-- Once per device, the first time a child's home opens, a bubble under the bar points up at the
-  picture (a small triangle under its left corner): "Grown-ups: tap the picture to change reader
+- Once per device, the first time a child's home opens, a bubble inside the bar, right under the
+  picture row and above the language switch, points up at the picture (a small triangle): "Grown-ups: tap the picture to change reader
   or open the grown-up pages." `sun-soft`, 1px `sun-edge`, `radius-md`, `small` text in the UI
   language (`bi()`), with a ✕. A tap on the bubble or the picture puts it away for good
   (localStorage, read in try/catch; storage blocked: no hint).

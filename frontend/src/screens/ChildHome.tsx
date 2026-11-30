@@ -123,6 +123,9 @@ export function ChildHome({ learnerId, onSwitch }: { learnerId: string; onSwitch
           <Gamepad2 size={36} />
         </a>
       </header>
+      {/* once per device: where the grown-ups' way is. Right under the picture, above the language
+          switch, so its point lands on the picture whatever is below */}
+      {hint && <PictureHint onDone={closeHint} />}
 
 
       {/* a child learning both languages: one path each */}
@@ -145,8 +148,6 @@ export function ChildHome({ learnerId, onSwitch }: { learnerId: string; onSwitch
       )}
 
       </div>
-      {/* once per device: where the grown-ups' way is (the picture) */}
-      {hint && <PictureHint onDone={closeHint} />}
       </div>
       </div>
     </main>
