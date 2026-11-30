@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api, type Language } from './api'
-import { ParentGate, passNextGate } from './components/ParentGate'
+import { leaveGrownUps, ParentGate } from './components/ParentGate'
 import { SwitchReadersHere } from './components/SwitchReaders'
 import { AddLearner } from './screens/AddLearner'
 import { DiagnosticScreen } from './screens/DiagnosticScreen'
@@ -98,6 +98,10 @@ export default function App() {
   const [, setUi] = useState(uiLang) // a language change re-renders every screen's labels
   useEffect(() => onUiLang(setUi), [])
   useTapSounds(CHILD_ROUTES.has(route.name)) // every child tap makes a sound; adult pages stay silent
+  // a child's screen closes the grown-up pages: the next way in asks the grown-up question again
+  useEffect(() => {
+    if (CHILD_ROUTES.has(route.name)) leaveGrownUps()
+  }, [route.name])
 
   useEffect(() => {
     const onNav = () => {
@@ -139,13 +143,13 @@ export default function App() {
   if (route.name === 'review')
     return <ParentGate onBack={() => go('/grownups')}><StoryReview learnerId={route.learnerId} storyId={route.storyId} onBack={() => go(`/parent/${route.learnerId}/stories`)} /></ParentGate>
   const grownups = () => go('/grownups')
-  if (route.name === 'grownups') return <ParentGate onBack={() => go('/app')}><GrownUps onBack={() => (passNextGate(), go('/switch'))} /></ParentGate>
+  if (route.name === 'grownups') return <ParentGate onBack={() => go('/app')}><GrownUps onBack={() => go('/switch')} /></ParentGate>
   if (route.name === 'child') return <ChildHome key={route.learnerId} learnerId={route.learnerId} onSwitch={() => go('/switch')} />
   if (route.name === 'warmup')
     return <WarmUpScreen key={`${route.learnerId}/${route.lang}`} learnerId={route.learnerId} lang={route.lang} onBack={() => go(`/child/${route.learnerId}`)} />
   if (route.name === 'play') return <PlayScreen key={route.learnerId} learnerId={route.learnerId} onBack={() => go(`/child/${route.learnerId}`)} />
   if (route.name === 'done') return <DoneScreen key={route.learnerId} learnerId={route.learnerId} onHome={() => go(`/child/${route.learnerId}`)} />
-  if (route.name === 'switch') return <ParentGate always art={<SwitchReadersHere />} onBack={() => back('/app')}><LearnerPick mode="switch" /></ParentGate>
+  if (route.name === 'switch') return <ParentGate art={<SwitchReadersHere />} onBack={() => back('/app')}><LearnerPick mode="switch" /></ParentGate>
   if (route.name === 'parent')
     return <ParentGate onBack={grownups}><ParentScreen learnerId={route.learnerId} tab={route.tab} onBack={grownups} /></ParentGate>
   if (route.name === 'mastery')

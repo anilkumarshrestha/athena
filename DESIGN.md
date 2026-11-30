@@ -722,7 +722,9 @@ After the first reading of a story (UX_AUDIT §8.5, `athena/questions.py`). Chil
 ### 6.20 `SwitchReaders` (change reader, on the grown-up gate)
 
 - Replaces the lock icon on the grown-up gate before "Who's reading?" in switch mode (the child
-  tapped their picture on the child home). The gate asks every time there, not once per 10 minutes.
+  tapped their picture on the child home). The grown-up gate is never remembered for a time: once
+  answered, grown-up pages stay open only until a child's screen shows; the next way in from a
+  child's screen asks again (user 2026-11-30).
 - Left: the child reading now (last child on this device), avatar (80px, accent ring) on a 112px
   `paper-sunken` tile, `radius-lg`, tilted −6°. Middle: a dashed `line-strong` arc (3px, 8/8 dashes)
   with a 32px `card` circle holding a 16px lock. Right: the same tile tilted +6° with who could read

@@ -1,20 +1,20 @@
 import { Lock } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { bi } from '../ui'
 
 // Grown-up question (like Duolingo ABC's parent gate): four numbers spelled out in English
 // capitals ("ONE, THREE, FOUR, FOUR"), typed as digits (1344). A child learning to read (4-10) can
 // not do it yet; a grown-up can in seconds. Before the parent view, teacher view, story review.
 // Child-proofing, not security: the server's family check keeps families apart
-// (athena/family.py). Remembered for 10 minutes in this tab, except `always` gates (changing
-// reader from the child view), which ask every time so a child can't hop onto a sibling's profile.
+// (athena/family.py). Not remembered for any time (user 2026-11-30): once answered, the grown-up
+// pages stay open only until a child's screen shows (App calls leaveGrownUps); the next way in
+// from a child's screen asks again. Moving between grown-up pages never asks twice.
 
 const KEY = 'athena.grownup'
-const TTL_MS = 10 * 60 * 1000
 
 export function grownUpOk(): boolean {
   try {
-    return Date.now() - Number(sessionStorage.getItem(KEY) ?? 0) < TTL_MS
+    return sessionStorage.getItem(KEY) === 'in'
   } catch {
     return false
   }
@@ -22,33 +22,31 @@ export function grownUpOk(): boolean {
 
 function remember() {
   try {
-    sessionStorage.setItem(KEY, String(Date.now()))
+    sessionStorage.setItem(KEY, 'in')
   } catch {
-    /* private mode: ask again next time */
+    /* private mode: asked on every grown-up page */
   }
 }
 
-// A grown-up who just used the grown-ups page and goes back to "change reader" is not asked
-// again: one pass, only while their 10 minutes last.
-let passOnce = false
-export function passNextGate(): void {
-  passOnce = true
+/** A child's screen is showing: the grown-up pages are closed again. */
+export function leaveGrownUps(): void {
+  try {
+    sessionStorage.removeItem(KEY)
+  } catch {
+    /* nothing remembered anyway */
+  }
 }
 
 /** The grown-up is already here (the landing page, just set up): no gate before /switch. */
 export function grownUpHere(): void {
   remember()
-  passOnce = true
 }
 
 const WORDS = ['ZERO', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE']
 const newCode = () => Array.from({ length: 4 }, () => Math.floor(Math.random() * 10))
 
-export function ParentGate({ children, onBack, always = false, art }: { children: ReactNode; onBack: () => void; always?: boolean; art?: ReactNode }) {
-  const [ok, setOk] = useState(() => grownUpOk() && (passOnce || !always))
-  useEffect(() => {
-    passOnce = false // spent on this gate (read in the initializer, which StrictMode runs twice)
-  }, [])
+export function ParentGate({ children, onBack, art }: { children: ReactNode; onBack: () => void; art?: ReactNode }) {
+  const [ok, setOk] = useState(grownUpOk)
   const [code, setCode] = useState(newCode)
   const [value, setValue] = useState('')
   const [miss, setMiss] = useState(false)
