@@ -79,6 +79,27 @@ def letter_phrase(language: str, letter: str) -> str:
     return f"{letter} for {anchor}" if anchor.startswith(letter) else f"{letter}, as in {anchor}"
 
 
+def unit_phrase(language: str, unit: str) -> str:
+    """What a letter tile says when tapped (letter cards, the story wait warm-up).
+    Letters and conjuncts as a teacher says them: "d for dog", "क, कमलको क", "क्ष, क्षेत्रको क्ष".
+    A vowel sign cannot be said alone, so it is the word that shows it; a tricky word is itself.
+    A bare Devanagari word alone tends to be read with a Hindi accent; the Nepali "को" phrase
+    keeps the voice Nepali."""
+    from athena.letters import example_word
+
+    kind, _, glyph = unit.partition(":")
+    if kind in ("c", "g"):
+        return letter_phrase(language, glyph)
+    word = example_word(language, unit) or glyph
+    if kind == "k" and language == "ne" and word == glyph:  # न्छ starts no word: one that has it
+        from athena.letters import _ne_examples
+
+        word = next((w for w, sigs in _ne_examples() if unit in sigs), glyph)
+    if kind == "k" and language == "ne" and word != glyph:
+        return f"{glyph}, {word}को {glyph}"
+    return word
+
+
 def anchor_word(language: str, letter: str) -> str | None:
     """The one familiar word a letter is tied to: spoken in letter_phrase AND shown (with its
     picture) on the help card, so what the child hears and sees always match."""

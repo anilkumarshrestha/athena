@@ -51,6 +51,30 @@ def cost_usd(r: GenerationResult, prices: dict) -> float | None:
     return total
 
 
+def _mixed_script(r: GenerationResult) -> bool:
+    """Latin letters in a Nepali story, or non-English letters in an English one ("Leoसंग")."""
+    text = " ".join([r.title, *r.sentences])
+    if r.plan.language == "ne":
+        return any("a" <= c.lower() <= "z" for c in text)
+    return any(c.isalpha() and not c.isascii() for c in text)
+
+
+def quality(rs: list[GenerationResult]) -> dict:
+    """Pilot 2026-11-23 metrics: does the story make sense, is it about its theme, one script."""
+    written = [r for r in rs if r.outcome in ("first_pass", "regenerated", "pruned") and r.safety.get("sense")]
+    themed = [r for r in rs if r.plan.key_words]
+    return {
+        "coherent_rate": (sum(r.safety["sense"][-1]["ok"] for r in written) / len(written)) if written else None,
+        "sense_rewrites_mean": statistics.mean(sum(not s["ok"] for s in r.safety.get("sense", [])) for r in rs),
+        "theme_word_rate": (sum(any(k in " ".join(r.sentences) for k in r.plan.key_words) for r in themed) / len(themed))
+        if themed else None,
+        "mixed_script": sum(_mixed_script(r) for r in rs),
+        "review_ms_p50": pct([x["ms"] for r in rs for x in r.safety.get("sense", []) if "ms" in x], 0.5),
+        "safety_replaced": sum(bool(r.safety.get("replaced")) for r in rs),
+        "hedged_calls": sum(r.safety.get("hedged", 0) for r in rs),
+    }
+
+
 def summarize(rows: list[tuple[str, GenerationResult]], prices: dict) -> dict:
     out = {}
     for lang in ("ne", "en"):
@@ -77,15 +101,20 @@ def summarize(rows: list[tuple[str, GenerationResult]], prices: dict) -> dict:
             },
             "cost_usd_per_story": statistics.mean(costs) if all(c is not None for c in costs) else None,
             "models": sorted({a.usage.model for r in rs for a in r.attempts}),
+            **quality(rs),
         }
     return out
+
+
+LEVEL = 2  # story size to generate at (--level); 4-6 added after the pilot (2026-11-23)
 
 
 def run_one(job: tuple[str, str, int]) -> tuple[str, GenerationResult | str]:
     """Returns the result, or an error string. 429s are retried with backoff."""
     lang, set_name, i = job
     _, mastery = preset(set_name)
-    p = plan(lang, mastery, NAMES[lang], seed=i)  # planner picks a readable theme
+    # Sita is a girl: the app always passes the child's gender (Nepali verbs agree with it)
+    p = plan(lang, mastery, NAMES[lang], seed=i, level=LEVEL, child_gender="girl")  # planner picks a readable theme
     for wait in (10, 30, 60, None):
         try:
             return set_name, generate(p, log=False)
@@ -99,9 +128,14 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--n", type=int, default=3, help="generations per language")
     ap.add_argument("--workers", type=int, default=2, help="Vertex 429s above ~2 concurrent")
+    ap.add_argument("--level", type=int, default=2, help="story size 1-6")
     args = ap.parse_args()
+    global LEVEL
+    LEVEL = args.level
 
-    jobs = [(lang, SETS[lang][i % len(SETS[lang])], i) for lang in ("ne", "en") for i in range(args.n)]
+    # sizes 4-6 are for readers who know most letters (placement's sentence tier): eval them there
+    sets = {"ne": ["ne_mid_conj"], "en": ["en_p3", "en_p3_no_sh"]} if LEVEL >= 4 else SETS
+    jobs = [(lang, sets[lang][i % len(sets[lang])], i) for lang in ("ne", "en") for i in range(args.n)]
     prices = json.loads(PRICES.read_text()) if PRICES.exists() else {}
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     RESULTS.mkdir(parents=True, exist_ok=True)
@@ -145,6 +179,7 @@ def main() -> None:
         "errors": errors,
         **summarize(rows, prices),
     }
+    summary["story_size"] = LEVEL
     (RESULTS / f"{stamp}.summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n")
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     # Last line is the verdict; exit code matches it.

@@ -5,30 +5,40 @@ import { DotLoader } from '../components/DotLoader'
 import { MasteryGrid } from '../components/MasteryGrid'
 import { MathsProgress } from '../components/MathsProgress'
 import { SkillGraph } from '../components/SkillGraph'
+import { Stat } from '../components/Stat'
+import { Tabs } from '../components/Tabs'
+import { learns } from '../learner'
+import { bi } from '../ui'
 
-// Adult view (DESIGN.md §7 "Mastery"): the learner's units per language.
+type Part = 'letters' | 'next' | 'maths'
+
+// Teacher view (DESIGN.md §7 "Mastery"): read-only. The learner's units per language, what comes
+// next, and maths in detail. Settings (and deleting a learner) live in the parent view.
 export function MasteryScreen({ learnerId, onBack }: { learnerId: string; onBack: () => void }) {
   const [learner, setLearner] = useState<Learner | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [lang, setLang] = useState<Language>('ne')
+  const [lang, setLang] = useState<Language>('en')
+  const [part, setPart] = useState<Part>('letters')
 
   useEffect(() => {
-    api.learner(learnerId).then(setLearner).catch((e) => setError(String(e.message ?? e)))
+    api.learner(learnerId)
+      .then((l) => {
+        setLearner(l)
+        if (!learns(l, 'en')) setLang('ne') // English first, unless the child reads Nepali only
+      })
+      .catch((e) => setError(String(e.message ?? e)))
   }, [learnerId])
 
   const units = learner?.units[lang] ?? []
   const mastered = units.filter((u) => u.state === 'mastered').map((u) => u.unit)
   const practicing = units.filter((u) => u.state === 'practicing').map((u) => u.unit)
   const resting = units.filter((u) => u.cooldown > 0).map((u) => u.unit)
+  const recent = learner?.recent_accuracy[lang] ?? []
 
   return (
     <main className="mx-auto max-w-[1200px] px-4 py-8 font-ui md:px-8">
-      <button
-        type="button"
-        onClick={onBack}
-        className="mb-6 flex items-center gap-2 text-body text-ink-2 hover:text-ink"
-      >
-        <ArrowLeft size={20} strokeWidth={1.75} /> Grown-ups
+      <button type="button" onClick={onBack} className="mb-6 flex min-h-10 items-center gap-2 text-body text-ink-2 hover:text-ink">
+        <ArrowLeft size={20} strokeWidth={1.75} /> {bi('ठूला मान्छेका लागि', 'Grown-ups')}
       </button>
 
       {error && <p className="text-omitted">{error}</p>}
@@ -39,80 +49,54 @@ export function MasteryScreen({ learnerId, onBack }: { learnerId: string; onBack
           <h1 className="m-0 mb-1 text-display font-semibold">
             {learner.name.ne} <span className="text-ink-3">· {learner.name.en}</span>
           </h1>
+          <p className="m-0 mb-4 text-body text-ink-3">{bi('शिक्षकका लागि', 'For teachers: what this child knows and what comes next.')}</p>
           {learner.profile.demo_copy && (
-        <p className="m-0 mb-4 rounded-lg border border-line bg-paper-sunken px-3 py-2 text-small text-ink-2">
-          Sample data: a made-up week so you can see what this view shows. Your own children start empty.
-        </p>
-      )}
-          <p className="m-0 mb-6 text-body text-ink-3">
-            Stories use mastered and practising units only. A unit read wrong twice in one session goes back to
-            practising and sits out the next story. After two strong sessions (90%+) the level rises and new
-            units are introduced: the ones that let the child read the most new words.
-          </p>
-
-          <div role="tablist" className="mb-6 flex gap-1">
-            {(['ne', 'en'] as const).map((l) => (
-              <button
-                key={l}
-                role="tab"
-                aria-selected={lang === l}
-                type="button"
-                onClick={() => setLang(l)}
-                className={`min-h-10 rounded-md px-4 text-body font-medium ${
-                  lang === l ? 'bg-primary-soft text-primary' : 'text-ink-2 hover:bg-paper-sunken'
-                }`}
-              >
-                {l === 'ne' ? 'नेपाली' : 'English'}
-              </button>
-            ))}
-          </div>
-
-          <div className="mb-4 flex flex-wrap gap-6 font-mono text-mono text-ink-2 tabular-nums">
-            <span>
-              level <span className="text-stat font-medium text-ink">{learner.level[lang] ?? 1}</span> / 3
-            </span>
-            <span>
-              maths level <span className="text-stat font-medium text-ink">{learner.maths_level[lang] ?? 1}</span> / 3
-            </span>
-            <span>
-              last sessions:{' '}
-              {(learner.recent_accuracy[lang] ?? []).length
-                ? learner.recent_accuracy[lang].map((a) => `${Math.round(a * 100)}%`).join(' · ')
-                : 'none yet'}
-            </span>
-          </div>
-
-          <div className="rounded-md border border-line bg-card p-4">
-            <MasteryGrid lang={lang} mastered={mastered} practicing={practicing} />
-          </div>
-
-          <div className="mt-8">
-            <SkillGraph learnerId={learner.id} lang={lang} />
-          </div>
-
-          <div className="mt-8">
-            <MathsProgress learnerId={learner.id} lang={lang} name={learner.name} detail />
-          </div>
-
-          <div className="mt-12 border-t border-line pt-6">
-            <button
-              type="button"
-              onClick={async () => {
-                if (!confirm(`Delete ${learner.name.en} and all their progress? This cannot be undone.`)) return
-                await api.deleteLearner(learner.id)
-                onBack()
-              }}
-              className="min-h-10 rounded-md border border-omitted px-4 text-body text-omitted hover:bg-omitted-soft"
-            >
-              Delete learner and their data
-            </button>
-          </div>
-
-          {resting.length > 0 && (
-            <p className="mt-4 font-mono text-mono text-ink-3">
-              sitting out the next story: {resting.map((u) => u.slice(u.indexOf(':') + 1)).join(' ')}
+            <p className="m-0 mb-4 rounded-md border border-line bg-paper-sunken px-3 py-2 text-small text-ink-2">
+              Sample data: a made-up week so you can see what this view shows. Your own children start empty.
             </p>
           )}
+
+          <Tabs size="sm" label={bi('भाषा', 'Language')} value={lang} onChange={setLang} className="mb-4"
+            tabs={(['en', 'ne'] as const).filter((l) => learns(learner, l)).map((l) => ({ id: l, label: l === 'ne' ? 'नेपाली' : 'English' }))} />
+
+          <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-3">
+            <Stat label={bi('पढाइ तह', 'Reading level')} value={`${learner.level[lang] ?? 1} / ${learner.level_max}`} />
+            <Stat label={bi('गणित तह', 'Maths level')} value={`${learner.maths_level[lang] ?? 1} / ${learner.maths_level_max}`} />
+            <div className="col-span-2 md:col-span-1">
+              <Stat label={bi('पछिल्ला पढाइ', 'Last sessions')}
+                value={<span className="text-h3">{recent.length ? recent.map((a) => `${Math.round(a * 100)}%`).join(' · ') : '—'}</span>} />
+            </div>
+          </div>
+
+          <details className="mb-6 rounded-md border border-line bg-card px-4 py-3 text-body">
+            <summary className="min-h-6 cursor-pointer font-semibold">{bi('एकाइ कसरी अघि बढ्छन्', 'How units move')}</summary>
+            <p className="m-0 mt-2 text-ink-2">
+              Stories use mastered and practising units only. A unit read wrong twice in one session goes back to
+              practising and sits out the next story. After two strong sessions (90%+) the level rises and new
+              units are introduced: the ones that let the child read the most new words.
+            </p>
+          </details>
+
+          <Tabs label={bi('भाग', 'Sections')} value={part} onChange={setPart} className="mb-6" tabs={[
+            { id: 'letters', label: lang === 'ne' ? bi('अक्षर', 'Letters') : bi('ध्वनि', 'Sounds') },
+            { id: 'next', label: bi('अब के', 'Next up') },
+            { id: 'maths', label: bi('गणित', 'Maths') },
+          ]} />
+
+          {part === 'letters' && (
+            <>
+              <div className="rounded-md border border-line bg-card p-4">
+                <MasteryGrid lang={lang} mastered={mastered} practicing={practicing} />
+              </div>
+              {resting.length > 0 && (
+                <p className="mt-4 font-mono text-mono text-ink-3">
+                  sitting out the next story: {resting.map((u) => u.slice(u.indexOf(':') + 1)).join(' ')}
+                </p>
+              )}
+            </>
+          )}
+          {part === 'next' && <SkillGraph learnerId={learner.id} lang={lang} />}
+          {part === 'maths' && <MathsProgress learnerId={learner.id} lang={lang} name={learner.name} detail />}
         </>
       )}
     </main>

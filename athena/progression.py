@@ -26,14 +26,49 @@ LEVELS: dict[int, Limits] = {
     1: Limits(sentences=(3, 3), max_words=5, max_len_ne=5, max_len_en=4),
     2: Limits(sentences=(3, 4), max_words=6, max_len_ne=6, max_len_en=5),
     3: Limits(sentences=(4, 5), max_words=8, max_len_ne=7, max_len_en=7),
+    # Pilot 2026-11-23: class 2-3 children found size 3 (~40 words) too easy. Sizes 4-6 grow to
+    # class 2-3 texts (~100 words): longer plots, paragraphs, dialogue.
+    4: Limits(sentences=(6, 8), max_words=10, max_len_ne=8, max_len_en=8),
+    5: Limits(sentences=(8, 10), max_words=12, max_len_ne=9, max_len_en=9),
+    6: Limits(sentences=(10, 12), max_words=12, max_len_ne=10, max_len_en=10),
 }
 UP_ACCURACY, DOWN_ACCURACY = 0.9, 0.6
+# A long story needs many readable words: with few letters, sizes 4-6 end up pruned or as templates
+# (eval 2026-11-23: Nepali size 4 with 54 letters fell back 7 times in 8). The planner caps the size
+# by readable words; the child's own size is kept, so stories grow as soon as the letters allow.
+SIZE_CAP = {"ne": [(100, 2), (250, 3)], "en": [(100, 2), (900, 3)]}  # (below N readable words, max size)
 
 
-def next_level(level: int, recent_accuracy: list[float]) -> int:
+def size_cap(language: str, readable_words: int) -> int:
+    for below, cap in SIZE_CAP.get(language, []):
+        if readable_words < below:
+            return cap
+    return max(LEVELS)
+FLUENT_ACCURACY = 0.95  # one session this accurate, read at a good pace, is enough to move up
+
+
+UNDERSTOOD_WINDOW = 5  # the last first-try answers to story questions (athena/questions.py)
+UNDERSTOOD_MIN = 0.5  # below this, stories don't get bigger: reading words isn't understanding them
+
+
+def understands(answers: list[bool]) -> bool:
+    """Good enough understanding to read bigger stories. Too few answers yet: yes."""
+    recent = answers[-UNDERSTOOD_WINDOW:]
+    return len(recent) < 3 or sum(recent) / len(recent) >= UNDERSTOOD_MIN
+
+
+def next_level(level: int, recent_accuracy: list[float], fluent: bool = False, understood: list[bool] | None = None) -> int:
+    """fluent: the last reading was at a good pace (words a minute >= the first speed stop):
+    then one session at FLUENT_ACCURACY moves up, instead of two at UP_ACCURACY.
+    understood: first-try answers to story questions; stories only get bigger if they're understood
+    (UX_AUDIT P7). They never make stories smaller: that's for decoding."""
     if recent_accuracy and recent_accuracy[-1] < DOWN_ACCURACY:
         return max(1, level - 1)
+    if understood is not None and not understands(understood):
+        return level
     if len(recent_accuracy) >= 2 and min(recent_accuracy[-2:]) >= UP_ACCURACY:
+        return min(max(LEVELS), level + 1)
+    if fluent and recent_accuracy and recent_accuracy[-1] >= FLUENT_ACCURACY:
         return min(max(LEVELS), level + 1)
     return level
 

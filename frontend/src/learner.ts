@@ -17,25 +17,72 @@ export function accentOf(id: string) {
   return ACCENTS[h % ACCENTS.length]
 }
 
-const BUDDY_NE: Record<string, string> = { cat: 'बिरालो', dog: 'कुकुर', goat: 'बाख्रा', bird: 'चरा', rabbit: 'खरायो' }
-export const buddyNe = (l: Learner) => BUDDY_NE[l.profile.buddy ?? 'cat'] ?? 'बिरालो'
-export const buddyEn = (l: Learner) => l.profile.buddy ?? 'cat'
-export const goalOf = (l: Learner) => Number(l.profile.daily_goal ?? 10)
+// The reading buddy is the child's favourite animal (athena/profile.py BUDDIES).
+const BUDDY_NE: Record<string, string> = {
+  goat: 'बाख्रा', cat: 'बिरालो', dog: 'कुकुर', hen: 'कुखुरा', cow: 'गाई', buffalo: 'भैंसी', bird: 'चरा', yak: 'याक', rabbit: 'खरायो',
+}
+const animalOf = (l: Learner) => (l.profile.favorite_animal && l.profile.favorite_animal in BUDDY_NE ? l.profile.favorite_animal : 'cat')
+export const buddyNe = (l: Learner) => BUDDY_NE[animalOf(l)]
+export const buddyEn = (l: Learner) => animalOf(l)
+/** The day's minutes for the bar on the child's card: the parent's limit, else 15 (no limit). */
+export const goalOf = (l: Learner) => Number(l.settings.daily_minutes ?? 0) || 15
+/** Level numbers are for ages 9+ (and grown-ups); younger children see the path, not the number. */
+export const showsLevelNumbers = (l: Learner) => Number(l.profile.age ?? 10) >= 9
 export const learns = (l: Learner, lang: 'ne' | 'en') => (l.profile.languages ?? 'both') === 'both' || l.profile.languages === lang
 
-// Stars last seen on this device, per child: a gained star is celebrated once.
-const STARS_KEY = 'athena.stars'
-const starTotal = (l: Learner) => (l.level.ne ?? 1) + (l.level.en ?? 1) + (l.maths_level.ne ?? 1) + (l.maths_level.en ?? 1)
+// Opening the app (UX_AUDIT §8.1): this device remembers the last child and opens on them, so
+// siblings don't read on each other's profile. Changing child goes through the grown-up gate.
+// A classroom tablet can opt out ("shared device": ask who's reading every time).
+const LAST_KEY = 'athena.lastLearner'
+const SHARED_KEY = 'athena.sharedDevice'
 
-/** True once when this child has more stars than last time on this device. */
-export function gainedStar(l: Learner): boolean {
+function readKey(key: string): string | null {
+  try {
+    return localStorage.getItem(key)
+  } catch {
+    return null // storage blocked: behave like a new device
+  }
+}
+function writeKey(key: string, value: string | null): void {
+  try {
+    if (value === null) localStorage.removeItem(key)
+    else localStorage.setItem(key, value)
+  } catch {
+    /* private mode: forgotten after this visit */
+  }
+}
+
+export const lastLearner = (): string | null => readKey(LAST_KEY)
+export const setLastLearner = (id: string | null): void => writeKey(LAST_KEY, id)
+export const sharedDevice = (): boolean => readKey(SHARED_KEY) === 'on'
+export const setSharedDevice = (on: boolean): void => writeKey(SHARED_KEY, on ? 'on' : null)
+
+/** Where "open the app" goes: a child's home, or null for the picker. */
+export function openOn(learners: Learner[]): string | null {
+  if (sharedDevice()) return null
+  const last = lastLearner()
+  if (last && learners.some((l) => l.id === last)) return last
+  return learners.length === 1 ? learners[0].id : null
+}
+
+// Maths stars last seen on this device, per child and language: a gained star is celebrated once.
+// Only maths shows stars on the child home; bigger stories are celebrated by LevelUpCard.
+const STARS_KEY = 'athena.stars.v2'
+
+/** Once, when a maths tile has more stars than last time on this device: which one, and how many now. */
+export function gainedStar(l: Learner): { lang: 'ne' | 'en'; stars: number } | null {
   try {
     const seen = JSON.parse(localStorage.getItem(STARS_KEY) ?? '{}') as Record<string, number>
-    const before = seen[l.id]
-    seen[l.id] = starTotal(l)
+    let gained: { lang: 'ne' | 'en'; stars: number } | null = null
+    for (const lang of ['ne', 'en'] as const) {
+      const key = `${l.id}/${lang}`
+      const now = l.maths_level[lang] ?? 1
+      if (seen[key] !== undefined && now > seen[key] && learns(l, lang)) gained ??= { lang, stars: now }
+      seen[key] = now
+    }
     localStorage.setItem(STARS_KEY, JSON.stringify(seen))
-    return before !== undefined && seen[l.id] > before
+    return gained
   } catch {
-    return false // storage blocked: no celebration, nothing else changes
+    return null // storage blocked: no celebration, nothing else changes
   }
 }

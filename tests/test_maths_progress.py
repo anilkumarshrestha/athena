@@ -61,7 +61,9 @@ def test_maths_level_moves_on_first_tries():
     assert next_maths_level(1, [True, True, True, True]) == 1  # not enough yet
     assert next_maths_level(2, [True, False, False, False]) == 1  # 3 misses in a row
     assert next_maths_level(1, [False, False, False]) == 1  # floor
-    assert next_maths_level(3, [True] * 5) == 3  # ceiling
+    assert next_maths_level(3, [True] * 5) == 4  # levels 4-5 exist now (pilot 2026-11-23)
+    assert next_maths_level(5, [True] * 5) == 6  # level 6: equal groups
+    assert next_maths_level(6, [True] * 5) == 6  # ceiling
 
 
 def test_maths_time_counts_shown_to_last_tap_capped(tmp_path):

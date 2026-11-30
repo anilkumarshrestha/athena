@@ -9,7 +9,7 @@ from typing import Literal
 
 from athena.agents.planner import Theme
 
-AnimalId = Literal["goat", "cat", "dog", "hen", "cow", "buffalo", "bird", "yak"]
+AnimalId = Literal["goat", "cat", "dog", "hen", "cow", "buffalo", "bird", "yak", "rabbit"]
 FoodId = Literal["dal_bhat", "momo", "roti", "mango", "banana", "milk", "corn", "egg"]
 SettingId = Literal["hills", "terai", "mountains", "city"]
 StartId = Literal["beginner", "some", "reads"]
@@ -17,13 +17,15 @@ GenderId = Literal["boy", "girl", "unspecified"]  # Nepali past-tense verbs agre
 AgeId = Literal["4", "5", "6", "7", "8", "9", "10"]  # 10 = 10 or older; ages 4-10
 LanguagesId = Literal["ne", "en", "both"]  # what the child is learning to read
 ActivityId = Literal["kite", "football", "dancing", "drawing", "singing", "cycling"]
-BuddyId = Literal["cat", "dog", "goat", "bird", "rabbit"]  # the reading buddy: avatar + "teach the ..."
-GoalId = Literal["5", "10", "15"]  # daily goal in minutes (the child's goal, not the parent's limit)
+GoalId = Literal["5", "10", "15", "30", "60", "0"]  # daily time in minutes, set by the grown-up at onboarding; "0" = no limit
+# It is also the daily time limit (settings.daily_minutes): one setting, not two (2026-11-23).
 
-# buddy -> (Nepali, English): pictured nouns (athena/agents/picture.py)
+# The reading buddy is the child's favourite animal (one question, not two: 2026-11-29).
+# animal -> (Nepali, English): pictured nouns (athena/agents/picture.py), "teach the ..."
 BUDDIES: dict[str, tuple[str, str]] = {
-    "cat": ("बिरालो", "cat"), "dog": ("कुकुर", "dog"), "goat": ("बाख्रा", "goat"),
-    "bird": ("चरा", "bird"), "rabbit": ("खरायो", "rabbit"),
+    "goat": ("बाख्रा", "goat"), "cat": ("बिरालो", "cat"), "dog": ("कुकुर", "dog"),
+    "hen": ("कुखुरा", "hen"), "cow": ("गाई", "cow"), "buffalo": ("भैंसी", "buffalo"),
+    "bird": ("चरा", "bird"), "yak": ("याक", "yak"), "rabbit": ("खरायो", "rabbit"),
 }
 
 
@@ -55,7 +57,8 @@ def avatar_url(learner_id: str, chosen: str | None) -> str:
 
 
 def buddy(profile: dict) -> tuple[str, str]:
-    return BUDDIES.get(profile.get("buddy", "cat"), BUDDIES["cat"])
+    """The child's reading buddy: their favourite animal (a cat if none)."""
+    return BUDDIES.get(profile.get("favorite_animal", "cat"), BUDDIES["cat"])
 
 # id -> (English for the image/theme, Nepali words most natural first, English story words)
 ANIMALS: dict[str, tuple[str, list[str], list[str]]] = {
@@ -67,13 +70,15 @@ ANIMALS: dict[str, tuple[str, list[str], list[str]]] = {
     "buffalo": ("water buffalo", ["भैंसी"], []),
     "bird": ("little bird", ["चरा"], ["bird", "birds"]),
     "yak": ("yak", ["याक"], ["yak"]),
+    "rabbit": ("rabbit", ["खरायो"], ["rabbit", "rabbits"]),
 }
 FOODS: dict[str, tuple[str, list[str], list[str]]] = {
-    "dal_bhat": ("dal bhat", ["भात", "दाल"], []),
-    "momo": ("momo dumplings", ["मोमो"], []),
-    "roti": ("roti", ["रोटी"], []),
-    "mango": ("mangoes", ["आँप"], []),
-    "banana": ("bananas", ["केरा"], []),
+    # English words too (pilot 2026-11-23: with none, an English mango story came out about plums)
+    "dal_bhat": ("dal bhat", ["भात", "दाल"], ["rice"]),
+    "momo": ("momo dumplings", ["मोमो"], ["momo", "momos"]),
+    "roti": ("roti", ["रोटी"], ["roti", "rotis"]),
+    "mango": ("mangoes", ["आँप"], ["mango", "mangos"]),
+    "banana": ("bananas", ["केरा"], ["banana", "bananas"]),
     "milk": ("a glass of milk", ["दूध"], ["milk"]),
     "corn": ("roasted corn", ["मकै"], ["corn"]),
     "egg": ("eggs", ["अण्डा"], ["egg", "eggs"]),

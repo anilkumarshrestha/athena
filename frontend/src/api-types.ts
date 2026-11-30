@@ -200,6 +200,109 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/learners/{learner_id}/quest/{language}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Quest
+         * @description The child's quest path: from where the letter game placed them, through the letter
+         *     levels, bigger stories and faster reading. Pure code (athena/quest.py).
+         */
+        get: operations["get_quest_api_learners__learner_id__quest__language__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/learners/{learner_id}/growth/{language}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Growth
+         * @description How the child has grown since the letter game (athena/growth.py): pure code over stored readings.
+         */
+        get: operations["get_growth_api_learners__learner_id__growth__language__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/learners/{learner_id}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Plan
+         * @description The parent's reading plan: how many days a week, and when (a prompt for the parent, not the child).
+         */
+        put: operations["set_plan_api_learners__learner_id__plan_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/learners/{learner_id}/plan.ics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Plan Calendar
+         * @description The plan as a calendar file the parent adds to their phone: a weekly reading time with a
+         *     reminder. Floating local time, so it follows the phone's time zone.
+         */
+        get: operations["plan_calendar_api_learners__learner_id__plan_ics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/learners/{learner_id}/plan/event": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Plan Event
+         * @description The plan for Google Calendar. The browser writes it with the parent's own Google token
+         *     (calendar.events scope, asked for only on this tap); the server never sees that token.
+         */
+        get: operations["plan_event_api_learners__learner_id__plan_event_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/session/start": {
         parameters: {
             query?: never;
@@ -287,9 +390,31 @@ export interface paths {
         };
         /**
          * Phrase Audio
-         * @description A fixed instruction, spoken. Fixed phrases only (no open voice service).
+         * @description A fixed instruction, spoken. Only lines from the fixed table (no open voice service);
+         *     numbered lines take n in a small range (level_up 1-10, my_answer 0-40).
          */
         get: operations["phrase_audio_api_phrase__language___key__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/learners/{learner_id}/phrase/{language}/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Learner Phrase Audio
+         * @description A fixed line with this child's own name or reading buddy ("Hi Sita! Ready to read?"),
+         *     filled from their profile, never from the request. Private: it holds the child's name.
+         */
+        get: operations["learner_phrase_audio_api_learners__learner_id__phrase__language___key__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -368,6 +493,23 @@ export interface paths {
         get?: never;
         /** Set Controls */
         put: operations["set_controls_api_learners__learner_id__controls_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/learners/{learner_id}/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Profile */
+        put: operations["set_profile_api_learners__learner_id__profile_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -493,8 +635,8 @@ export interface paths {
         };
         /**
          * Letter Audio
-         * @description Speak the example word for a letter card. The text comes from the server's own
-         *     example list for a valid unit, never from the client.
+         * @description Say a letter the way a teacher does: "d for dog", "क, कमलको क" (tts.unit_phrase). The
+         *     text comes from the server's own example list for a valid unit, never from the client.
          */
         get: operations["letter_audio_api_letters__language___unit__audio_get"];
         put?: never;
@@ -722,7 +864,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/teach/{tid}/audio": {
+    "/api/teach/{tid}/narration": {
         parameters: {
             query?: never;
             header?: never;
@@ -730,10 +872,11 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Teach Audio
-         * @description The cat reading, mistakes included. Only this round's own text (no open TTS proxy).
+         * Teach Narration
+         * @description The cat reading per sentence, with word timings, so the word being said lights up.
+         *     A mistake changes one word into one word, so the indices are the story's own.
          */
-        get: operations["teach_audio_api_teach__tid__audio_get"];
+        get: operations["teach_narration_api_teach__tid__narration_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -815,6 +958,26 @@ export interface paths {
          * @description The skill graph for the teacher view: what comes next and what waits on what.
          */
         get: operations["learner_skills_api_learners__learner_id__skills__language__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/name/nepali": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Nepali Name
+         * @description Onboarding asks the English name first: this suggests the Nepali spelling, which can be edited.
+         */
+        get: operations["nepali_name_api_name_nepali_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -964,6 +1127,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stories/{story_id}/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Story Questions
+         * @description Did they understand? 1-3 checked questions with picture answers (athena/questions.py).
+         */
+        get: operations["story_questions_api_stories__story_id__questions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stories/{story_id}/questions/{k}/audio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Question Audio
+         * @description The question, spoken. Only this story's checked questions: no open voice service.
+         */
+        get: operations["question_audio_api_stories__story_id__questions__k__audio_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stories/{story_id}/questions/{k}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer Question
+         * @description The child tapped a picture. Only the first tap counts toward 'understood'.
+         */
+        post: operations["answer_question_api_stories__story_id__questions__k__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/pictures/{language}/{noun}": {
         parameters: {
             query?: never;
@@ -1003,6 +1226,27 @@ export interface paths {
          *     card learns which way works for this child.
          */
         post: operations["word_retry_api_stories__story_id__words__index__read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/learners/{learner_id}/current/{language}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Current Story
+         * @description Today's story the child opened but didn't finish reading (UX_AUDIT §9 B2): coming back
+         *     opens it again, instead of a new choice and a new story to write. None if there isn't one.
+         */
+        get: operations["current_story_api_learners__learner_id__current__language__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1071,6 +1315,20 @@ export interface components {
             word: string;
             /** Picture Url */
             picture_url: string | null;
+        };
+        /** AnswerIn */
+        AnswerIn: {
+            /** Choice */
+            choice: string;
+        };
+        /** AnswerOut */
+        AnswerOut: {
+            /** Correct */
+            correct: boolean;
+            /** Sentence */
+            sentence: number;
+            /** First Try */
+            first_try: boolean;
         };
         /** AttemptLog */
         AttemptLog: {
@@ -1285,6 +1543,28 @@ export interface components {
             /** Google Client Id */
             google_client_id?: string | null;
         };
+        /**
+         * FriendIn
+         * @description A best friend: first name in one script or both; a friend is only in stories of a script given.
+         */
+        FriendIn: {
+            /**
+             * Name Ne
+             * @default
+             */
+            name_ne: string;
+            /**
+             * Name En
+             * @default
+             */
+            name_en: string;
+            /**
+             * Gender
+             * @default unspecified
+             * @enum {string}
+             */
+            gender: "boy" | "girl" | "unspecified";
+        };
         /** GlossLine */
         GlossLine: {
             /** Text */
@@ -1317,6 +1597,59 @@ export interface components {
             practicing: string[];
             /** Status */
             status: string;
+        };
+        /** GrowthNow */
+        GrowthNow: {
+            /** Mastered */
+            mastered: number;
+            /** Level */
+            level: number;
+        };
+        /** GrowthOut */
+        GrowthOut: {
+            /** Readings */
+            readings: number;
+            /** Since */
+            since: number | null;
+            start: components["schemas"]["GrowthNow"];
+            now: components["schemas"]["GrowthNow"];
+            /** Total */
+            total: number;
+            /** Speed Start */
+            speed_start: number | null;
+            /** Speed Now */
+            speed_now: number | null;
+            /** Benchmark */
+            benchmark: number;
+            /** Timeline */
+            timeline: components["schemas"]["GrowthPoint"][];
+            /** Days Per Week */
+            days_per_week: number;
+            /** Reading Time */
+            reading_time: number;
+            /**
+             * Understood
+             * @default 0
+             */
+            understood: number;
+            /**
+             * Asked
+             * @default 0
+             */
+            asked: number;
+        };
+        /** GrowthPoint */
+        GrowthPoint: {
+            /** Day */
+            day: string;
+            /** Mastered */
+            mastered: number;
+            /** Level */
+            level: number;
+            /** Wcpm */
+            wcpm?: number | null;
+            /** Accuracy */
+            accuracy?: number | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1430,7 +1763,7 @@ export interface components {
              * Favorite Animal
              * @enum {string}
              */
-            favorite_animal: "goat" | "cat" | "dog" | "hen" | "cow" | "buffalo" | "bird" | "yak";
+            favorite_animal: "goat" | "cat" | "dog" | "hen" | "cow" | "buffalo" | "bird" | "yak" | "rabbit";
             /**
              * Favorite Food
              * @enum {string}
@@ -1463,19 +1796,15 @@ export interface components {
             /** Activity */
             activity?: ("kite" | "football" | "dancing" | "drawing" | "singing" | "cycling") | null;
             /**
-             * Buddy
-             * @default cat
-             * @enum {string}
-             */
-            buddy: "cat" | "dog" | "goat" | "bird" | "rabbit";
-            /**
              * Daily Goal
              * @default 10
              * @enum {string}
              */
-            daily_goal: "5" | "10" | "15";
+            daily_goal: "5" | "10" | "15" | "30" | "60" | "0";
             /** Avatar */
             avatar?: ("unicorn" | "frog" | "panda" | "fox" | "red_panda" | "crocodile" | "gorilla" | "whale" | "tiger" | "hippo" | "octopus" | "rabbit" | "hen" | "monkey" | "giraffe") | null;
+            /** Friends */
+            friends?: components["schemas"]["FriendIn"][];
         };
         /** LearnerOut */
         LearnerOut: {
@@ -1501,6 +1830,11 @@ export interface components {
             level: {
                 [key: string]: number;
             };
+            /**
+             * Level Max
+             * @default 1
+             */
+            level_max: number;
             /** Stage */
             stage: {
                 [key: string]: components["schemas"]["StageOut"];
@@ -1522,14 +1856,31 @@ export interface components {
                 [key: string]: number;
             };
             /**
+             * Maths Level Max
+             * @default 1
+             */
+            maths_level_max: number;
+            /**
              * Used Today
              * @default 0
              */
             used_today: number;
+            /**
+             * Read At
+             * @default []
+             */
+            read_at: number[];
             /** Controls */
             controls: {
                 [key: string]: unknown;
             };
+            /**
+             * Friends
+             * @default []
+             */
+            friends: {
+                [key: string]: unknown;
+            }[];
         };
         /** LetterCheckIn */
         LetterCheckIn: {
@@ -1708,6 +2059,11 @@ export interface components {
             /** End */
             end: number;
         };
+        /** NepaliNameOut */
+        NepaliNameOut: {
+            /** Ne */
+            ne: string;
+        };
         /** PaceOut */
         PaceOut: {
             /** Sessions 14D */
@@ -1766,6 +2122,104 @@ export interface components {
             responses: {
                 [key: string]: boolean;
             };
+            /**
+             * Times Ms
+             * @default {}
+             */
+            times_ms: {
+                [key: string]: number;
+            };
+        };
+        /**
+         * PlanEventOut
+         * @description A Google Calendar event body (events.insert), less the time zone the browser adds.
+         */
+        PlanEventOut: {
+            /** Id */
+            id: string;
+            /** Summary */
+            summary: string;
+            /** Description */
+            description: string;
+            /** Start */
+            start: string;
+            /** End */
+            end: string;
+            /** Recurrence */
+            recurrence: string[];
+        };
+        /** PlanIn */
+        PlanIn: {
+            /** Days Per Week */
+            days_per_week: number;
+            /** Reading Time */
+            reading_time: number;
+        };
+        /**
+         * ProfileIn
+         * @description The onboarding answers, changed later by the grown-up. Only the fields sent change;
+         *     fixed choices only (they reach the model prompt), names validated like at onboarding.
+         */
+        ProfileIn: {
+            /** Name Ne */
+            name_ne?: string | null;
+            /** Name En */
+            name_en?: string | null;
+            /** Gender */
+            gender?: ("boy" | "girl" | "unspecified") | null;
+            /** Age */
+            age?: ("4" | "5" | "6" | "7" | "8" | "9" | "10") | null;
+            /** Languages */
+            languages?: ("ne" | "en" | "both") | null;
+            /** Favorite Animal */
+            favorite_animal?: ("goat" | "cat" | "dog" | "hen" | "cow" | "buffalo" | "bird" | "yak" | "rabbit") | null;
+            /** Favorite Food */
+            favorite_food?: ("dal_bhat" | "momo" | "roti" | "mango" | "banana" | "milk" | "corn" | "egg") | null;
+            /** Activity */
+            activity?: ("kite" | "football" | "dancing" | "drawing" | "singing" | "cycling") | null;
+            /** Setting */
+            setting?: ("hills" | "terai" | "mountains" | "city") | null;
+            /** Friends */
+            friends?: components["schemas"]["FriendIn"][] | null;
+        };
+        /** QuestOut */
+        QuestOut: {
+            /** Current */
+            current: number;
+            /** Stops */
+            stops: components["schemas"]["QuestStopOut"][];
+        };
+        /** QuestStopOut */
+        QuestStopOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "start" | "letters" | "stories" | "speed";
+            /** N */
+            n: number;
+            /** Done */
+            done: boolean;
+            /** Locked */
+            locked: boolean;
+            /** Units */
+            units: components["schemas"]["UnitStateOut"][];
+        };
+        /** QuestionOptionOut */
+        QuestionOptionOut: {
+            /** Word */
+            word: string;
+            /** Picture Url */
+            picture_url?: string | null;
+        };
+        /** QuestionOut */
+        QuestionOut: {
+            /** K */
+            k: number;
+            /** Question */
+            question: string;
+            /** Options */
+            options: components["schemas"]["QuestionOptionOut"][];
         };
         /** ReadOut */
         ReadOut: {
@@ -1807,11 +2261,8 @@ export interface components {
         };
         /** SettingsIn */
         SettingsIn: {
-            /**
-             * Daily Minutes
-             * @enum {integer}
-             */
-            daily_minutes: 0 | 10 | 15 | 20 | 30;
+            /** Daily Minutes */
+            daily_minutes: number;
         };
         /** SkillGraphOut */
         SkillGraphOut: {
@@ -2007,6 +2458,13 @@ export interface components {
             seen: number;
             /** Cooldown */
             cooldown: number;
+        };
+        /** UnitStateOut */
+        UnitStateOut: {
+            /** Unit */
+            unit: string;
+            /** State */
+            state: string;
         };
         /** ValidationError */
         ValidationError: {
@@ -2416,6 +2874,167 @@ export interface operations {
             };
         };
     };
+    get_quest_api_learners__learner_id__quest__language__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                learner_id: string;
+                language: "ne" | "en";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_growth_api_learners__learner_id__growth__language__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                learner_id: string;
+                language: "ne" | "en";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrowthOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_plan_api_learners__learner_id__plan_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                learner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LearnerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plan_calendar_api_learners__learner_id__plan_ics_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                learner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plan_event_api_learners__learner_id__plan_event_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                learner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanEventOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     start_session_api_session_start_post: {
         parameters: {
             query?: never;
@@ -2550,11 +3169,46 @@ export interface operations {
     };
     phrase_audio_api_phrase__language___key__get: {
         parameters: {
-            query?: never;
+            query?: {
+                n?: number | null;
+            };
             header?: never;
             path: {
                 language: "ne" | "en";
-                key: "clap_intro" | "your_turn";
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    learner_phrase_audio_api_learners__learner_id__phrase__language___key__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                learner_id: string;
+                language: "ne" | "en";
+                key: string;
             };
             cookie?: never;
         };
@@ -2679,6 +3333,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ControlsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LearnerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_profile_api_learners__learner_id__profile_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                learner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileIn"];
             };
         };
         responses: {
@@ -3288,7 +3977,7 @@ export interface operations {
             };
         };
     };
-    teach_audio_api_teach__tid__audio_get: {
+    teach_narration_api_teach__tid__narration_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -3305,7 +3994,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["NarrationSentence"][];
                 };
             };
             /** @description Validation Error */
@@ -3438,6 +4127,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SkillGraphOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    nepali_name_api_name_nepali_get: {
+        parameters: {
+            query: {
+                en: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NepaliNameOut"];
                 };
             };
             /** @description Validation Error */
@@ -3712,6 +4432,105 @@ export interface operations {
             };
         };
     };
+    story_questions_api_stories__story_id__questions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                story_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    question_audio_api_stories__story_id__questions__k__audio_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                story_id: string;
+                k: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    answer_question_api_stories__story_id__questions__k__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                story_id: string;
+                k: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnswerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     noun_picture_api_pictures__language___noun__get: {
         parameters: {
             query?: never;
@@ -3767,6 +4586,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RetryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    current_story_api_learners__learner_id__current__language__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                learner_id: string;
+                language: "ne" | "en";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoryOut"] | null;
                 };
             };
             /** @description Validation Error */

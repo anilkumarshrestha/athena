@@ -1,20 +1,43 @@
 #!/usr/bin/env bash
 # Deploy Athena to Cloud Run (one service: API + WebSocket + frontend).
 #   ./scripts/deploy.sh            # first deploy and every redeploy
+#   MIN_INSTANCES=1 ./scripts/deploy.sh   # scaling: shell, else .env, else defaults (min 0 / max 1)
 # Optional: GOOGLE_OAUTH_CLIENT_ID=<web client id> for "Sign in with Google" (public, not a secret).
 # Needs: gcloud logged in, project set, billing on. Creates (idempotent): Secret Manager secret
 # for the Gemini key, a private media bucket, a service account with least privilege.
 set -euo pipefail
 
-PROJECT="$(gcloud config get-value project 2>/dev/null)"
-REGION="${REGION:-asia-south1}"   # Mumbai: closest Cloud Run region to Nepal
-MIN_INSTANCES="${MIN_INSTANCES:-0}"  # 0: scale to zero (cheap); MIN_INSTANCES=1 on demo days (no cold start)
-SERVICE="athena"
-BUCKET="athena-media-${PROJECT}"
-SA="athena-run@${PROJECT}.iam.gserviceaccount.com"
 cd "$(dirname "$0")/.."
+PROJECT="$(gcloud config get-value project 2>/dev/null)"
+# Shell value wins, else the key from .env (inline comments and quotes stripped), else the default.
+from_env() {
+  local v="${!1:-}"
+  if [[ -z "$v" && -f .env ]]; then
+    v="$(grep -E "^[[:space:]]*$1[[:space:]]*=" .env | tail -1 | cut -d= -f2- | sed -E 's/[[:space:]]+#.*$//; s/^[[:space:]"'\'']+//; s/[[:space:]"'\'']+$//' || true)"
+  fi
+  echo "${v:-$2}"
+}
+# Singapore: the finale venue, and Cloud Run domain mappings work there (not in asia-south1).
+# REGION=asia-south1 deploys the old Mumbai service again.
+REGION="$(from_env REGION asia-southeast1)"
+# Vertex AI location for Gemini calls. "global" routes to the nearest serving region; the
+# config.py default (us-central1) put every call on the far side of the Pacific.
+GEMINI_LOCATION="$(from_env GOOGLE_CLOUD_LOCATION global)"
+MIN_INSTANCES="$(from_env MIN_INSTANCES 0)"  # 0: scale to zero (cheap); 1 on demo days (no cold start)
+MAX_INSTANCES="$(from_env MAX_INSTANCES 1)"  # keep 1: open stories live in instance memory (see step 4)
+[[ "$MIN_INSTANCES" =~ ^[0-9]+$ && "$MAX_INSTANCES" =~ ^[0-9]+$ ]] || {
+  echo "MIN_INSTANCES/MAX_INSTANCES must be whole numbers (got '$MIN_INSTANCES', '$MAX_INSTANCES')" >&2; exit 1; }
+if (( MIN_INSTANCES > MAX_INSTANCES )); then
+  echo "MIN_INSTANCES ($MIN_INSTANCES) > MAX_INSTANCES ($MAX_INSTANCES)" >&2; exit 1
+fi
+SERVICE="athena"
+# Bucket names are global and a bucket cannot move, so each region gets its own. The Mumbai
+# bucket keeps its original name; it is the source copied from (step 2b).
+OLD_BUCKET="athena-media-${PROJECT}"
+if [[ "$REGION" == "asia-south1" ]]; then BUCKET="$OLD_BUCKET"; else BUCKET="athena-media-${PROJECT}-${REGION}"; fi
+SA="athena-run@${PROJECT}.iam.gserviceaccount.com"
 
-echo "project=$PROJECT region=$REGION"
+echo "project=$PROJECT region=$REGION gemini=$GEMINI_LOCATION bucket=$BUCKET"
 gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com \
   secretmanager.googleapis.com speech.googleapis.com aiplatform.googleapis.com storage.googleapis.com \
   firestore.googleapis.com --quiet
@@ -37,6 +60,15 @@ fi
 gcloud storage buckets describe "gs://${BUCKET}" >/dev/null 2>&1 || \
   gcloud storage buckets create "gs://${BUCKET}" --location="$REGION" --uniform-bucket-level-access --public-access-prevention
 
+# 2b. Moved region: copy saved illustrations from the Mumbai bucket. Firestore keeps only the
+#     media id (athena/media.py), so copied objects keep every saved story's pictures working.
+#     Additive (no deletes), so re-running each deploy also picks up anything the old service
+#     wrote since. The old bucket is never changed.
+if [[ "$BUCKET" != "$OLD_BUCKET" ]] && gcloud storage buckets describe "gs://${OLD_BUCKET}" >/dev/null 2>&1; then
+  echo "copying gs://${OLD_BUCKET} -> gs://${BUCKET}"
+  gcloud storage rsync -r "gs://${OLD_BUCKET}" "gs://${BUCKET}"
+fi
+
 # 3. Service account: read the secret, use the bucket, call Speech-to-Text, read/write Firestore.
 gcloud iam service-accounts describe "$SA" >/dev/null 2>&1 || \
   gcloud iam service-accounts create athena-run --display-name="Athena Cloud Run"
@@ -45,6 +77,9 @@ gcloud secrets add-iam-policy-binding family-secret --member="serviceAccount:$SA
 gcloud storage buckets add-iam-policy-binding "gs://${BUCKET}" --member="serviceAccount:$SA" --role=roles/storage.objectAdmin --quiet >/dev/null
 gcloud projects add-iam-policy-binding "$PROJECT" --member="serviceAccount:$SA" --role=roles/speech.client --condition=None --quiet >/dev/null
 gcloud projects add-iam-policy-binding "$PROJECT" --member="serviceAccount:$SA" --role=roles/datastore.user --condition=None --quiet >/dev/null
+# GOOGLE_GENAI_USE_VERTEXAI=true below: without this every Gemini call is 403 PERMISSION_DENIED
+# (aiplatform.endpoints.predict) and stories fall back to templates / the shelf.
+gcloud projects add-iam-policy-binding "$PROJECT" --member="serviceAccount:$SA" --role=roles/aiplatform.user --condition=None --quiet >/dev/null
 
 # "Sign in with Google": the public Web client id, from the shell or else from .env.
 GOOGLE_OAUTH_CLIENT_ID="${GOOGLE_OAUTH_CLIENT_ID:-$(.venv/bin/python -c 'from athena.config import settings; print(settings().google_oauth_client_id, end="")')}"
@@ -58,8 +93,8 @@ gcloud run deploy "$SERVICE" \
   --region "$REGION" \
   --service-account "$SA" \
   --set-secrets "GEMINI_API_KEY=gemini-api-key:latest,FAMILY_SECRET=family-secret:latest" \
-  --set-env-vars "GOOGLE_GENAI_USE_VERTEXAI=true,GOOGLE_CLOUD_PROJECT=${PROJECT},MEDIA_BUCKET=${BUCKET},STORE_BACKEND=firestore,GOOGLE_OAUTH_CLIENT_ID=${GOOGLE_OAUTH_CLIENT_ID:-}" \
-  --min-instances "$MIN_INSTANCES" --max-instances 1 \
+  --set-env-vars "GOOGLE_GENAI_USE_VERTEXAI=true,GOOGLE_CLOUD_PROJECT=${PROJECT},GOOGLE_CLOUD_LOCATION=${GEMINI_LOCATION},MEDIA_BUCKET=${BUCKET},STORE_BACKEND=firestore,GOOGLE_OAUTH_CLIENT_ID=${GOOGLE_OAUTH_CLIENT_ID:-}" \
+  --min-instances "$MIN_INSTANCES" --max-instances "$MAX_INSTANCES" \
   --cpu 2 --memory 2Gi --timeout 900 --session-affinity \
   --allow-unauthenticated \
   --quiet

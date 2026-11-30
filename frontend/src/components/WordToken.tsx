@@ -19,6 +19,7 @@ export function WordToken({
   active = false,
   selected = false,
   dataWord,
+  look = 'text',
   onTap,
 }: {
   text: string
@@ -27,8 +28,10 @@ export function WordToken({
   active?: boolean
   selected?: boolean // tapped for help: filled + ringed (shape, not colour alone)
   dataWord?: number
+  look?: 'text' | 'tile' // tile: a chunky word button, for games where tapping a word is the task
   onTap?: () => void
 }) {
+  const tile = look === 'tile'
   return (
     <span
       data-word={dataWord}
@@ -38,13 +41,20 @@ export function WordToken({
       tabIndex={onTap ? 0 : undefined}
       onKeyDown={onTap ? (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onTap()) : undefined}
       className={[
-        'inline-block px-0.5 underline-offset-6 transition-colors duration-200',
+        tile ? '' : 'inline-block px-0.5',
+        'underline-offset-6 transition-colors duration-200',
         outcome === 'omitted' ? '' : 'underline',
         lang === 'ne' ? 'font-story-ne font-medium' : 'font-story-en',
         OUTCOME[outcome],
-        active ? 'bg-primary-soft rounded-sm' : '',
+        // tile (DESIGN.md §6.1): a 3D word button; flat once it can't be tapped
+        tile ? 'relative flex min-h-tap min-w-tap items-center justify-center rounded-lg border-2 px-3' : '', // "a" is a 64px target too
+        tile && active ? 'border-primary bg-primary-soft' : tile ? 'bg-card' : '',
+        tile && !active ? (onTap ? 'border-line-strong' : 'border-line') : '',
+        tile && onTap ? 'cursor-pointer border-b-4 active:translate-y-1 active:border-b-2' : '',
+        !tile && active ? 'bg-primary-soft rounded-sm' : '',
         selected ? 'rounded-sm bg-primary-soft ring-2 ring-primary' : '',
-        onTap ? 'cursor-pointer' : '',
+        // tap target ≥ 64px tall (DESIGN.md §4) without moving the lines: an invisible hit area
+        !tile && onTap ? 'relative cursor-pointer before:absolute before:inset-x-0 before:-inset-y-3' : '',
       ].join(' ')}
     >
       {text}

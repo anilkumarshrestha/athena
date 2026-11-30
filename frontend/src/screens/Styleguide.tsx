@@ -4,9 +4,24 @@ import { DotLoader } from '../components/DotLoader'
 import { MasteryGrid } from '../components/MasteryGrid'
 import { LevelUpCard, StageBadge, type Stage } from '../components/StageBadge'
 import { RecordButton, StoryCard } from '../components/StoryCard'
+import { StoryWait } from '../components/StoryWait'
 import { UnitChip } from '../components/UnitChip'
 import { VerifierLog } from '../components/VerifierLog'
 import { WordToken, type Outcome } from '../components/WordToken'
+import { SpeakButton } from '../components/SpeakButton'
+import { phraseUrl } from '../speech'
+import { TodayPath } from '../components/TodayPath'
+import { QuestionCard } from '../components/QuestionCard'
+import { QuestPath } from '../components/QuestPath'
+import { FriendsInput } from '../components/FriendsInput'
+import { ClapIcon } from '../components/ClapIcon'
+import { Celebration } from '../components/Celebration'
+import { Tabs } from '../components/Tabs'
+import { Stat } from '../components/Stat'
+import { jingle } from '../sound'
+import { SwitchReaders } from '../components/SwitchReaders'
+import type { Friend } from '../profileChoices'
+import type { Step } from '../today'
 
 // DESIGN.md §6: every signature component, every state, on dummy data.
 // Screens compose these; if it is not here, it is not in the system yet.
@@ -128,6 +143,12 @@ function Panel({ label, children }: { label?: string; children: ReactNode }) {
 
 export function Styleguide() {
   const [tapped, setTapped] = useState<string | null>(null)
+  const [claps, setClaps] = useState(0)
+  const [cheer, setCheer] = useState(0)
+  const [friends, setFriends] = useState<Friend[]>([
+    { name_ne: 'रीता', name_en: 'Rita', gender: 'girl' },
+    { name_ne: 'हरि', name_en: 'Hari1', gender: 'unspecified' }, // invalid English: the cross + message
+  ])
 
   return (
     <main className="mx-auto box-content max-w-page px-4 py-8 md:px-8">
@@ -203,6 +224,17 @@ export function Styleguide() {
               ))}
             </p>
             <div className="mt-2 font-mono text-caption text-ink-3">tapped: {tapped ?? '—'}</div>
+          </Panel>
+          <Panel label="tile · tap the word (teach the buddy)">
+            <p className="m-0 flex flex-wrap gap-2 text-story-md">
+              {NE_LINE.map(([w], i) => (
+                <WordToken key={i} look="tile" text={w} lang="ne"
+                  outcome={i === 1 ? 'self_corrected' : i === 3 ? 'substituted' : 'pending'}
+                  active={i === 0} onTap={() => setTapped(w)} />
+              ))}
+              <WordToken look="tile" text="गयो" lang="ne" />
+            </p>
+            <div className="mt-2 font-mono text-caption text-ink-3">active · caught · shown · flat (no onTap)</div>
           </Panel>
           <Panel label="active word">
             <p className="story-spacing m-0 text-story-md">
@@ -312,11 +344,182 @@ export function Styleguide() {
         </div>
       </Section>
 
+      <Section id="speak" title="SpeakButton (§6.11)">
+        <Panel label="replays a fixed spoken line (athena/phrases.py); 64px, or 76px as core">
+          <div className="flex items-center gap-4">
+            <SpeakButton urls={[phraseUrl('ne', 'which_story')]} />
+            <SpeakButton urls={[phraseUrl('en', 'which_story')]} size="core" />
+            <span className="font-story-ne text-child-title font-bold">आज कुन कथा पढ्ने?</span>
+          </div>
+        </Panel>
+      </Section>
+
+      <Section id="today" title="TodayPath + StepDots (§6.12)">
+        <div className="grid gap-4 md:grid-cols-3">
+          {([[], ['warmup'], ['warmup', 'story', 'game']] as Step[][]).map((done) => (
+            <Panel key={done.length} label={`${done.length} of 3 done`}>
+              <TodayPath learnerId="sita" today={{ date: '', lang: 'ne', game: 'clap', done, learned: [], words: 0 }} />
+            </Panel>
+          ))}
+        </div>
+      </Section>
+
+      <Section id="book" title="StoryCard as a book: BookPages (§6.25)">
+        <Panel label="a long story (size 5): pages that turn; wide landscape screens open the book, picture left">
+          <div className="h-160 overflow-hidden rounded-lg border border-line">
+            <StoryCard
+              fit
+              lang="en"
+              title="The Lost Hen"
+              imageUrl="/api/pictures/en/hen"
+              sentences={[
+                'Mum has a red hen.', 'One day the hen is lost!', 'Sam looks in the shed.', 'The hen is not in the shed.',
+                'Sam looks in the pen.', 'The hen is not in the pen.', 'Then Sam hears a cluck.', 'The hen is in a big box!',
+                'Sam hugs the hen.', 'Mum is glad.',
+              ]}
+              footer={<span className="text-body text-ink-3">(the reading bar)</span>}
+            />
+          </div>
+        </Panel>
+      </Section>
+
+      <Section id="questions" title="QuestionCard (§6.17)">
+        <Panel label="1: pictures (words this child can't read yet); 2: words only (the usual case). Dog, then cat, are right">
+          <div className="max-w-story">
+            <QuestionCard
+              storyId="styleguide"
+              lang="en"
+              buddyPic="/api/pictures/en/cat"
+              sentences={['Sam had a cat.', 'Sam ran to the dog.']}
+              questions={[
+                { k: 0, question: 'Who did Sam run to?', options: ['cat', 'dog', 'cow'].map((w) => ({ word: w, picture_url: `/api/pictures/en/${w}` })) },
+                { k: 1, question: 'What did Sam have?', options: ['hen', 'cat', 'fish'].map((w) => ({ word: w })) },
+              ]}
+              answer={async (_s, k, choice) => ({ correct: choice === (k === 0 ? 'dog' : 'cat'), sentence: k === 0 ? 1 : 0, first_try: true })}
+            />
+          </div>
+        </Panel>
+      </Section>
+
+      <Section id="quest" title="QuestPath (§6.14)">
+        <Panel label="scenery; start + done = gold medals; current = child's picture (tap = today's reading); bigger stories done early; locked; no 'Level N'">
+          <div className="h-160 max-w-story">
+            <QuestPath
+              lang="ne"
+              learnerId="sita"
+              avatarUrl="/avatars/fox.jpg"
+              numbers
+              today={{ date: '', lang: 'ne', game: 'clap', done: ['warmup'], learned: [], words: 0 }}
+              quest={{
+                current: 2,
+                stops: [
+                  { kind: 'start', n: 4, done: true, locked: false, units: [{ unit: 'c:क', state: 'mastered' }, { unit: 'c:ख', state: 'mastered' }] },
+                  { kind: 'letters', n: 4, done: true, locked: false, units: [{ unit: 'c:ग', state: 'mastered' }] },
+                  { kind: 'letters', n: 5, done: false, locked: false, units: [{ unit: 'c:ट', state: 'practicing' }, { unit: 'm:ि', state: 'unseen' }] },
+                  { kind: 'stories', n: 2, done: true, locked: false, units: [] },
+                  { kind: 'letters', n: 6, done: false, locked: true, units: [{ unit: 'c:थ', state: 'unseen' }] },
+                  { kind: 'speed', n: 20, done: false, locked: true, units: [] },
+                ],
+              }}
+            />
+          </div>
+        </Panel>
+      </Section>
+
+      <Section id="friends" title="FriendsInput (§6.18)">
+        <div className="grid gap-4 md:grid-cols-2">
+          <Panel label="child · onboarding">
+            <FriendsInput value={friends} onChange={setFriends} />
+          </Panel>
+          <Panel label="adult · For grown-ups">
+            <FriendsInput size="adult" value={friends.slice(0, 1)} onChange={() => {}} />
+          </Panel>
+        </div>
+      </Section>
+
+      <Section id="clap" title="ClapIcon (§6.19)">
+        <div className="flex flex-wrap items-center gap-8">
+          <button type="button" onPointerDown={() => setClaps((c) => c + 1)} aria-label="Clap"
+            className="flex size-44 items-center justify-center rounded-full border-4 border-b-8 border-coral-edge bg-coral text-on-primary transition-transform duration-75 active:translate-y-1 active:border-b-4">
+            <ClapIcon size={88} clap={claps} />
+          </button>
+          <div className="flex min-h-8 items-center gap-2" aria-label={`${claps} taps`}>
+            {Array.from({ length: Math.min(claps, 4) }, (_, k) => <span key={k} aria-hidden="true" className="animate-chip-pulse text-child-title leading-none">👏</span>)}
+          </div>
+          <ClapIcon size={30} className="text-coral-edge" />
+        </div>
+      </Section>
+
+      <Section id="switchreaders" title="SwitchReaders (§6.20)">
+        <div className="grid gap-4 md:grid-cols-3">
+          <Panel label="one sibling">
+            <SwitchReaders from={{ id: 'a', avatarUrl: '/avatars/fox.jpg' }} to={[{ id: 'b', avatarUrl: '/avatars/panda.jpg' }]} />
+          </Panel>
+          <Panel label="three siblings">
+            <SwitchReaders from={{ id: 'a', avatarUrl: '/avatars/fox.jpg' }}
+              to={[{ id: 'b', avatarUrl: '/avatars/panda.jpg' }, { id: 'c', avatarUrl: '/avatars/tiger.jpg' }, { id: 'd', avatarUrl: '/avatars/hen.jpg' }]} />
+          </Panel>
+          <Panel label="only child">
+            <SwitchReaders from={{ id: 'a', avatarUrl: '/avatars/fox.jpg' }} to={[]} />
+          </Panel>
+        </div>
+      </Section>
+
+      <Section id="celebration" title="Celebration (§6.21)">
+        <button type="button" onClick={() => setCheer((c) => c + 1)}
+          className="flex min-h-tap-core items-center rounded-2xl border-2 border-b-4 border-sun-edge bg-sun-soft px-6 text-child-label font-bold text-ink active:translate-y-1">
+          <span className="font-story-ne">धेरै राम्रो!</span>&nbsp;·&nbsp;<span className="font-story-en">Great reading!</span>
+        </button>
+        <button type="button" onClick={() => jingle('story_done', 0.5)}
+          className="flex min-h-tap-core items-center rounded-2xl border-2 border-b-4 border-line bg-card px-6 text-child-label font-bold text-ink active:translate-y-1">
+          story_done jingle
+        </button>
+        {cheer > 0 && <Celebration key={cheer} buddyPic="/api/pictures/ne/बिरालो" />}
+      </Section>
+
+      <Section id="tabs" title="Tabs and Stat (§6.22, §6.23)">
+        <TabsDemo />
+      </Section>
+
+      <Section id="storywait" title="StoryWait (§6.9)">
+        <StoryWait
+          lang="ne"
+          choice={{ theme: 'goat', label_ne: 'हराएको खसी', label_en: 'The lost goat', picture_url: '/api/pictures/ne/खसी', ready: false }}
+          units={[
+            { unit: 'c:क', state: 'practicing', streak: 0, seen: 2, cooldown: 0 },
+            { unit: 'm:ि', state: 'practicing', streak: 1, seen: 3, cooldown: 0 },
+            { unit: 'c:म', state: 'mastered', streak: 3, seen: 9, cooldown: 0 },
+            { unit: 'c:ल', state: 'mastered', streak: 5, seen: 12, cooldown: 0 },
+          ]}
+        />
+      </Section>
+
       <Section id="misc" title="Loaders">
         <Panel>
           <DotLoader />
         </Panel>
       </Section>
     </main>
+  )
+}
+
+function TabsDemo() {
+  const [tab, setTab] = useState<'today' | 'progress' | 'stories' | 'settings'>('today')
+  const [lang, setLang] = useState<'ne' | 'en'>('ne')
+  return (
+    <Panel>
+      <Tabs label="Sections" value={tab} onChange={setTab} className="mb-4" tabs={[
+        { id: 'today', label: 'Today' }, { id: 'progress', label: 'Progress' },
+        { id: 'stories', label: 'Stories', count: 12 }, { id: 'settings', label: 'Settings' },
+      ]} />
+      <Tabs size="sm" label="Language" value={lang} onChange={setLang} className="mb-4"
+        tabs={[{ id: 'ne', label: 'नेपाली पढाइ' }, { id: 'en', label: 'English reading' }]} />
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Stat label="Stories" value="5" />
+        <Stat label="Words read" value="312" />
+        <Stat label="Accuracy" value="86%" />
+        <Stat label="Letters mastered" value="24 / 69" hint="4 more to Level 5" />
+      </div>
+    </Panel>
   )
 }

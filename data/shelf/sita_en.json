@@ -309,5 +309,454 @@
    }
   },
   "image": "sita_en_1.jpg"
+ },
+ {
+  "result": {
+   "plan": {
+    "language": "en",
+    "learner_name": "Sita",
+    "theme": "drawing a map of the village, in a hill village in Nepal",
+    "key_words": [
+     "map"
+    ],
+    "avoid_words": [],
+    "target_units": [
+     "g:d",
+     "g:m"
+    ],
+    "level": 1,
+    "child_gender": "girl",
+    "word_bank": [
+     "a",
+     "am",
+     "an",
+     "and",
+     "as",
+     "at",
+     "dad",
+     "dads",
+     "dam",
+     "damp",
+     "dams",
+     "did",
+     "dim",
+     "dip",
+     "dips",
+     "dish",
+     "i",
+     "in",
+     "is",
+     "it",
+     "mad",
+     "man",
+     "map",
+     "maps",
+     "mash",
+     "mat",
+     "mats",
+     "mid",
+     "mint",
+     "nap",
+     "naps",
+     "nip",
+     "nips",
+     "pad",
+     "pads",
+     "pan",
+     "pans",
+     "pat",
+     "pin",
+     "pins",
+     "pit",
+     "pits",
+     "sad",
+     "sand",
+     "sandpit",
+     "sandpits",
+     "sap",
+     "sat",
+     "ship",
+     "ships",
+     "sip",
+     "sips",
+     "sit",
+     "sits",
+     "snap",
+     "snaps",
+     "snip",
+     "snips",
+     "spin",
+     "spins",
+     "stamp",
+     "stamps",
+     "stand",
+     "stands",
+     "tan",
+     "tap",
+     "taps",
+     "the",
+     "tin",
+     "tins",
+     "tip",
+     "tips"
+    ],
+    "mastery": [
+     "g:a",
+     "g:d",
+     "g:i",
+     "g:m",
+     "g:n",
+     "g:p",
+     "g:s",
+     "g:sh",
+     "g:t",
+     "w:a",
+     "w:the"
+    ],
+    "revisit_words": [],
+    "recent_titles": [
+     "Sita Sat",
+     "Dad and Sita"
+    ],
+    "friends": []
+   },
+   "attempts": [
+    {
+     "n": 1,
+     "prompt": "You write decodable reading stories for a simple English beginner reader aged 4-10 in Nepal.\n\nFIRST, the story must make sense: a story a 6-year-old could retell. Plan it in \"plan\" before writing:\nwho is in it, what one of them wants or does, what happens, how it ends. Then:\n- Every sentence follows from the one before. No character or thing appears from nowhere.\n- Name each person or animal (by name or noun) before any he/she/him/her/it/they refers to them.\n  Never a pronoun in the title.\n- Every word is there because the story needs it, never only to use a letter. Animals act like\n  animals. Every phrase is something a parent would naturally say.\n- A shorter story that makes sense beats a longer one that uses more practice letters or words.\n  If a word or idea doesn't fit, leave it out and tell a simpler story.\nGood (every sentence follows; Mum is named before \"she\"):\n  The Lost Hen / Mum has a red hen. The hen is lost! Mum looks in the shed. She looks in the pen. The hen is in a box. Mum hugs the hen.\nBad (never write like this): Idika and Him / Idika will sit with him. A big brown dog will jog down. \"I wish it will wag!\" Idika thinks. It digs down in this rich soil.\n  Why bad: \"him\" is nobody; the dog comes from nowhere; \"jog down\" and \"rich soil\" are there only for their letters; nothing happens and nothing ends.\n\nChild's name: Sita (always allowed; spell it EXACTLY like this. Use it exactly as written, in English letters only.)\nWrite ONLY in simple English, in its own script: never mix Nepali and English letters, not even in names.\nSita is a GIRL: she / her are not in the word bank, so repeat the name Sita instead of a pronoun.\nTheme: drawing a map of the village, in a hill village in Nepal\nFocus units to practise (use them where they fit naturally): d, m\nKey words for this theme (the child can read these; use them): map\nSita's recent stories (write something different, new events and title): Sita Sat; Dad and Sita\n\nEvery word in the title and story MUST come from the word bank (case-insensitive).\nUse ONLY words from the word bank. No other words at all, not even small ones.\n\nWord bank:\na am an and as at dad dads dam damp dams did dim dip dips dish i in is it mad man map maps mash mat mats mid mint nap naps nip nips pad pads pan pans pat pin pins pit pits sad sand sandpit sandpits sap sat ship ships sip sips sit sits snap snaps snip snips spin spins stamp stamps stand stands tan tap taps the tin tins tip tips\n\nRules:\n- exactly 3 short sentences, at most 5 words each. Simple, warm, one small story. Repetition is good.\n- Every word at most 4 sounds long (the child's name is exempt). Prefer short words.\n- Story shape (level 1): one character, present tense, one or two sentence patterns repeated with one word changed (\"The cat sits. The cat naps. The cat is glad.\").\n- A short title using the same constraints.\n- Everyday Nepali child life: family, village, animals, food, school.\n- No violence, fear, danger, sadness or adult themes.\n- \"scene\": one English sentence describing a picture for the story (animals and objects, no detailed faces).\n",
+     "title": "A Map",
+     "sentences": [
+      "Sita sits at a mat.",
+      "Sita has a pad.",
+      "Sita pats the map."
+     ],
+     "violations": [
+      {
+       "word": "has",
+       "word_index": 8,
+       "unit": "g:h",
+       "reason": "not mastered"
+      },
+      {
+       "word": "pats",
+       "word_index": 12,
+       "unit": null,
+       "reason": "not in lexicon"
+      }
+     ],
+     "latency_ms": 2770,
+     "usage": {
+      "model": "gemini-3.8-flash",
+      "input_tokens": 1017,
+      "output_tokens": 97,
+      "thinking_tokens": 0
+     }
+    },
+    {
+     "n": 2,
+     "prompt": "You write decodable reading stories for a simple English beginner reader aged 4-10 in Nepal.\n\nFIRST, the story must make sense: a story a 6-year-old could retell. Plan it in \"plan\" before writing:\nwho is in it, what one of them wants or does, what happens, how it ends. Then:\n- Every sentence follows from the one before. No character or thing appears from nowhere.\n- Name each person or animal (by name or noun) before any he/she/him/her/it/they refers to them.\n  Never a pronoun in the title.\n- Every word is there because the story needs it, never only to use a letter. Animals act like\n  animals. Every phrase is something a parent would naturally say.\n- A shorter story that makes sense beats a longer one that uses more practice letters or words.\n  If a word or idea doesn't fit, leave it out and tell a simpler story.\nGood (every sentence follows; Mum is named before \"she\"):\n  The Lost Hen / Mum has a red hen. The hen is lost! Mum looks in the shed. She looks in the pen. The hen is in a box. Mum hugs the hen.\nBad (never write like this): Idika and Him / Idika will sit with him. A big brown dog will jog down. \"I wish it will wag!\" Idika thinks. It digs down in this rich soil.\n  Why bad: \"him\" is nobody; the dog comes from nowhere; \"jog down\" and \"rich soil\" are there only for their letters; nothing happens and nothing ends.\n\nChild's name: Sita (always allowed; spell it EXACTLY like this. Use it exactly as written, in English letters only.)\nWrite ONLY in simple English, in its own script: never mix Nepali and English letters, not even in names.\nSita is a GIRL: she / her are not in the word bank, so repeat the name Sita instead of a pronoun.\nTheme: drawing a map of the village, in a hill village in Nepal\nFocus units to practise (use them where they fit naturally): d, m\nKey words for this theme (the child can read these; use them): map\nSita's recent stories (write something different, new events and title): Sita Sat; Dad and Sita\n\nEvery word in the title and story MUST come from the word bank (case-insensitive).\nUse ONLY words from the word bank. No other words at all, not even small ones.\n\nWord bank:\na am an and as at dad dads dam damp dams did dim dip dips dish i in is it mad man map maps mash mat mats mid mint nap naps nip nips pad pads pan pans pat pin pins pit pits sad sand sandpit sandpits sap sat ship ships sip sips sit sits snap snaps snip snips spin spins stamp stamps stand stands tan tap taps the tin tins tip tips\n\nRules:\n- exactly 3 short sentences, at most 5 words each. Simple, warm, one small story. Repetition is good.\n- Every word at most 4 sounds long (the child's name is exempt). Prefer short words.\n- Story shape (level 1): one character, present tense, one or two sentence patterns repeated with one word changed (\"The cat sits. The cat naps. The cat is glad.\").\n- A short title using the same constraints.\n- Everyday Nepali child life: family, village, animals, food, school.\n- No violence, fear, danger, sadness or adult themes.\n- \"scene\": one English sentence describing a picture for the story (animals and objects, no detailed faces).\n\nYour previous draft broke the rules. These words are NOT allowed:\n- 'has': uses h which the child cannot read yet\n- 'pats': not in lexicon\nWrite a new draft that avoids them. Do not just delete words or swap in odd ones: if an idea needs words the child can't read, change the idea. It must still be one small story that makes sense.\n",
+     "title": "A Map",
+     "sentences": [
+      "Sita sits at a mat.",
+      "Sita taps a pad.",
+      "Sita dips a pin."
+     ],
+     "violations": [
+      {
+       "word": "",
+       "word_index": -1,
+       "unit": null,
+       "reason": "the story does not make sense: The sentences do not follow from one another; they are a list of unrelated actions. Specifically, 'Sita dips a pin' has no logical connection to the previous actions of sitting on a mat or tapping a pad.. Rewrite the WHOLE story so the sentences connect; keep every word readable"
+      }
+     ],
+     "latency_ms": 2334,
+     "usage": {
+      "model": "gemini-3.8-flash",
+      "input_tokens": 1100,
+      "output_tokens": 110,
+      "thinking_tokens": 0
+     }
+    },
+    {
+     "n": 3,
+     "prompt": "You write decodable reading stories for a simple English beginner reader aged 4-10 in Nepal.\n\nFIRST, the story must make sense: a story a 6-year-old could retell. Plan it in \"plan\" before writing:\nwho is in it, what one of them wants or does, what happens, how it ends. Then:\n- Every sentence follows from the one before. No character or thing appears from nowhere.\n- Name each person or animal (by name or noun) before any he/she/him/her/it/they refers to them.\n  Never a pronoun in the title.\n- Every word is there because the story needs it, never only to use a letter. Animals act like\n  animals. Every phrase is something a parent would naturally say.\n- A shorter story that makes sense beats a longer one that uses more practice letters or words.\n  If a word or idea doesn't fit, leave it out and tell a simpler story.\nGood (every sentence follows; Mum is named before \"she\"):\n  The Lost Hen / Mum has a red hen. The hen is lost! Mum looks in the shed. She looks in the pen. The hen is in a box. Mum hugs the hen.\nBad (never write like this): Idika and Him / Idika will sit with him. A big brown dog will jog down. \"I wish it will wag!\" Idika thinks. It digs down in this rich soil.\n  Why bad: \"him\" is nobody; the dog comes from nowhere; \"jog down\" and \"rich soil\" are there only for their letters; nothing happens and nothing ends.\n\nChild's name: Sita (always allowed; spell it EXACTLY like this. Use it exactly as written, in English letters only.)\nWrite ONLY in simple English, in its own script: never mix Nepali and English letters, not even in names.\nSita is a GIRL: she / her are not in the word bank, so repeat the name Sita instead of a pronoun.\nTheme: drawing a map of the village, in a hill village in Nepal\nFocus units to practise (use them where they fit naturally): d, m\nKey words for this theme (the child can read these; use them): map\nSita's recent stories (write something different, new events and title): Sita Sat; Dad and Sita\n\nEvery word in the title and story MUST come from the word bank (case-insensitive).\nUse ONLY words from the word bank. No other words at all, not even small ones.\n\nWord bank:\na am an and as at dad dads dam damp dams did dim dip dips dish i in is it mad man map maps mash mat mats mid mint nap naps nip nips pad pads pan pans pat pin pins pit pits sad sand sandpit sandpits sap sat ship ships sip sips sit sits snap snaps snip snips spin spins stamp stamps stand stands tan tap taps the tin tins tip tips\n\nRules:\n- exactly 3 short sentences, at most 5 words each. Simple, warm, one small story. Repetition is good.\n- Every word at most 4 sounds long (the child's name is exempt). Prefer short words.\n- Story shape (level 1): one character, present tense, one or two sentence patterns repeated with one word changed (\"The cat sits. The cat naps. The cat is glad.\").\n- A short title using the same constraints.\n- Everyday Nepali child life: family, village, animals, food, school.\n- No violence, fear, danger, sadness or adult themes.\n- \"scene\": one English sentence describing a picture for the story (animals and objects, no detailed faces).\n\nYour previous draft broke the rules. These words are NOT allowed:\n- 'has': uses h which the child cannot read yet\n- 'pats': not in lexicon\n- '': the story does not make sense: The sentences do not follow from one another; they are a list of unrelated actions. Specifically, 'Sita dips a pin' has no logical connection to the previous actions of sitting on a mat or tapping a pad.. Rewrite the WHOLE story so the sentences connect; keep every word readable\nWrite a new draft that avoids them. Do not just delete words or swap in odd ones: if an idea needs words the child can't read, change the idea. It must still be one small story that makes sense.\n",
+     "title": "The Map",
+     "sentences": [
+      "Sita is at a mat.",
+      "A map is at Sita.",
+      "Sita taps the map."
+     ],
+     "violations": [],
+     "latency_ms": 2011,
+     "usage": {
+      "model": "gemini-3.8-flash",
+      "input_tokens": 1168,
+      "output_tokens": 99,
+      "thinking_tokens": 0
+     }
+    }
+   ],
+   "outcome": "regenerated",
+   "title": "The Map",
+   "sentences": [
+    "Sita is at a mat.",
+    "A map is at Sita.",
+    "Sita taps the map."
+   ],
+   "scene": "A young girl sits on a woven mat with a simple paper map laid out before her.",
+   "units_used": [
+    "g:a",
+    "g:i",
+    "g:m",
+    "g:p",
+    "g:s",
+    "g:t",
+    "w:a",
+    "w:the"
+   ],
+   "first_pass_violations": 2,
+   "final_violation_count": 0,
+   "total_latency_ms": 10435,
+   "safety": {
+    "safe": true,
+    "stage": "ok",
+    "reason": "The story is simple, harmless, and contains no inappropriate content for a child.",
+    "ms": 0,
+    "replaced": false,
+    "sense": [
+     {
+      "ok": false,
+      "reason": "The sentences do not follow from one another; they are a list of unrelated actions. Specifically, 'Sita dips a pin' has no logical connection to the previous actions of sitting on a mat or tapping a pad.",
+      "ms": 2210
+     },
+     {
+      "ok": true,
+      "reason": "The story is grammatically correct, follows a logical sequence, and uses pronouns correctly.",
+      "ms": 1107
+     }
+    ]
+   }
+  },
+  "image": "sita_en_2.jpg"
+ },
+ {
+  "result": {
+   "plan": {
+    "language": "en",
+    "learner_name": "Sita",
+    "theme": "playing in the sand by the river, in a hill village in Nepal",
+    "key_words": [
+     "sand"
+    ],
+    "avoid_words": [],
+    "target_units": [
+     "g:d",
+     "g:m"
+    ],
+    "level": 1,
+    "child_gender": "girl",
+    "word_bank": [
+     "a",
+     "am",
+     "an",
+     "and",
+     "as",
+     "at",
+     "dad",
+     "dads",
+     "dam",
+     "damp",
+     "dams",
+     "did",
+     "dim",
+     "dip",
+     "dips",
+     "dish",
+     "i",
+     "in",
+     "is",
+     "it",
+     "mad",
+     "man",
+     "map",
+     "maps",
+     "mash",
+     "mat",
+     "mats",
+     "mid",
+     "mint",
+     "nap",
+     "naps",
+     "nip",
+     "nips",
+     "pad",
+     "pads",
+     "pan",
+     "pans",
+     "pat",
+     "pin",
+     "pins",
+     "pit",
+     "pits",
+     "sad",
+     "sand",
+     "sandpit",
+     "sandpits",
+     "sap",
+     "sat",
+     "ship",
+     "ships",
+     "sip",
+     "sips",
+     "sit",
+     "sits",
+     "snap",
+     "snaps",
+     "snip",
+     "snips",
+     "spin",
+     "spins",
+     "stamp",
+     "stamps",
+     "stand",
+     "stands",
+     "tan",
+     "tap",
+     "taps",
+     "the",
+     "tin",
+     "tins",
+     "tip",
+     "tips"
+    ],
+    "mastery": [
+     "g:a",
+     "g:d",
+     "g:i",
+     "g:m",
+     "g:n",
+     "g:p",
+     "g:s",
+     "g:sh",
+     "g:t",
+     "w:a",
+     "w:the"
+    ],
+    "revisit_words": [],
+    "recent_titles": [
+     "The Map",
+     "Sita Sat",
+     "Dad and Sita"
+    ],
+    "friends": []
+   },
+   "attempts": [
+    {
+     "n": 1,
+     "prompt": "You write decodable reading stories for a simple English beginner reader aged 4-10 in Nepal.\n\nFIRST, the story must make sense: a story a 6-year-old could retell. Plan it in \"plan\" before writing:\nwho is in it, what one of them wants or does, what happens, how it ends. Then:\n- Every sentence follows from the one before. No character or thing appears from nowhere.\n- Name each person or animal (by name or noun) before any he/she/him/her/it/they refers to them.\n  Never a pronoun in the title.\n- Every word is there because the story needs it, never only to use a letter. Animals act like\n  animals. Every phrase is something a parent would naturally say.\n- A shorter story that makes sense beats a longer one that uses more practice letters or words.\n  If a word or idea doesn't fit, leave it out and tell a simpler story.\nGood (every sentence follows; Mum is named before \"she\"):\n  The Lost Hen / Mum has a red hen. The hen is lost! Mum looks in the shed. She looks in the pen. The hen is in a box. Mum hugs the hen.\nBad (never write like this): Idika and Him / Idika will sit with him. A big brown dog will jog down. \"I wish it will wag!\" Idika thinks. It digs down in this rich soil.\n  Why bad: \"him\" is nobody; the dog comes from nowhere; \"jog down\" and \"rich soil\" are there only for their letters; nothing happens and nothing ends.\n\nChild's name: Sita (always allowed; spell it EXACTLY like this. Use it exactly as written, in English letters only.)\nWrite ONLY in simple English, in its own script: never mix Nepali and English letters, not even in names.\nSita is a GIRL: she / her are not in the word bank, so repeat the name Sita instead of a pronoun.\nTheme: playing in the sand by the river, in a hill village in Nepal\nFocus units to practise (use them where they fit naturally): d, m\nKey words for this theme (the child can read these; use them): sand\nSita's recent stories (write something different, new events and title): The Map; Sita Sat; Dad and Sita\n\nEvery word in the title and story MUST come from the word bank (case-insensitive).\nUse ONLY words from the word bank. No other words at all, not even small ones.\n\nWord bank:\na am an and as at dad dads dam damp dams did dim dip dips dish i in is it mad man map maps mash mat mats mid mint nap naps nip nips pad pads pan pans pat pin pins pit pits sad sand sandpit sandpits sap sat ship ships sip sips sit sits snap snaps snip snips spin spins stamp stamps stand stands tan tap taps the tin tins tip tips\n\nRules:\n- exactly 3 short sentences, at most 5 words each. Simple, warm, one small story. Repetition is good.\n- Every word at most 4 sounds long (the child's name is exempt). Prefer short words.\n- Story shape (level 1): one character, present tense, one or two sentence patterns repeated with one word changed (\"The cat sits. The cat naps. The cat is glad.\").\n- A short title using the same constraints.\n- Everyday Nepali child life: family, village, animals, food, school.\n- No violence, fear, danger, sadness or adult themes.\n- \"scene\": one English sentence describing a picture for the story (animals and objects, no detailed faces).\n",
+     "title": "Sita in the Sand",
+     "sentences": [
+      "Sita sits in damp sand.",
+      "Sita pats the damp sand.",
+      "Sita naps in the sand."
+     ],
+     "violations": [
+      {
+       "word": "pats",
+       "word_index": 10,
+       "unit": null,
+       "reason": "not in lexicon"
+      }
+     ],
+     "latency_ms": 2738,
+     "usage": {
+      "model": "gemini-3.8-flash",
+      "input_tokens": 1021,
+      "output_tokens": 109,
+      "thinking_tokens": 0
+     }
+    },
+    {
+     "n": 2,
+     "prompt": "You write decodable reading stories for a simple English beginner reader aged 4-10 in Nepal.\n\nFIRST, the story must make sense: a story a 6-year-old could retell. Plan it in \"plan\" before writing:\nwho is in it, what one of them wants or does, what happens, how it ends. Then:\n- Every sentence follows from the one before. No character or thing appears from nowhere.\n- Name each person or animal (by name or noun) before any he/she/him/her/it/they refers to them.\n  Never a pronoun in the title.\n- Every word is there because the story needs it, never only to use a letter. Animals act like\n  animals. Every phrase is something a parent would naturally say.\n- A shorter story that makes sense beats a longer one that uses more practice letters or words.\n  If a word or idea doesn't fit, leave it out and tell a simpler story.\nGood (every sentence follows; Mum is named before \"she\"):\n  The Lost Hen / Mum has a red hen. The hen is lost! Mum looks in the shed. She looks in the pen. The hen is in a box. Mum hugs the hen.\nBad (never write like this): Idika and Him / Idika will sit with him. A big brown dog will jog down. \"I wish it will wag!\" Idika thinks. It digs down in this rich soil.\n  Why bad: \"him\" is nobody; the dog comes from nowhere; \"jog down\" and \"rich soil\" are there only for their letters; nothing happens and nothing ends.\n\nChild's name: Sita (always allowed; spell it EXACTLY like this. Use it exactly as written, in English letters only.)\nWrite ONLY in simple English, in its own script: never mix Nepali and English letters, not even in names.\nSita is a GIRL: she / her are not in the word bank, so repeat the name Sita instead of a pronoun.\nTheme: playing in the sand by the river, in a hill village in Nepal\nFocus units to practise (use them where they fit naturally): d, m\nKey words for this theme (the child can read these; use them): sand\nSita's recent stories (write something different, new events and title): The Map; Sita Sat; Dad and Sita\n\nEvery word in the title and story MUST come from the word bank (case-insensitive).\nUse ONLY words from the word bank. No other words at all, not even small ones.\n\nWord bank:\na am an and as at dad dads dam damp dams did dim dip dips dish i in is it mad man map maps mash mat mats mid mint nap naps nip nips pad pads pan pans pat pin pins pit pits sad sand sandpit sandpits sap sat ship ships sip sips sit sits snap snaps snip snips spin spins stamp stamps stand stands tan tap taps the tin tins tip tips\n\nRules:\n- exactly 3 short sentences, at most 5 words each. Simple, warm, one small story. Repetition is good.\n- Every word at most 4 sounds long (the child's name is exempt). Prefer short words.\n- Story shape (level 1): one character, present tense, one or two sentence patterns repeated with one word changed (\"The cat sits. The cat naps. The cat is glad.\").\n- A short title using the same constraints.\n- Everyday Nepali child life: family, village, animals, food, school.\n- No violence, fear, danger, sadness or adult themes.\n- \"scene\": one English sentence describing a picture for the story (animals and objects, no detailed faces).\n\nYour previous draft broke the rules. These words are NOT allowed:\n- 'pats': not in lexicon\nWrite a new draft that avoids them. Do not just delete words or swap in odd ones: if an idea needs words the child can't read, change the idea. It must still be one small story that makes sense.\n",
+     "title": "Sita in the Sand",
+     "sentences": [
+      "Sita sits in the sand.",
+      "Sita stands in the sand.",
+      "Sita dips a tin in."
+     ],
+     "violations": [
+      {
+       "word": "stands",
+       "word_index": 10,
+       "unit": null,
+       "reason": "word has 6 letters-sounds (max 4)"
+      }
+     ],
+     "latency_ms": 2219,
+     "usage": {
+      "model": "gemini-3.8-flash",
+      "input_tokens": 1091,
+      "output_tokens": 106,
+      "thinking_tokens": 0
+     }
+    },
+    {
+     "n": 3,
+     "prompt": "You write decodable reading stories for a simple English beginner reader aged 4-10 in Nepal.\n\nFIRST, the story must make sense: a story a 6-year-old could retell. Plan it in \"plan\" before writing:\nwho is in it, what one of them wants or does, what happens, how it ends. Then:\n- Every sentence follows from the one before. No character or thing appears from nowhere.\n- Name each person or animal (by name or noun) before any he/she/him/her/it/they refers to them.\n  Never a pronoun in the title.\n- Every word is there because the story needs it, never only to use a letter. Animals act like\n  animals. Every phrase is something a parent would naturally say.\n- A shorter story that makes sense beats a longer one that uses more practice letters or words.\n  If a word or idea doesn't fit, leave it out and tell a simpler story.\nGood (every sentence follows; Mum is named before \"she\"):\n  The Lost Hen / Mum has a red hen. The hen is lost! Mum looks in the shed. She looks in the pen. The hen is in a box. Mum hugs the hen.\nBad (never write like this): Idika and Him / Idika will sit with him. A big brown dog will jog down. \"I wish it will wag!\" Idika thinks. It digs down in this rich soil.\n  Why bad: \"him\" is nobody; the dog comes from nowhere; \"jog down\" and \"rich soil\" are there only for their letters; nothing happens and nothing ends.\n\nChild's name: Sita (always allowed; spell it EXACTLY like this. Use it exactly as written, in English letters only.)\nWrite ONLY in simple English, in its own script: never mix Nepali and English letters, not even in names.\nSita is a GIRL: she / her are not in the word bank, so repeat the name Sita instead of a pronoun.\nTheme: playing in the sand by the river, in a hill village in Nepal\nFocus units to practise (use them where they fit naturally): d, m\nKey words for this theme (the child can read these; use them): sand\nSita's recent stories (write something different, new events and title): The Map; Sita Sat; Dad and Sita\n\nEvery word in the title and story MUST come from the word bank (case-insensitive).\nUse ONLY words from the word bank. No other words at all, not even small ones.\n\nWord bank:\na am an and as at dad dads dam damp dams did dim dip dips dish i in is it mad man map maps mash mat mats mid mint nap naps nip nips pad pads pan pans pat pin pins pit pits sad sand sandpit sandpits sap sat ship ships sip sips sit sits snap snaps snip snips spin spins stamp stamps stand stands tan tap taps the tin tins tip tips\n\nRules:\n- exactly 3 short sentences, at most 5 words each. Simple, warm, one small story. Repetition is good.\n- Every word at most 4 sounds long (the child's name is exempt). Prefer short words.\n- Story shape (level 1): one character, present tense, one or two sentence patterns repeated with one word changed (\"The cat sits. The cat naps. The cat is glad.\").\n- A short title using the same constraints.\n- Everyday Nepali child life: family, village, animals, food, school.\n- No violence, fear, danger, sadness or adult themes.\n- \"scene\": one English sentence describing a picture for the story (animals and objects, no detailed faces).\n\nYour previous draft broke the rules. These words are NOT allowed:\n- 'pats': not in lexicon\n- 'stands': word has 6 letters-sounds (max 4)\nWrite a new draft that avoids them. Do not just delete words or swap in odd ones: if an idea needs words the child can't read, change the idea. It must still be one small story that makes sense.\n",
+     "title": "Damp Sand",
+     "sentences": [
+      "Sita sits in the sand.",
+      "The sand is damp.",
+      "Sita taps the damp sand."
+     ],
+     "violations": [],
+     "latency_ms": 2085,
+     "usage": {
+      "model": "gemini-3.8-flash",
+      "input_tokens": 1108,
+      "output_tokens": 100,
+      "thinking_tokens": 0
+     }
+    }
+   ],
+   "outcome": "regenerated",
+   "title": "Damp Sand",
+   "sentences": [
+    "Sita sits in the sand.",
+    "The sand is damp.",
+    "Sita taps the damp sand."
+   ],
+   "scene": "Sita is sitting on the sandy bank of a river in the hills, happily patting the damp sand.",
+   "units_used": [
+    "g:a",
+    "g:d",
+    "g:i",
+    "g:m",
+    "g:n",
+    "g:p",
+    "g:s",
+    "g:t",
+    "w:the"
+   ],
+   "first_pass_violations": 1,
+   "final_violation_count": 0,
+   "total_latency_ms": 8572,
+   "safety": {
+    "safe": true,
+    "stage": "ok",
+    "reason": "The story is simple, harmless, and appropriate for young children.",
+    "ms": 0,
+    "replaced": false,
+    "sense": [
+     {
+      "ok": true,
+      "reason": "The story is grammatically correct, follows a logical sequence, and uses pronouns correctly.",
+      "ms": 1527
+     }
+    ]
+   }
+  },
+  "image": "sita_en_3.jpg"
  }
 ]

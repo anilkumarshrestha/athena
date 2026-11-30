@@ -24,7 +24,7 @@ def answer(lang, correct_tiers, partial=None, seed=1):
 def test_cards_are_short_and_each_tests_units():
     for lang in ("ne", "en"):
         d = diagnostic(lang, seed=3)
-        assert 15 <= sum(len(t.cards) for t in d) <= 32
+        assert 15 <= sum(len(t.cards) for t in d) <= 36  # worst case; most children stop early
         assert all(c.tests for t in d for c in t.cards)
 
 

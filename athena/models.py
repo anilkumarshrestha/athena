@@ -11,6 +11,10 @@ Outcome = Literal["first_pass", "regenerated", "pruned", "template", "wordlist"]
 class StoryDraft(BaseModel):
     """Writer's structured output."""
 
+    # Filled first (properties are written in this order): the story is planned, then written.
+    plan: str = Field(default="", description=(
+        "Before writing, in one or two English lines: WHO is in the story (named by name or noun), "
+        "WHAT one of them wants or does, WHAT happens in 2-4 steps, and HOW it ends."))
     title: str = Field(description="Short title, 1-4 words, same language as the story.")
     sentences: list[str] = Field(description="3-5 short sentences, one per item.")
     scene: str = Field(description="One English sentence describing the picture for the illustrator.")
@@ -53,6 +57,8 @@ class StoryPlan(BaseModel):
     mastery: list[str]
     revisit_words: list[str] = []  # readable words the child misread recently: spaced practice
     recent_titles: list[str] = []  # the child's last stories in this language: write something new
+    friends: list[dict] = []  # [{"name", "gender"}] best friend(s) in this story, named in this language
+    plot: str = ""  # three familiar mini-plots, " | "-joined (planner.PLOTS); empty for the smallest stories
 
 
 class GenerationResult(BaseModel):

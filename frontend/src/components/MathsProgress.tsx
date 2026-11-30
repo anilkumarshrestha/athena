@@ -4,6 +4,7 @@ import type { components } from '../api-types'
 import { api, type Language } from '../api'
 import { DotLoader } from './DotLoader'
 import { bi } from '../ui'
+import { Stat } from './Stat'
 
 type Progress = components['schemas']['MathsProgressOut']
 type Problem = components['schemas']['MathsProblemOut']
@@ -15,6 +16,7 @@ type Problem = components['schemas']['MathsProblemOut']
 const OP = {
   '+': { ne: 'जोड', en: 'Adding' },
   '-': { ne: 'घटाउ', en: 'Taking away' },
+  '×': { ne: 'गुणन', en: 'Equal groups' },
 } as const
 
 const MISTAKE = {
@@ -28,25 +30,24 @@ const MISTAKE = {
     en: 'Added when the problem took away (or the other way).',
     help: 'Act it out with real things: "took away" means fewer are left.',
   },
+  one_group_off: {
+    ne: 'एउटा समूह बढी वा कम',
+    en: 'One group too many or too few when multiplying.',
+    help: 'Make the groups with real things (plates of fruit) and count the groups first.',
+  },
 } as const
 
 // athena/maths.py LEVELS
-const LEVEL = {
+export const MATHS_LEVEL = {
   1: { ne: 'जोड, ५ सम्म', en: 'adding up to 5' },
   2: { ne: 'जोड र घटाउ, १० सम्म', en: 'adding and taking away up to 10' },
   3: { ne: 'जोड र घटाउ, २० सम्म', en: 'adding and taking away up to 20' },
+  4: { ne: 'जोड र घटाउ, ५० सम्म', en: 'adding and taking away up to 50' },
+  5: { ne: 'जोड र घटाउ, १०० सम्म', en: 'adding and taking away up to 100' },
+  6: { ne: 'बराबर समूह, ५ सम्मको गुणन', en: 'equal groups, times tables to 5' },
 } as const
 
 const pct = (x: number | null | undefined) => (x == null ? '—' : `${Math.round(x * 100)}%`)
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-xl border-2 border-b-4 border-line bg-card p-4">
-      <div className="text-caption text-ink-3">{label}</div>
-      <div className="font-mono text-stat font-medium tabular-nums">{value}</div>
-    </div>
-  )
-}
 
 function Outcome({ p }: { p: Problem }) {
   if (!p.answers.length) return <span className="text-ink-3">— not answered</span>
@@ -79,15 +80,16 @@ export function MathsProgress({
         <p className="m-0 text-small text-ink-3">No maths problems yet. They start from the maths button on the learner's screen.</p>
       ) : (
         <>
-          <div className="mb-3 grid grid-cols-2 gap-3 md:grid-cols-4">
+          <div className={`mb-3 grid grid-cols-2 gap-3 ${m.by_op['×']?.problems ? 'md:grid-cols-5' : 'md:grid-cols-4'}`}>
             <Stat label={bi("यो हप्ता", "This week")} value={String(m.week.problems)} />
             <Stat label={bi("पहिलो पटकमै", "First try")} value={pct(m.week.first_try)} />
             <Stat label={`${OP['+'].ne} · ${OP['+'].en}`} value={pct(m.by_op['+']?.first_try)} />
             <Stat label={`${OP['-'].ne} · ${OP['-'].en}`} value={m.by_op['-']?.problems ? pct(m.by_op['-'].first_try) : '—'} />
+            {!!m.by_op['×']?.problems && <Stat label={`${OP['×'].ne} · ${OP['×'].en}`} value={pct(m.by_op['×'].first_try)} />}
           </div>
           <p className="m-0 mb-1 text-body">
-            <span className="font-mono tabular-nums">Level {m.level} / 3</span> · {LEVEL[m.level as 1 | 2 | 3]?.en} ·{' '}
-            <span className="font-story-ne">{LEVEL[m.level as 1 | 2 | 3]?.ne}</span>
+            <span className="font-mono tabular-nums">Level {m.level} / {Object.keys(MATHS_LEVEL).length}</span> · {MATHS_LEVEL[m.level as keyof typeof MATHS_LEVEL]?.en} ·{' '}
+            <span className="font-story-ne">{MATHS_LEVEL[m.level as keyof typeof MATHS_LEVEL]?.ne}</span>
           </p>
           <p className="m-0 mb-4 text-small text-ink-3">
             The level rises after 4 of 5 right on the first try without a long wait, and steps back after 3 misses
@@ -99,11 +101,11 @@ export function MathsProgress({
           </p>
 
           {m.struggling.length > 0 && (
-            <div className="mb-4 flex gap-3 rounded-xl border-2 border-substituted bg-substituted-soft p-4">
+            <div className="mb-4 flex gap-3 rounded-md border-2 border-substituted bg-substituted-soft p-4">
               <AlertTriangle className="shrink-0 text-substituted" size={24} />
               <p className="m-0 font-semibold">
-                {name.en} is finding {m.struggling.map((o) => OP[o as '+' | '-'].en.toLowerCase()).join(' and ')} hard ·{' '}
-                {name.ne}लाई {m.struggling.map((o) => OP[o as '+' | '-'].ne).join(' र ')} गाह्रो भइरहेको छ
+                {name.en} is finding {m.struggling.map((o) => OP[o as keyof typeof OP].en.toLowerCase()).join(' and ')} hard ·{' '}
+                {name.ne}लाई {m.struggling.map((o) => OP[o as keyof typeof OP].ne).join(' र ')} गाह्रो भइरहेको छ
               </p>
             </div>
           )}
@@ -111,7 +113,7 @@ export function MathsProgress({
           {mistakes.length > 0 && (
             <ul className="m-0 mb-4 grid list-none gap-2 p-0 md:grid-cols-2">
               {mistakes.map(([k, n]) => (
-                <li key={k} className="rounded-xl border-2 border-line bg-card p-4">
+                <li key={k} className="rounded-md border border-line bg-card p-4">
                   <p className="m-0 font-story-ne text-body font-semibold">{MISTAKE[k].ne} <span className="font-mono text-ink-3">×{n}</span></p>
                   <p className="m-0 text-small text-ink-2">{MISTAKE[k].en}</p>
                   <p className="m-0 mt-1 text-small">{MISTAKE[k].help}</p>

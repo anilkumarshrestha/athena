@@ -48,6 +48,11 @@ class Learner:
     family: str = ""  # who may see this child (athena/family.py); "" = not assigned yet
     # maths difficulty, per language, separate from reading (athena/maths_progress.py)
     maths: dict[str, dict] = field(default_factory=lambda: {"ne": {"level": 1, "recent": []}, "en": {"level": 1, "recent": []}})
+    # did they understand? [time, right on the first tap] per story question (athena/questions.py)
+    understood: dict[str, list] = field(default_factory=lambda: {"ne": [], "en": []})
+    # best friends (up to 3), named by the grown-up: {"ne": "रीता", "en": "Rita", "gender": "girl"};
+    # either name may be "": a friend is only in stories of the script given
+    friends: list[dict] = field(default_factory=list)
 
     @property
     def mastery(self) -> dict[str, frozenset[str]]:
@@ -65,6 +70,7 @@ class Story:
     image_id: str | None = None
     image_latency_ms: int | None = None
     readings: list = field(default_factory=list)  # Assessment per read-aloud attempt (no audio kept)
+    questions: object = None  # Future[list[questions.Question]]: generated while the child reads
     changes: list | None = None  # mastery Changes once the session is closed
     created_at: float = field(default_factory=time.time)
 
@@ -85,8 +91,10 @@ def learner_from_dict(d: dict) -> Learner:
         sessions=d.get("sessions", []),
         settings=d.get("settings", {"daily_minutes": 0}),
         maths=d.get("maths", {"ne": {"level": 1, "recent": []}, "en": {"level": 1, "recent": []}}),
+        understood=d.get("understood", {"ne": [], "en": []}),
         controls={**DEFAULT_CONTROLS, **d.get("controls", {})},
         family=d.get("family", ""),
+        friends=d.get("friends", []),
     )
 
 
@@ -209,6 +217,13 @@ class MemoryStore:
                 log.exception("sample week failed for %s", c.name.get("en"))
                 continue
             c.sessions, c.level, c.maths, c.history = sessions, over["level"], over["maths"], over["history"]
+            # the week's letter changes happen to the copy's letters too, so its letters match its own
+            # history (athena/growth.py reads progress back from these changes)
+            for sess in sessions:
+                for unit, _before, after in sess.get("changes", []):
+                    if after in ("mastered", "practicing"):
+                        c.units.setdefault(sess["lang"], {})[unit] = UnitState(
+                            after, streak=3 if after == "mastered" else 0, seen=3 if after == "mastered" else 1)
             weeks[c.id] = events
         with self._lock:
             for c in copies:
@@ -263,7 +278,7 @@ _DEMOS = [
      {"ne": 2, "en": 2}, {"favorite_animal": "yak", "favorite_food": "momo", "setting": "mountains", "gender": "boy"}),
     ("leo", {"ne": "लियो", "en": "Leo"}, "fox", "ne_early", [], "en_p3", ["g:igh", "g:oa"],
      {"ne": 1, "en": 2}, {"favorite_animal": "dog", "favorite_food": "egg", "setting": "city", "gender": "boy",
-                          "languages": "en", "buddy": "dog", "activity": "football"}),
+                          "languages": "en", "activity": "football"}),
 ]
 
 

@@ -6,6 +6,9 @@ import { DotLoader } from '../components/DotLoader'
 import { RiverCrossing } from '../components/RiverCrossing'
 import { UnitChip } from '../components/UnitChip'
 import { sfx } from '../sound'
+import { bi } from '../ui'
+import { SpeakButton } from '../components/SpeakButton'
+import { hush, phraseUrl, say as speak } from '../speech'
 
 type Diagnostic = components['schemas']['DiagnosticOut']
 type Placement = components['schemas']['PlacementOut']
@@ -33,6 +36,7 @@ const GUIDE: Record<string, { ne: string; en: string }> = {
   buffalo: { ne: 'भैंसी', en: 'buffalo' },
   bird: { ne: 'चरा', en: 'bird' },
   yak: { ne: 'याक', en: 'yak' },
+  rabbit: { ne: 'खरायो', en: 'rabbit' },
 }
 
 export function DiagnosticScreen({ learnerId, lang, onDone }: { learnerId: string; lang: Language; onDone: () => void }) {
@@ -46,6 +50,7 @@ export function DiagnosticScreen({ learnerId, lang, onDone }: { learnerId: strin
   const [error, setError] = useState<string | null>(null)
   const shownAt = useRef(performance.now())
   const run = useRef({ quick: 0, misses: 0 })
+  const times = useRef<Record<string, number>>({})
 
   useEffect(() => {
     api.diagnostic(learnerId, lang).then(setDeck).catch((e) => setError(String(e.message ?? e)))
@@ -78,23 +83,39 @@ export function DiagnosticScreen({ learnerId, lang, onDone }: { learnerId: strin
     a.play().catch(() => {})
   }, [lang])
 
-  // Listen cards speak themselves when they appear.
+  // Listen cards speak themselves when they appear. The very first one is preceded by the
+  // spoken instruction ("Listen, then tap that letter."); its timer starts after that.
+  const firstListen = tierIdx === 0 && cardIdx === 0 && tier?.kind === 'listen'
   useEffect(() => {
     shownAt.current = performance.now()
     setTapped(null)
-    if (tier?.kind === 'listen' && card) say(card.text)
-  }, [tier?.kind, card, say])
+    if (tier?.kind !== 'listen' || !card) return
+    if (!firstListen) return say(card.text)
+    let live = true
+    speak(phraseUrl(lang, 'listen_tap')).then(() => {
+      if (!live) return
+      shownAt.current = performance.now()
+      say(card.text)
+    })
+    return () => {
+      live = false
+      hush()
+    }
+  }, [tier?.kind, card, say, firstListen, lang])
 
   const answer = (ok: boolean) => {
     if (!deck || !tier || !card) return
     const all = { ...answers, [card.id]: ok }
     setAnswers(all)
+    times.current[card.id] = Math.round(performance.now() - shownAt.current) // quick sentences place higher
     const quick = ok && performance.now() - shownAt.current < QUICK_MS
     run.current = { quick: quick ? run.current.quick + 1 : 0, misses: run.current.misses + (ok ? 0 : 1) }
 
     const isListen = tier.kind === 'listen'
     const lastCard = cardIdx + 1 >= tier.cards.length
-    const earlyPass = !isListen && run.current.quick >= EARLY_PASS
+    // early pass only with no slip in the round: the server scores every card asked, and one miss
+    // out of 4 used to fail there while the screen moved on (pilot 2026-11-23)
+    const earlyPass = !isListen && run.current.misses === 0 && run.current.quick >= EARLY_PASS
     const earlyFail = !isListen && run.current.misses >= MISSES_END
     if (!lastCard && !earlyPass && !earlyFail) return setCardIdx(cardIdx + 1)
 
@@ -105,7 +126,7 @@ export function DiagnosticScreen({ learnerId, lang, onDone }: { learnerId: strin
     run.current = { quick: 0, misses: 0 }
     if (next === -1) {
       api
-        .placement(learnerId, lang, all)
+        .placement(learnerId, lang, all, times.current)
         .then((r) => {
           sfx.tada() // the animal reached the far bank
           setResult(r)
@@ -121,7 +142,7 @@ export function DiagnosticScreen({ learnerId, lang, onDone }: { learnerId: strin
 
   const tapTile = (option: string) => {
     if (!card || tapped) return
-    sfx.pop() // same sound right or wrong: never a "wrong" sound
+    // the tap sound (useTapSounds) is the same right or wrong: never a "wrong" sound
     setTapped(option)
     // Same calm transition either way: no "wrong" sound or colour for the child.
     setTimeout(() => answer(option === card.text), 450)
@@ -135,15 +156,16 @@ export function DiagnosticScreen({ learnerId, lang, onDone }: { learnerId: strin
     <main className="mx-auto box-content flex max-w-story flex-col px-4 py-8 md:px-8">
       <header className="mb-4 flex items-center justify-between gap-4">
         <span className="rounded-full bg-paper-sunken px-3 py-1 text-caption text-ink-2">{isNe ? 'नेपाली' : 'English'}</span>
-        <button type="button" onClick={onDone} className="text-body text-ink-3 underline underline-offset-4 hover:text-ink-2">
-          Skip
+        {/* for the grown-up, not the child: quiet, and says who it is for */}
+        <button type="button" onClick={onDone} className="min-h-10 text-small text-ink-3 underline underline-offset-4 hover:text-ink-2">
+          {bi('ठूला मान्छे: छोड्नुहोस्', 'Grown-up: skip')}
         </button>
       </header>
 
       {!result && deck && (
         <>
           <p className={`m-0 mb-3 ${story} text-child-label font-semibold`}>
-            {isNe ? `${guide.ne}लाई खोला तार्न मद्दत गर!` : `Help the ${guide.en} cross the river!`}
+            {isNe ? `${guide.ne}लाई खोला तार्न मद्दत गर्नुस्!` : `Help the ${guide.en} cross the river!`}
           </p>
           <RiverCrossing stones={stones} current={stone} pictureUrl={pictureUrl} label={`Round ${stone + 1} of ${stones}`} />
         </>
@@ -154,9 +176,12 @@ export function DiagnosticScreen({ learnerId, lang, onDone }: { learnerId: strin
 
       {deck && !result && card && tier?.kind === 'listen' && (
         <>
-          <p className="m-0 mb-4 text-body text-ink-3">
-            {isNe ? 'सुन, अनि त्यही अक्षर छान।' : 'Listen, then tap that letter.'} (for the child to play alone)
-          </p>
+          <div className="mb-4 flex items-center gap-3">
+            <p className={`m-0 flex-1 ${story} text-child-label text-ink-2`}>
+              {isNe ? 'सुन्नुस्, अनि त्यही अक्षर छान्नुस्।' : 'Listen, then tap that letter.'}
+            </p>
+            <SpeakButton urls={[phraseUrl(lang, 'listen_tap')]} />
+          </div>
           <div className="mb-6 flex justify-center">
             <button type="button" onClick={() => say(card.text)} aria-label="Hear it again"
               className="flex size-24 items-center justify-center rounded-full border-2 border-b-4 border-primary-hover bg-primary text-on-primary active:translate-y-1">
@@ -178,11 +203,13 @@ export function DiagnosticScreen({ learnerId, lang, onDone }: { learnerId: strin
 
       {deck && !result && card && tier?.kind !== 'listen' && (
         <>
+          {/* a grown-up sits with the child for the reading rounds and taps the answer */}
           <p className="m-0 mb-4 text-body text-ink-3">
-            {isNe ? 'बच्चालाई यो पढ्न भन्नुहोस्।' : 'Ask the child to read this aloud.'} ({tier!.name})
+            {bi('बच्चालाई यो ठूलो स्वरमा पढ्न भन्नुहोस्।', 'Ask the child to read this aloud.')}
           </p>
           <div className="mb-8 flex min-h-72 items-center justify-center rounded-2xl border-2 border-b-4 border-line bg-card px-6 py-12">
-            <span key={card.id} className={`${story} text-[96px] leading-none font-semibold`}>{card.text}</span>
+            {/* a sentence card (the reading tier) is smaller and wraps, so it fits a phone */}
+            <span key={card.id} className={`${story} ${card.text.includes(' ') ? 'text-story-lg leading-snug' : 'text-[96px] leading-none'} text-center font-semibold`}>{card.text}</span>
           </div>
           <div className="flex gap-4">
             <button type="button" onClick={() => answer(false)} className={`${chunky} border-line-strong bg-card text-ink-2 hover:bg-paper-sunken`}>
@@ -204,13 +231,20 @@ export function DiagnosticScreen({ learnerId, lang, onDone }: { learnerId: strin
           <h1 className={`m-0 ${story} text-child-title font-bold`}>
             {isNe ? `${guide.ne} पारि पुग्यो! राम्रो!` : `The ${guide.en} crossed the river! Well done!`}
           </h1>
-          <p className="m-0 text-body text-ink-2">
-            Starting at level {result.level} with {result.mastered} known units. First to practise:
-          </p>
-          <div className="flex flex-wrap gap-3">
-            {result.practicing.map((u) => (
-              <UnitChip key={u} unit={u} state="practicing" size="lg" lang={lang} />
-            ))}
+          {/* the starting point is for the grown-up: set apart, in both languages */}
+          <div className="flex w-full flex-col gap-3 rounded-lg border border-line bg-card p-4 font-ui">
+            <p className="m-0 text-small font-semibold text-ink-3">{bi('ठूला मान्छेका लागि', 'For grown-ups')}</p>
+            <p className="m-0 text-body text-ink-2">
+              {bi(
+                `तह ${result.learner.stage[lang].n} बाट सुरु, ${result.mastered} ${isNe ? 'अक्षर' : 'ध्वनि'} पहिले नै आउँछ। पहिले अभ्यास गर्ने:`,
+                `Starting at Level ${result.learner.stage[lang].n}, already knows ${result.mastered} ${isNe ? 'letters' : 'sounds'}. First to practise:`,
+              )}
+            </p>
+            <div className="flex flex-wrap gap-3">
+              {result.practicing.map((u) => (
+                <UnitChip key={u} unit={u} state="practicing" size="lg" lang={lang} />
+              ))}
+            </div>
           </div>
           <button type="button" onClick={onDone} className={`${chunky} flex-none border-primary-hover bg-primary text-on-primary hover:bg-primary-hover`}>
             {isNe ? 'अगाडि' : 'Continue'}

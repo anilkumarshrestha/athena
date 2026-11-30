@@ -213,7 +213,7 @@
 
   <rect x="1182" y="732" width="356" height="108" rx="14" class="gcp"/>
   <text x="1200" y="760" class="h2">Cloud Run · Cloud Build</text>
-  <text x="1200" y="784" class="s">build from source, asia-south1</text>
+  <text x="1200" y="784" class="s">build from source, asia-southeast1</text>
   <text x="1200" y="806" class="s">Google Identity Services: sign-in</text>
   <text x="1200" y="828" class="s">least-privilege service account</text>
 

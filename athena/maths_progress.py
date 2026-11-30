@@ -6,10 +6,13 @@
 Every number here is computed from what the child tapped; the server decided "correct".
 Mistake kinds are named only when the arithmetic shows them:
   off_by_one      answer one away from the right one (a counting slip)
-  wrong_operation added when the problem took away, or took away when it added
+  wrong_operation added when the problem took away, or took away when it added,
+                  or added the two numbers when the problem multiplied (3 groups of 4 -> 7)
+  one_group_off   multiplying: one group too many or too few (3 groups of 4 -> 8 or 16)
 
 Maths has its own level per language (athena.maths.LEVELS: 1 = adding to 5, 2 = +/- to 10,
-3 = +/- to 20), separate from reading: a strong reader can still be new to sums.
+3 = +/- to 20, 4 = +/- to 50, 5 = +/- to 100, 6 = equal groups, times tables to 5), separate from reading: a strong reader can still
+be new to sums. The starting level comes from placement and age (athena.start).
 """
 
 DAY = 86400.0
@@ -17,11 +20,23 @@ MIN_FOR_STRUGGLE = 3  # problems of one kind before we call it hard
 STRUGGLE_BELOW = 0.5  # first-try rate
 UP_WINDOW, UP_NEEDED = 5, 4  # 4 of the last 5 right on the first try -> harder sums
 DOWN_RUN = 3  # 3 in a row not right on the first try -> easier sums
-MAX_LEVEL = 3
+MAX_LEVEL = 6
 PROBLEM_CAP_S = 180  # a problem left open counts for at most this toward daily time
 
 
-SLOW_S = {1: 40, 2: 50, 3: 60}  # first try right but after this long (reading included): "slow"
+SLOW_S = {1: 40, 2: 50, 3: 60, 4: 75, 5: 90, 6: 90}  # first try right but after this long (reading included): "slow"
+
+
+MUL = "×"  # a groups of b each: a × b
+
+
+def answer_of(a: int, op: str, b: int) -> int:
+    """The one place an answer is computed (+, -, ×)."""
+    if op == "+":
+        return a + b
+    if op == MUL:
+        return a * b
+    return a - b
 
 
 def first_try_result(correct: bool, secs: float, level: int) -> bool | None:
@@ -63,7 +78,7 @@ def fold_maths(events: list[dict]) -> list[dict]:
             a, b, op = e["a"], e["b"], e["op"]
             records[pid] = {
                 "id": pid, "at": e["at"], "lang": e["lang"], "sentences": e.get("sentences", []),
-                "a": a, "b": b, "op": op, "answer": a + b if op == "+" else a - b,
+                "a": a, "b": b, "op": op, "answer": answer_of(a, op, b),
                 "source": e.get("source", ""), "level": e.get("level"), "answers": [], "solved": False,
                 "last_at": e["at"], "cat_answer": e.get("cat_answer"), "judged_right": None, "secs": None,
             }
@@ -83,6 +98,12 @@ def fold_maths(events: list[dict]) -> list[dict]:
 
 
 def mistake_kind(r: dict, given: int) -> str | None:
+    if r["op"] == MUL:
+        if given == r["a"] + r["b"] and given != r["answer"]:
+            return "wrong_operation"
+        if abs(given - r["answer"]) == r["b"] and r["b"] > 1:
+            return "one_group_off"
+        return "off_by_one" if abs(given - r["answer"]) == 1 else None
     other = r["a"] - r["b"] if r["op"] == "+" else r["a"] + r["b"]
     if given == other and other != r["answer"]:
         return "wrong_operation"
@@ -105,7 +126,7 @@ def summarize_maths(records: list[dict], lang: str, now: float, level: int = 1, 
         if 0 <= i < days:
             per_day[i] += 1
     by_op = {}
-    for op in ("+", "-"):
+    for op in ("+", "-", MUL):
         mine = [r for r in rs if r["op"] == op and r["answers"]]
         by_op[op] = {"problems": len(mine), "first_try": _rate(mine)}
     struggling = [op for op, s in by_op.items()

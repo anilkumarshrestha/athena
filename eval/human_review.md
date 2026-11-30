@@ -92,3 +92,76 @@ child's gender from the name and guessed wrong.
 gets an explicit rule with examples (boy: गयो, भयो, खायो; girl: गइन्, भइन्, खाइन्); unspecified ->
 present tense for the child ("राम खुसी छ"). Demo learners set (Sita girl, Ram boy). Live check: 3 Ram
 stories, all masculine (लियो, गयो, धोयो, बोलायो, दियो).
+
+## 6 — UI lines for the daily path (2026-11-23)
+
+```
+अझै पढौँ                 Read more (another round of the path)
+यो हप्ता N दिन पढ्यौ!     You read on N days this week!
+आज राम्रो पढ्यौ!          Great reading today!
+आ सो मं बु बि शु श         day initials, week starting Sunday
+```
+
+**Verdict:** approved by the native reviewer as written. No changes.
+
+## 7 — locked quest stop (2026-11-23)
+
+```
+पहिले यो सक!          (rude: a bare command)
+पहिले यो सक्नुस्!      (approved)
+```
+
+**Action:** `athena/phrases.py` `quest_locked` changed; the spoken line is regenerated on next use
+(and shipped by `scripts/warm_sounds.py`). Other short child commands (सुन, छान, हेर, देखाऊ) are
+listed in `eval/nepali_review_batch_2.md` for the same check.
+
+## 8 — batch 2, part 1: warmer, politer child lines (2026-11-23)
+
+| Was | Now |
+|---|---|
+| नमस्ते {नाम}! पढ्न तयार? | नमस्ते {नाम}! पढ्न तयार हुनुहुन्छ? |
+| फेरि सुन | फेरि सुन्नुस् |
+| म तयार! | म तयार छु! |
+| भोलि {जनावर}को कथा! | भोलि {जनावर}को कथा हेर्छौ है त! |
+| के खेल्ने? | हामी के खेल्ने त? |
+| बाटोमा नयाँ ठाउँ पुग्यौ! | नयाँ ठाउँ पुग्यौ! |
+
+**Pattern:** complete, friendly sentences (verb included, a "let's"/"we" form, a soft है त) and
+polite forms for instructions. Applied in `athena/phrases.py` and the screens.
+
+## 9 — batch 2, part 2: polite instructions to the child (2026-11-23)
+
+The reviewer asked for -नुस् forms instead of plain commands (सुन, छान, हेर, देखाऊ) everywhere:
+
+| Was | Now |
+|---|---|
+| तिम्रो चित्र छान! / तिम्रो पढ्ने साथी छान! | आफ्नो चित्र छान्नुस्! / आफ्नो पढ्ने साथी छान्नुस्! |
+| सुन, अनि त्यही अक्षर छान। | सुन्नुस्, अनि त्यही अक्षर छान्नुस्। |
+| ...ताली बजाऊ। हेर! | ...ताली बजाउनुस्। हेर्नुस्! |
+| ...फेरि सुन! | ...फेरि सुन्नुस्! |
+| हो, मैले गल्ती गरेँ! अब तिमी देखाऊ। | हो, मैले गल्ती गरेँ! अब देखाउनुस् त! |
+| तयार हुऔँ! अक्षर छोएर सुन। | तयार हुऔँ! अक्षर छोएर सुन्नुस्। |
+| पहिले एउटा कथा पढ, अनि {buddy}लाई सिकाउन आऊ। | पहिले एउटा कथा पढ्नुस्, अनि {buddy}लाई सिकाउन आउनुस्। |
+| कथा राम्ररी पढ्दै जाऊ, ... | कथा राम्ररी पढ्दै जानुस्, ... |
+| {animal}लाई खोला तार्न मद्दत गर! | {animal}लाई खोला तार्न मद्दत गर्नुस्! |
+| सुन, अनि अक्षर भन। | सुन्नुस्, अनि अक्षर भन्नुस्। |
+| मलाई देखाऊ · सुनाऊ · सुन (buttons) | मलाई देखाउनुस् · सुनाउनुस् · सुन्नुस् |
+
+तिम्रो became आफ्नो in the onboarding picks so the pronoun fits the polite verb. Spoken lines
+(`athena/phrases.py`) and on-screen text changed together.
+
+## 2026-11-25 — story choice title
+
+| Was | Now |
+|---|---|
+| आज कुन कथा? | आज कुन कथा पढ्ने? |
+
+The bare question read clipped; पढ्ने makes it a full, natural ask. Screen and spoken line changed together.
+
+## 2026-11-25 — teach the buddy, tap prompt
+
+| Was | Now |
+|---|---|
+| मैले गलत पढेका शब्दमा थिच! | मैले कुन शब्दमा गल्ती गरेँ? थिच्नुहोस्! |
+
+Bare थिच is curt; the buddy now asks which word it got wrong, then a polite थिच्नुहोस्. Screen and spoken line changed together.

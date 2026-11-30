@@ -6,15 +6,16 @@ from pathlib import Path
 
 import asyncio
 
-from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile, WebSocket, WebSocketDisconnect
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 import hashlib
 import threading
 import re
 import time
+from datetime import datetime, timedelta, timezone
 from typing import Literal
 
 from athena import family as families
@@ -26,18 +27,19 @@ from athena.agents.planner import plan
 from athena.assess import stt
 from athena.assess.align import assess, discount_hesitant, fold, tokens
 from athena.assess.parts import word_parts
-from athena import tts
+from athena import phrases, tts
 from athena.config import settings
-from athena.generate import generate
+from athena.generate import generate, name_tokens
 from athena.lexicon import verifier_for
 from athena.mastery import Change, UnitState, allowed, apply_session, practice_targets
-from athena.progression import MAX_PRACTICING, next_level, next_units, should_introduce
+from athena.maths_progress import MAX_LEVEL as MATHS_MAX_LEVEL
+from athena.progression import LEVELS, MAX_PRACTICING, next_level, next_units, should_introduce, size_cap
 from athena.models import Language
 from athena.ratelimit import RateLimit
-from athena.profile import (SETTINGS, ActivityId, AgeId, AnimalId, AvatarId, BuddyId, FoodId, GenderId, GoalId,
+from athena.profile import (ANIMALS, SETTINGS, ActivityId, AgeId, AnimalId, AvatarId, FoodId, GenderId, GoalId,
                             LanguagesId, SettingId, StartId, avatar_of, avatar_url, buddy, personal_themes)
 from athena.store import Learner, Story, new_learner, store
-from athena.verifier.nepali import DecomposeError, decompose, normalize
+from athena.names import devanagari_name
 
 log = logging.getLogger("athena")
 app = FastAPI(title="Athena")
@@ -87,21 +89,58 @@ class LearnerOut(BaseModel):
     avatar_url: str
     mastery: dict[str, list[str]]  # units stories may use now
     units: dict[str, list[UnitOut]]
-    level: dict[str, int]  # story size 1-3 (progression.LEVELS)
+    level: dict[str, int]  # story size 1..level_max (progression.LEVELS)
+    level_max: int = 1
     stage: dict[str, StageOut]  # reading level 1-10 per language
     recent_accuracy: dict[str, list[float]]  # last 5 sessions, oldest first
     profile: dict[str, str]
     settings: dict[str, int]
     maths_level: dict[str, int]
+    maths_level_max: int = 1  # maths_progress.MAX_LEVEL
     used_today: int = 0  # minutes today (reading + maths): the daily goal on the card
+    read_at: list[float] = []  # when the child read in the last 8 days (the week strip: days they came)
     controls: dict  # {"maths", "teach", "pictures": bool, "avoid_themes": [theme text]}
+    friends: list[dict] = []  # [{"ne", "en", "gender"}], up to 3
+
+
+EN_NAME = r"^[A-Za-z][A-Za-z ]*$"
+
+
+class FriendIn(BaseModel):
+    """A best friend: first name in one script or both; a friend is only in stories of a script given."""
+
+    name_ne: str = Field(default="", max_length=20)
+    name_en: str = Field(default="", max_length=20)
+    gender: GenderId = "unspecified"
+
+    @field_validator("name_ne")
+    @classmethod
+    def _ne(cls, v: str) -> str:
+        return devanagari_name(v) if v.strip() else ""
+
+    @field_validator("name_en")
+    @classmethod
+    def _en(cls, v: str) -> str:
+        v = " ".join(v.split())
+        if v and not re.match(EN_NAME, v):
+            raise ValueError("name must be written in letters A-Z")
+        return v
+
+    @model_validator(mode="after")
+    def _named(self) -> "FriendIn":
+        if not self.name_ne and not self.name_en:
+            raise ValueError("a friend needs a name")
+        return self
+
+    def stored(self) -> dict:
+        return {"ne": self.name_ne, "en": self.name_en, "gender": self.gender}
 
 
 class LearnerCreate(BaseModel):
     """Fixed choices only: these values reach the model prompt."""
 
     name_ne: str = Field(min_length=1, max_length=20)
-    name_en: str = Field(min_length=1, max_length=20, pattern=r"^[A-Za-z][A-Za-z ]*$")
+    name_en: str = Field(min_length=1, max_length=20, pattern=EN_NAME)
     favorite_animal: AnimalId
     favorite_food: FoodId
     gender: GenderId = "unspecified"
@@ -111,20 +150,14 @@ class LearnerCreate(BaseModel):
     age: AgeId | None = None
     languages: LanguagesId = "both"
     activity: ActivityId | None = None
-    buddy: BuddyId = "cat"
     daily_goal: GoalId = "10"
     avatar: AvatarId | None = None  # the child's own picture; a steady default if not chosen
+    friends: list[FriendIn] = Field(default_factory=list, max_length=3)
 
     @field_validator("name_ne")
     @classmethod
-    def devanagari_name(cls, v: str) -> str:
-        v = normalize(v.strip())
-        try:
-            for part in v.split():
-                decompose(part)  # Devanagari letters only, well formed
-        except DecomposeError as e:
-            raise ValueError("name must be written in Devanagari") from e
-        return v
+    def _ne(cls, v: str) -> str:
+        return devanagari_name(v)
 
 
 class ChangeOut(BaseModel):
@@ -232,13 +265,17 @@ def learner_out(learner: Learner) -> LearnerOut:
             for lang, units in learner.units.items()
         },
         level=learner.level,
+        level_max=max(LEVELS),
         stage={lang: stage_out(lang, units) for lang, units in learner.units.items()},
         recent_accuracy={lang: [round(a, 2) for a in h[-5:]] for lang, h in learner.history.items()},
         profile=learner.profile,
         settings=learner.settings,
         maths_level={lang: st.get("level", 1) for lang, st in learner.maths.items()},
+        maths_level_max=MATHS_MAX_LEVEL,
         controls=learner.controls,
+        friends=learner.friends,
         used_today=_used_today(learner),
+        read_at=[x["at"] for x in learner.sessions if x.get("at") and time.time() - x["at"] < 8 * 86400],
     )
 
 
@@ -255,8 +292,19 @@ def display_words(language: str, sentences: list[str]) -> list[list[DisplayWord]
     return out
 
 
+def pictures_on(learner_id: str) -> bool:
+    """The parent's story-pictures switch. Off hides every story picture, even ones made earlier."""
+    learner = store.get_learner(learner_id)
+    return not learner or learner.controls.get("pictures", True)
+
+
+def _media_url(image_id: str | None, shown: bool) -> str | None:
+    return f"/api/media/{image_id}" if image_id and shown else None
+
+
 def story_out(s: Story) -> StoryOut:
     r = s.result
+    shown = pictures_on(s.learner_id)
     return StoryOut(
         id=s.id,
         learner_id=s.learner_id,
@@ -280,8 +328,8 @@ def story_out(s: Story) -> StoryOut:
             for a in r.attempts
         ],
         total_latency_ms=r.total_latency_ms,
-        image_status=s.image_status,
-        image_url=f"/api/media/{s.image_id}" if s.image_id else None,
+        image_status=s.image_status if shown else "off",
+        image_url=_media_url(s.image_id, shown),
         image_latency_ms=s.image_latency_ms,
         display=display_words(s.language, r.sentences),
     )
@@ -420,6 +468,7 @@ class DiagnosticOut(BaseModel):
 class PlacementRequest(BaseModel):
     language: Language
     responses: dict[str, bool]  # card id -> read it
+    times_ms: dict[str, int] = {}  # card id -> how long the card took (quick sentences place higher)
 
 
 class PlacementOut(BaseModel):
@@ -481,15 +530,23 @@ def set_placement(learner_id: str, req: PlacementRequest) -> PlacementOut:
     known_ids = {c.id for t in tiers for c in t.cards}
     if not req.responses or not set(req.responses) <= known_ids:
         raise HTTPException(400, "responses must be card ids from this learner's diagnostic")
-    p = place(req.language, tiers, req.responses)
+    p = place(req.language, tiers, req.responses, {k: v for k, v in req.times_ms.items() if k in known_ids})
     units = {u: UnitState("mastered", streak=3, seen=3) for u in p.mastered}
     units.update({u: UnitState("practicing", streak=0, seen=0) for u in p.practicing})
     learner.units[req.language] = units
-    learner.level[req.language] = p.level
+    # the letter game's result, with the child's age as a floor (athena/start.py)
+    from athena.start import start_levels
+
+    story_size, maths_level = start_levels(p.level, learner.profile.get("age"))
+    learner.level[req.language] = story_size
+    learner.maths = {**learner.maths, req.language: {"level": maths_level, "recent": []}}
     learner.history[req.language] = []
+    # where the letter game placed the child: their quest starts here (athena/quest.py)
+    from athena.stages import stage
+    learner.settings = {**learner.settings, f"placed_{req.language}": stage(req.language, units).n}
     store.save()
     return PlacementOut(
-        level=p.level,
+        level=learner.level[req.language],  # with the age floor
         reached_tier=p.reached_tier,
         mastered=len(p.mastered),
         practicing=p.practicing,
@@ -507,7 +564,6 @@ def create_learner(req: LearnerCreate) -> LearnerOut:
         "setting": req.setting,
         "gender": req.gender,
         "languages": req.languages,
-        "buddy": req.buddy,
         "daily_goal": req.daily_goal,
     }
     if req.age:
@@ -516,6 +572,10 @@ def create_learner(req: LearnerCreate) -> LearnerOut:
         profile["activity"] = req.activity
     learner = new_learner(req.name_ne, req.name_en.strip(), profile, req.start)
     learner.avatar = avatar_of(learner.id, req.avatar)
+    learner.friends = [f.stored() for f in req.friends]
+    # The daily time asked at onboarding IS the parent's limit (it used to be a separate "goal",
+    # so the grown-ups page showed "no limit" after a parent had chosen 15 minutes).
+    learner.settings = {**learner.settings, "daily_minutes": int(req.daily_goal)}
     store.put_learner(learner)
     return learner_out(learner)
 
@@ -526,6 +586,165 @@ def delete_learner(learner_id: str) -> Response:
     if not store.delete_learner(learner_id):
         raise HTTPException(404, "learner not found")
     return Response(status_code=204)
+
+
+class UnitStateOut(BaseModel):
+    unit: str
+    state: str
+
+
+class QuestStopOut(BaseModel):
+    kind: Literal["start", "letters", "stories", "speed"]
+    n: int
+    done: bool
+    locked: bool
+    units: list[UnitStateOut]
+
+
+class QuestOut(BaseModel):
+    current: int  # index of the child's current stop (the last one when everything is done)
+    stops: list[QuestStopOut]
+
+
+@app.get("/api/learners/{learner_id}/quest/{language}", response_model=QuestOut)
+def get_quest(learner_id: str, language: Language) -> QuestOut:
+    """The child's quest path: from where the letter game placed them, through the letter
+    levels, bigger stories and faster reading. Pure code (athena/quest.py)."""
+    from athena.quest import quest
+
+    learner = store.get_learner(learner_id)
+    if not learner:
+        raise HTTPException(404, "learner not found")
+    stops, current = quest(language, learner.units.get(language, {}), learner.settings.get(f"placed_{language}", 1),
+                           learner.level.get(language, 1), learner.sessions)
+    return QuestOut(current=current, stops=[
+        QuestStopOut(kind=s.kind, n=s.n, done=s.done, locked=s.locked,
+                     units=[UnitStateOut(unit=u, state=st) for u, st in s.units]) for s in stops])
+
+
+class GrowthPoint(BaseModel):
+    day: str
+    mastered: int
+    level: int
+    wcpm: float | None = None  # that day's words correct a minute (median), when read aloud
+    accuracy: float | None = None  # that day's share of words read right (median)
+
+
+class GrowthNow(BaseModel):
+    mastered: int
+    level: int
+
+
+class GrowthOut(BaseModel):
+    readings: int
+    since: float | None
+    start: GrowthNow  # where the letter game placed the child
+    now: GrowthNow
+    total: int  # letters/sounds in the teaching order
+    speed_start: float | None  # words correct a minute: the first readings ...
+    speed_now: float | None  # ... and the latest
+    benchmark: int  # a guide: Nepali 45 (Nepal grade 3), English 60
+    timeline: list[GrowthPoint]
+    days_per_week: int  # the parent's plan
+    reading_time: int  # minutes after midnight
+    understood: int = 0  # story questions right on the first tap (last 20) ...
+    asked: int = 0  # ... of this many (UX-G)
+
+
+@app.get("/api/learners/{learner_id}/growth/{language}", response_model=GrowthOut)
+def get_growth(learner_id: str, language: Language) -> GrowthOut:
+    """How the child has grown since the letter game (athena/growth.py): pure code over stored readings."""
+    from athena.growth import growth
+
+    learner = store.get_learner(learner_id)
+    if not learner:
+        raise HTTPException(404, "learner not found")
+    g = growth(language, learner.units.get(language, {}), learner.sessions)
+    answers = [ok for _, ok in learner.understood.get(language, [])][-20:]
+    return GrowthOut(**g, days_per_week=learner.settings.get("days_per_week", PLAN_DAYS),
+                     reading_time=learner.settings.get("reading_time", PLAN_TIME),
+                     understood=sum(answers), asked=len(answers))
+
+
+PLAN_DAYS, PLAN_TIME = 5, 18 * 60 + 30  # default plan: 5 days a week, at 6:30 in the evening
+
+
+class PlanIn(BaseModel):
+    days_per_week: int = Field(ge=1, le=7)
+    reading_time: int = Field(ge=0, le=24 * 60 - 1)  # minutes after midnight
+
+
+@app.put("/api/learners/{learner_id}/plan", response_model=LearnerOut)
+def set_plan(learner_id: str, req: PlanIn) -> LearnerOut:
+    """The parent's reading plan: how many days a week, and when (a prompt for the parent, not the child)."""
+    learner = store.get_learner(learner_id)
+    if not learner:
+        raise HTTPException(404, "learner not found")
+    learner.settings = {**learner.settings, "days_per_week": req.days_per_week, "reading_time": req.reading_time}
+    store.save()
+    return learner_out(learner)
+
+
+# Nepal's school week is Sunday-Friday: reading days fill it from Sunday, Saturday only for 1 or 7.
+PLAN_WEEKDAYS = {1: "SA", 2: "MO,TH", 3: "SU,TU,TH", 4: "SU,MO,WE,TH", 5: "SU,MO,TU,WE,TH",
+                 6: "SU,MO,TU,WE,TH,FR", 7: "SU,MO,TU,WE,TH,FR,SA"}
+
+
+def _plan_event(learner_id: str) -> dict:
+    """The plan as one weekly event, shared by the .ics file and Google Calendar. Start is a
+    floating local time (no zone): the .ics follows the phone's zone, the browser adds its own for Google."""
+    learner = store.get_learner(learner_id)
+    if not learner:
+        raise HTTPException(404, "learner not found")
+    days = learner.settings.get("days_per_week", PLAN_DAYS)
+    t = learner.settings.get("reading_time", PLAN_TIME)
+    mins = learner.settings.get("daily_minutes", 0) or 15
+    first = (datetime.now() + timedelta(days=1)).replace(hour=t // 60, minute=t % 60, second=0, microsecond=0)
+    name = f"{learner.name.get('ne', '')} · {learner.name.get('en', '')}".strip(" ·")
+    return {"learner": learner, "start": first, "end": first + timedelta(minutes=mins), "minutes": mins,
+            "rrule": f"RRULE:FREQ=WEEKLY;BYDAY={PLAN_WEEKDAYS[days]}",
+            "summary": f"Athena: {name} पढ्ने समय / reading time",
+            "description": "Open Athena and read today's story together."}
+
+
+@app.get("/api/learners/{learner_id}/plan.ics")
+def plan_calendar(learner_id: str) -> Response:
+    """The plan as a calendar file the parent adds to their phone: a weekly reading time with a
+    reminder. Floating local time, so it follows the phone's time zone."""
+    e = _plan_event(learner_id)
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    lines = [
+        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Athena//reading plan//EN", "CALSCALE:GREGORIAN",
+        "BEGIN:VEVENT", f"UID:athena-{e['learner'].id}@athena", f"DTSTAMP:{stamp}",
+        f"DTSTART:{e['start'].strftime('%Y%m%dT%H%M%S')}", f"DURATION:PT{e['minutes']}M",
+        e["rrule"], f"SUMMARY:{e['summary']}", f"DESCRIPTION:{e['description']}",
+        "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Athena reading time", "TRIGGER:-PT0M", "END:VALARM",
+        "END:VEVENT", "END:VCALENDAR",
+    ]
+    return Response("\r\n".join(lines) + "\r\n", media_type="text/calendar",
+                    headers={"Content-Disposition": 'attachment; filename="athena-reading.ics"', "Cache-Control": "private"})
+
+
+class PlanEventOut(BaseModel):
+    """A Google Calendar event body (events.insert), less the time zone the browser adds."""
+    id: str  # stable per learner, so adding again updates the one event instead of a copy
+    summary: str
+    description: str
+    start: str  # local date-time, no zone
+    end: str
+    recurrence: list[str]
+
+
+@app.get("/api/learners/{learner_id}/plan/event", response_model=PlanEventOut)
+def plan_event(learner_id: str) -> PlanEventOut:
+    """The plan for Google Calendar. The browser writes it with the parent's own Google token
+    (calendar.events scope, asked for only on this tap); the server never sees that token."""
+    e = _plan_event(learner_id)
+    # Google event ids: 5-1024 chars of base32hex (0-9, a-v); a hex digest fits
+    eid = "athena" + hashlib.sha256(f"plan:{e['learner'].id}".encode()).hexdigest()[:32]
+    return PlanEventOut(id=eid, summary=e["summary"], description=e["description"],
+                        start=e["start"].strftime("%Y-%m-%dT%H:%M:%S"), end=e["end"].strftime("%Y-%m-%dT%H:%M:%S"),
+                        recurrence=[e["rrule"]])
 
 
 @app.get("/api/learners/{learner_id}", response_model=LearnerOut)
@@ -569,6 +788,25 @@ PREFETCH_ENGINE = "adk"  # background stories: the ADK agent's better Nepali, it
 PREFETCH_BUDGET_S = 45  # the child is on the result screen meanwhile
 
 
+def effective_size(learner: Learner, language: Language) -> int:
+    """The story size to write at now: the child's size, capped by how many words they can read
+    (progression.size_cap). Used to plan, and to check a prepared story still fits."""
+    from athena.lexicon import decodable_words
+
+    words = len(decodable_words(language, allowed(learner.units[language])))
+    return min(learner.level[language], size_cap(language, words))
+
+
+def learner_names(learner: Learner, language: str) -> frozenset[str]:
+    """Names always allowed in this child's stories: their own and their best friends'."""
+    return name_tokens([learner.name.get(language, ""), *(f.get(language, "") for f in learner.friends)])
+
+
+def friends_in(learner: Learner, language: str) -> list[dict]:
+    """Best friends named in this language, for the story plan."""
+    return [{"name": f[language], "gender": f.get("gender", "unspecified")} for f in learner.friends if f.get(language)]
+
+
 def _compose(learner: Learner, language: Language, theme: str | None = None, engine: str | None = None,
              budget_s: float = STORY_BUDGET_S):
     """Plan + generate + verify a story, with its picture started in parallel. Not stored yet."""
@@ -580,7 +818,7 @@ def _compose(learner: Learner, language: Language, theme: str | None = None, eng
         learner.name[language],
         theme=theme,
         target_units=practice_targets(units)[:3] or None,  # practise what is being learned
-        level=learner.level[language],
+        level=effective_size(learner, language),  # capped by readable words
         personal=personal_themes(learner.profile.get("favorite_animal"), learner.profile.get("favorite_food"),
                         learner.profile.get("activity")),
         setting=SETTINGS.get(learner.profile.get("setting", "")),
@@ -589,6 +827,7 @@ def _compose(learner: Learner, language: Language, theme: str | None = None, eng
         recent=recent_themes,
         recent_titles=recent_titles,
         revisit_words=revisit,
+        friends=friends_in(learner, language),
     )
     # Image starts now from the theme; text is generated + verified meanwhile.
     if learner.controls.get("pictures", True):
@@ -602,16 +841,29 @@ def _compose(learner: Learner, language: Language, theme: str | None = None, eng
         # can read beats a bare list of words. The verifier decides, against the child's letters.
         from athena import shelf
 
-        name = learner.name[language]
-        names = frozenset(name.split()) | frozenset(name.lower().split())
-        if (found := shelf.readable(learner, language, verifier_for(language, allowed(units), names))):
+        names = learner_names(learner, language)
+        v = verifier_for(language, allowed(units), names)
+        if (found := shelf.readable(learner, language, v, _read_titles(learner, language))):
             image_future.cancel()
             return found
-    if result.outcome in ("template", "wordlist") and learner.controls.get("pictures", True):
-        # The fallback text is not about the planned theme: draw what the child will read instead.
+    text = " ".join([result.title, *result.sentences])
+    off_theme = bool(p.key_words) and not any(k in text for k in p.key_words)  # e.g. pruned away
+    if (result.outcome in ("template", "wordlist") or off_theme) and learner.controls.get("pictures", True):
+        # The text is not about the planned theme: draw what the child will read instead, so the
+        # picture never shows a mango for a story without one (pilot 2026-11-23).
         image_future.cancel()
         image_future = _pool.submit(illustrator.illustrate, " ".join([result.title, *result.sentences]))
     return result, image_future
+
+
+def _read_titles(learner: Learner, language: Language) -> list[str]:
+    """Titles of the stories this child was given in this language, newest first (for the shelf)."""
+    try:
+        return [r["title"] for r in store.history.stories(learner.id)
+                if r.get("lang") == language and r.get("title")]
+    except Exception:  # noqa: BLE001 - history is a nice-to-have, never a blocker
+        log.exception("history unavailable for %s", learner.id)
+        return []
 
 
 REVISIT_MAX = 3  # misread words brought back per story
@@ -632,8 +884,7 @@ def _recent(learner: Learner, language: Language) -> tuple[list[str], frozenset[
     recent = records[:RECENT_STORIES]
     themes = frozenset(base_theme(r["theme"]) for r in recent if r.get("theme"))
     titles = [r["title"] for r in recent if r.get("title")]
-    name = learner.name[language]
-    names = frozenset(name.split()) | frozenset(name.lower().split())
+    names = learner_names(learner, language)
     v = verifier_for(language, allowed(learner.units[language]), names)
     revisit: list[str] = []
     for r in records[:5]:
@@ -654,6 +905,12 @@ class PicturesOff(Exception):
 
 def _publish(learner: Learner, language: Language, result, image_future) -> Story:
     """Store a composed story for this child, log it, attach its picture when ready."""
+    if not learner.controls.get("pictures", True):
+        # Shelf stories (and ones prepared before the switch changed) carry a picture already:
+        # the parent's switch wins at the moment the story is given, whatever path made it.
+        image_future.cancel()
+        image_future = Future()
+        image_future.set_exception(PicturesOff())
     story = store.add_story(learner.id, language, result)
     store.history.append(
         learner.id,
@@ -692,17 +949,25 @@ def _publish(learner: Learner, language: Language, result, image_future) -> Stor
             store.set_image(story.id, "failed", None, None)
 
     image_future.add_done_callback(_done)
-    _pool.submit(_prespeak, language, result.sentences)  # tapped words + "read to me" play instantly
+    _pool.submit(_prespeak, language, result.sentences, result.title)  # tapped words + "read to me" play instantly
+    # questions for after the reading, written while the child reads (athena/questions.py)
+    if result.outcome not in ("wordlist", "letters") and result.sentences:
+        from athena.questions import n_for_age, questions_for
+
+        # options are words; a picture only for a word this child can't read yet
+        v = verifier_for(language, allowed(learner.units[language]))
+        story.questions = _pool.submit(questions_for, language, result.title, result.sentences,
+                                       n_for_age(learner.profile.get("age")), readable=lambda w: v.verify(w).ok)
     return story
 
 
-def _prespeak(language: str, sentences: list[str]) -> None:
+def _prespeak(language: str, sentences: list[str], title: str | None = None) -> None:
     """Synthesise the story's narration (sentences + word timings) and every word into the TTS
     cache, so "read to me" and word taps are instant (cheap; shared by all children)."""
     from athena.narration import narrate
 
     try:
-        narrate(language, sentences)
+        narrate(language, sentences, title)
     except Exception:  # noqa: BLE001 - built on demand instead
         log.warning("narration prebuild failed")
     for word in dict.fromkeys(tokens(language, " ".join(sentences))):
@@ -749,7 +1014,13 @@ def _warm(learner: Learner, language: Language) -> str:
     with _prefetch_lock:
         if key in _prefetch:
             return "ready"
-    if (item := shelf.take(learner, language)) is not None:
+    # a shelf story the child can't read with today's letters would be thrown away when taken, and
+    # the "ready" tile would mean a full wait (2026-11-29: Sita's Nepali shelf, 0 of 4 readable)
+    v = verifier_for(language, allowed(learner.units[language]), learner_names(learner, language))
+    while (item := shelf.take(learner, language, _read_titles(learner, language))) is not None:
+        if v.verify("\n".join([item[0].title, *item[0].sentences])).ok:
+            break
+    if item is not None:
         done: Future = Future()
         done.set_result(item)
         with _prefetch_lock:
@@ -798,10 +1069,11 @@ def _take_prefetched(learner: Learner, language: Language, theme: str | None = N
         return None
     if base_theme(result.plan.theme) in learner.controls.get("avoid_themes", []):
         return None  # the parent has since asked to avoid this theme
-    if result.plan.level != learner.level[language] or result.outcome == "wordlist":
+    # the size it was written at must still be the size to write at (capped, not the stored size:
+    # comparing with the stored one threw every prepared story away for capped children)
+    if result.plan.level != effective_size(learner, language) or result.outcome == "wordlist":
         return None
-    name = learner.name[language]
-    names = frozenset(name.split()) | frozenset(name.lower().split())
+    names = learner_names(learner, language)
     v = verifier_for(language, allowed(learner.units[language]), names)
     if not v.verify("\n".join([result.title, *result.sentences])).ok:
         log.info("prefetched story no longer readable for %s: discarded", learner.id)
@@ -835,8 +1107,7 @@ def read_session(
         raise HTTPException(413, "recording too long")
 
     learner = store.get_learner(s.learner_id)
-    name = learner.name[s.language] if learner else ""
-    names = frozenset(name.split()) | frozenset(name.lower().split())
+    names = learner_names(learner, s.language) if learner else frozenset()
     reference = " ".join(s.result.sentences)
     phrases = sorted(set(tokens(s.language, reference)))
 
@@ -910,7 +1181,11 @@ def close_session(req: CloseRequest) -> CloseOut:
     history = learner.history[lang]
     history.append(accuracy)
     level_before = learner.level[lang]
-    learner.level[lang] = next_level(level_before, history)
+    # a fluent reading (fast as the first speed stop on the quest) can move up after one session
+    from athena.quest import SPEED
+
+    fluent = bool(a.wcpm) and a.wcpm >= SPEED.get(lang, SPEED["en"])[0]
+    learner.level[lang] = next_level(level_before, history, fluent, [ok for _, ok in learner.understood.get(lang, [])])
 
     # Ready for more? Introduce the unseen units that unlock the most words.
     if should_introduce(units, history):
@@ -966,18 +1241,51 @@ PRAISE = {
 }
 
 
-# Fixed spoken instructions for children who cannot read them yet (shipped: scripts/warm_sounds.py).
-PHRASES = {
-    "ne": {"clap_intro": "शब्दको हरेक टुक्रामा एक पटक ताली बजाऊ। हेर!", "your_turn": "अब तिम्रो पालो!"},
-    "en": {"clap_intro": "Clap once for each part of the word. Watch!", "your_turn": "Now you!"},
-}
+# Fixed spoken instructions for children who cannot read them yet (athena/phrases.py;
+# shipped by scripts/warm_sounds.py).
+PHRASES = phrases.CHILD
+
+
+def _spoken(request: Request, language: str, text: str, cache: str = "public") -> Response:
+    """The line, spoken. The URL names a key, not the words, so a reworded line keeps its URL:
+    the ETag is the words, and no-cache makes the browser ask again (a 304 when unchanged)."""
+    etag = '"' + hashlib.sha256(f"{language}:{text}".encode()).hexdigest()[:24] + '"'
+    headers = {"Cache-Control": f"{cache}, no-cache", "ETag": etag}
+    if etag in request.headers.get("if-none-match", ""):
+        return Response(status_code=304, headers=headers)
+    return Response(tts.speak_word(language, text), media_type="audio/wav", headers=headers)
 
 
 @app.get("/api/phrase/{language}/{key}")
-def phrase_audio(language: Language, key: Literal["clap_intro", "your_turn"]) -> Response:
-    """A fixed instruction, spoken. Fixed phrases only (no open voice service)."""
-    return Response(tts.speak_word(language, PHRASES[language][key]), media_type="audio/wav",
-                    headers={"Cache-Control": "public, max-age=604800"})
+def phrase_audio(request: Request, language: Language, key: str, n: int | None = None) -> Response:
+    """A fixed instruction, spoken. Only lines from the fixed table (no open voice service);
+    numbered lines take n in a small range (level_up 1-10, my_answer 0-40)."""
+    if key in phrases.NUMBERED:
+        lo, hi, line = phrases.NUMBERED[key]
+        if n is None or not lo <= n <= hi:
+            raise HTTPException(422, f"{key} needs n between {lo} and {hi}")
+        return _spoken(request, language, line(language, n))
+    if key not in PHRASES[language]:
+        raise HTTPException(404, "no such phrase")
+    return _spoken(request, language, PHRASES[language][key])
+
+
+learner_phrase_limit = RateLimit(per_ip=20, global_=100)  # each new name is one TTS call
+
+
+@app.get("/api/learners/{learner_id}/phrase/{language}/{key}", dependencies=[Depends(learner_phrase_limit)])
+def learner_phrase_audio(request: Request, learner_id: str, language: Language, key: str) -> Response:
+    """A fixed line with this child's own name or reading buddy ("Hi Sita! Ready to read?"),
+    filled from their profile, never from the request. Private: it holds the child's name."""
+    learner = store.get_learner(learner_id)
+    if not learner:
+        raise HTTPException(404, "learner not found")
+    ne_buddy, en_buddy = buddy(learner.profile)
+    text = phrases.for_learner(language, key, learner.name.get(language) or learner.name.get("en", ""),
+                               ne_buddy if language == "ne" else en_buddy)
+    if text is None:
+        raise HTTPException(404, "no such phrase")
+    return _spoken(request, language, text, cache="private")
 
 
 @app.get("/api/praise/{language}/{tier}")
@@ -988,7 +1296,7 @@ def praise_audio(language: Language, tier: Literal["great", "good", "try"]) -> R
 
 
 class SettingsIn(BaseModel):
-    daily_minutes: Literal[0, 10, 15, 20, 30]
+    daily_minutes: int = Field(ge=0, le=240)  # 0 = no limit; the parent can type their own
 
 
 class SummaryOut(BaseModel):
@@ -1072,6 +1380,52 @@ def set_controls(learner_id: str, req: ControlsIn) -> LearnerOut:
     return learner_out(learner)
 
 
+class ProfileIn(BaseModel):
+    """The onboarding answers, changed later by the grown-up. Only the fields sent change;
+    fixed choices only (they reach the model prompt), names validated like at onboarding."""
+
+    name_ne: str | None = Field(default=None, min_length=1, max_length=20)
+    name_en: str | None = Field(default=None, min_length=1, max_length=20, pattern=EN_NAME)
+    gender: GenderId | None = None
+    age: AgeId | None = None
+    languages: LanguagesId | None = None
+    favorite_animal: AnimalId | None = None
+    favorite_food: FoodId | None = None
+    activity: ActivityId | None = None
+    setting: SettingId | None = None
+    friends: list[FriendIn] | None = Field(default=None, max_length=3)
+
+    @field_validator("name_ne")
+    @classmethod
+    def _ne(cls, v: str | None) -> str | None:
+        return None if v is None else devanagari_name(v)
+
+
+PROFILE_KEYS = ("gender", "age", "languages", "favorite_animal", "favorite_food", "activity", "setting")
+
+
+@app.put("/api/learners/{learner_id}/profile", response_model=LearnerOut)
+def set_profile(learner_id: str, req: ProfileIn) -> LearnerOut:
+    learner = store.get_learner(learner_id)
+    if not learner:
+        raise HTTPException(404, "learner not found")
+    sent = req.model_fields_set
+    if "name_ne" in sent and req.name_ne:
+        learner.name = {**learner.name, "ne": req.name_ne}
+    if "name_en" in sent and req.name_en:
+        learner.name = {**learner.name, "en": req.name_en.strip()}
+    for key in PROFILE_KEYS:
+        if key in sent and (value := getattr(req, key)) is not None:
+            learner.profile = {**learner.profile, key: value}
+    if "friends" in sent and req.friends is not None:
+        learner.friends = [f.stored() for f in req.friends]
+    # a prepared story may carry the old name, favourite or friends
+    _prefetch.pop((learner.id, "ne"), None)
+    _prefetch.pop((learner.id, "en"), None)
+    store.save()
+    return learner_out(learner)
+
+
 @app.put("/api/learners/{learner_id}/settings", response_model=LearnerOut)
 def set_settings(learner_id: str, req: SettingsIn) -> LearnerOut:
     learner = store.get_learner(learner_id)
@@ -1122,7 +1476,8 @@ def home_activities(learner_id: str, language: Language) -> ActivitiesOut:
     interests = ", ".join(
         x for x in (ANIMALS.get(pr.get("favorite_animal", ""), ("",))[0], FOODS.get(pr.get("favorite_food", ""), ("",))[0]) if x
     ) or "animals and food"
-    acts, words = coach.activities(learner.id, language, learner.name[language], allowed(units), practicing, interests)
+    acts, words = coach.activities(learner.id, language, learner.name, allowed(units), practicing, interests,
+                                   learner.profile.get("gender", "unspecified"))
     return ActivitiesOut(language=language, practicing=practicing, practice_words=words, activities=acts)
 
 
@@ -1159,13 +1514,14 @@ def learner_stories(learner_id: str) -> list[HistoryItemOut]:
     """Every story this child got, newest first: the parent-reviewable log."""
     if not store.get_learner(learner_id):
         raise HTTPException(404, "learner not found")
+    shown = pictures_on(learner_id)
     return [
         HistoryItemOut(
             story_id=r["story_id"],
             at=r["at"],
             lang=r["lang"],
             title=r.get("title", ""),
-            image_url=f"/api/media/{r['image_id']}" if r.get("image_id") else None,
+            image_url=_media_url(r.get("image_id"), shown),
             read=bool(r["readings"]),
             accuracy=r["close"]["accuracy"] if r.get("close") else None,
         )
@@ -1191,7 +1547,7 @@ def learner_story(learner_id: str, story_id: str) -> HistoryStoryOut:
         outcome=r.get("outcome", ""),
         sentences=r.get("sentences", []),
         display=display_words(r["lang"], r.get("sentences", [])),
-        image_url=f"/api/media/{r['image_id']}" if r.get("image_id") else None,
+        image_url=_media_url(r.get("image_id"), pictures_on(learner_id)),
         attempts=r.get("attempts", []),
         readings=r["readings"],
         close=r.get("close"),
@@ -1244,16 +1600,12 @@ def close_letters(learner_id: str, req: LetterCheckIn) -> CloseOut:
 
 @app.get("/api/letters/{language}/{unit}/audio", dependencies=[Depends(letters_limit)])
 def letter_audio(language: Language, unit: str) -> Response:
-    """Speak the example word for a letter card. The text comes from the server's own
-    example list for a valid unit, never from the client."""
-    from athena.letters import example_word
-
+    """Say a letter the way a teacher does: "d for dog", "क, कमलको क" (tts.unit_phrase). The
+    text comes from the server's own example list for a valid unit, never from the client."""
     if not re.fullmatch(r"[cmkgw]:[^\s/]{1,8}", unit):
         raise HTTPException(404, "unknown unit")
-    word = example_word(language, unit)
-    if not word:
-        raise HTTPException(404, "no example for this unit")
-    return Response(tts.speak_word(language, word), media_type="audio/wav", headers={"Cache-Control": "public, max-age=604800"})
+    phrase = tts.unit_phrase(language, unit)
+    return Response(tts.speak_word(language, phrase), media_type="audio/wav", headers={"Cache-Control": "public, max-age=604800"})
 
 
 class GroupOut(BaseModel):
@@ -1331,7 +1683,7 @@ def learner_summary(learner_id: str, language: Language) -> dict:
         "last_14_days": ins.pace.model_dump(),
     }
     version = len([x for x in learner.sessions if x["lang"] == language])
-    return coach.summary(learner.id, language, learner.name[language], facts, version)
+    return coach.summary(learner.id, language, learner.name, facts, version, learner.profile.get("gender", "unspecified"))
 
 
 class NarrationWord(BaseModel):
@@ -1358,13 +1710,37 @@ def story_narration(story_id: str) -> list[NarrationSentence]:
     if not s:
         raise HTTPException(404, "story not found")
     try:
-        parts = narrate(s.language, s.result.sentences)
+        parts = narrate(s.language, s.result.sentences, s.result.title)
     except Exception:  # noqa: BLE001
         log.exception("narration failed")
         raise HTTPException(503, "reading aloud is not available right now") from None
     return [
         NarrationSentence(text=p["text"], audio_url=f"/api/narration/{p['audio_key']}", words=p["words"]) for p in parts
     ]
+
+
+narrate_part_limit = RateLimit(per_ip=120, global_=600)  # one call per sentence, a story at a time
+
+
+@app.get("/api/stories/{story_id}/narration/{i}", response_model=NarrationSentence,
+         dependencies=[Depends(narrate_part_limit)])
+def story_narration_part(story_id: str, i: int) -> NarrationSentence:
+    """One part of "read to me" (0 = what the story is about): the app starts reading as soon as
+    the first part is ready and fetches the next while one plays. Parts: the sentences, plus one
+    first if the story has a title."""
+    from athena.narration import narrate_part
+
+    s = store.get_story(story_id)
+    if not s:
+        raise HTTPException(404, "story not found")
+    try:
+        p = narrate_part(s.language, s.result.sentences, s.result.title, i)
+    except IndexError:
+        raise HTTPException(404, "no such part") from None
+    except Exception:  # noqa: BLE001
+        log.exception("narration failed")
+        raise HTTPException(503, "reading aloud is not available right now") from None
+    return NarrationSentence(text=p["text"], audio_url=f"/api/narration/{p['audio_key']}", words=p["words"])
 
 
 @app.get("/api/narration/{key}")
@@ -1561,6 +1937,10 @@ def maths_start(req: MathsStart) -> MathsOut:
         mistakes = summarize_maths(done, req.language, time.time())["mistakes"]
         cat = cat_answer(prob.a, prob.b, prob.op, mistakes, n_lang // CAT_EVERY, rng)
     choices = {prob.answer}
+    if prob.op == "×":  # the likely slips: added instead, one group too many / too few
+        for x in (prob.a + prob.b, prob.answer - prob.b, prob.answer + prob.b):
+            if len(choices) < 4 and x > 0:
+                choices.add(x)
     while len(choices) < 4:
         choices.add(max(0, prob.answer + rng.choice([-2, -1, 1, 2, 3])))
     now = time.time()
@@ -1674,13 +2054,13 @@ class MathsProblemOut(BaseModel):
 
 class MathsProgressOut(BaseModel):
     lang: Language
-    level: int  # maths level 1-3 (athena.maths.LEVELS)
+    level: int  # maths level 1-6 (athena.maths.LEVELS)
     total: int
     week: MathsWeekOut
     all_first_try: float | None
-    by_op: dict[str, MathsOpOut]  # "+" / "-"
+    by_op: dict[str, MathsOpOut]  # "+" / "-" / "×"
     struggling: list[str]  # ops with a low first-try rate
-    mistakes: dict[str, int]  # off_by_one, wrong_operation
+    mistakes: dict[str, int]  # off_by_one, wrong_operation, one_group_off
     largest_solved: int | None
     cat_checks: dict[str, int]  # teach the cat: {"judged", "right"}
     recent: list[MathsProblemOut]
@@ -1751,7 +2131,7 @@ def teach_start(learner_id: str, language: Language) -> TeachOut:
     import uuid as _uuid
 
     from athena.insights import error_patterns
-    from athena.teach import MAX_SENTENCES, cat_sentences, plan_mistakes
+    from athena.teach import SUBTLE_FROM, cat_sentences, name_words, plan_mistakes, size_for
 
     learner = store.get_learner(learner_id)
     if not learner:
@@ -1766,15 +2146,16 @@ def teach_start(learner_id: str, language: Language) -> TeachOut:
         raise HTTPException(404, "read a story first")
     rng = _random.Random()
     story = rng.choice(stories[:5])  # one of the last few read
-    sentences = story["sentences"][:MAX_SENTENCES]
+    size = learner.level.get(language, 1)
+    n_mistakes, n_sentences = size_for(size)  # older, stronger readers: more, subtler mistakes
+    sentences = story["sentences"][:n_sentences]
     words = tokens(language, " ".join(sentences))
     display = display_words(language, sentences)
-    name = learner.name[language]
-    skip = {name, name.lower()} | {w for w in words if w.startswith(name)}
+    skip = name_words(language, sentences, words, [n for n in learner.name.values() if n])  # never a name
     readings = [r for st in stories for r in st["readings"]]
     prefer = [p.kind for p in error_patterns(language, readings)]
     practising = {u.split(":", 1)[1] for u in practice_targets(learner.units[language])}
-    mistakes = plan_mistakes(language, words, skip, prefer, practising, rng)
+    mistakes = plan_mistakes(language, words, skip, prefer, practising, rng, n_mistakes, size >= SUBTLE_FROM)
     if not mistakes:
         raise HTTPException(404, "no word to change in this story")
     cat = cat_sentences(language, sentences, [[d.indices for d in line] for line in display], words, mistakes)
@@ -1791,14 +2172,23 @@ def teach_start(learner_id: str, language: Language) -> TeachOut:
                     cat_picture=f"/api/pictures/ne/{n}" if (n := concrete_noun("ne", b_ne)) else None)
 
 
-@app.get("/api/teach/{tid}/audio", dependencies=[Depends(narrate_limit)])
-def teach_audio(tid: str) -> Response:
-    """The cat reading, mistakes included. Only this round's own text (no open TTS proxy)."""
+@app.get("/api/teach/{tid}/narration", response_model=list[NarrationSentence], dependencies=[Depends(narrate_limit)])
+def teach_narration(tid: str) -> list[NarrationSentence]:
+    """The cat reading per sentence, with word timings, so the word being said lights up.
+    A mistake changes one word into one word, so the indices are the story's own."""
+    from athena.narration import narrate
+
     t = _teach_get(tid)
     if not t:
         raise HTTPException(404, "not found")
-    return Response(tts.speak_word(t["lang"], " ".join(t["cat_sentences"])), media_type="audio/wav",
-                    headers={"Cache-Control": "public, max-age=86400"})
+    try:
+        parts = narrate(t["lang"], t["cat_sentences"])
+    except Exception:  # noqa: BLE001
+        log.exception("teach narration failed")
+        raise HTTPException(503, "reading aloud is not available right now") from None
+    return [
+        NarrationSentence(text=p["text"], audio_url=f"/api/narration/{p['audio_key']}", words=p["words"]) for p in parts
+    ]
 
 
 @app.get("/api/teach/{tid}/words/{index}/audio", dependencies=[Depends(narrate_limit)])
@@ -1876,6 +2266,25 @@ class GlossOut(BaseModel):
     sentences: list[GlossLine]
 
 
+class NepaliNameOut(BaseModel):
+    ne: str  # "" when no good spelling came back: the grown-up types it
+
+
+name_limit = RateLimit(per_ip=30, global_=200)
+
+
+@app.get("/api/name/nepali", response_model=NepaliNameOut, dependencies=[Depends(name_limit)])
+def nepali_name(en: str = Query(min_length=1, max_length=20, pattern=EN_NAME)) -> NepaliNameOut:
+    """Onboarding asks the English name first: this suggests the Nepali spelling, which can be edited."""
+    from athena.names import to_nepali
+
+    try:
+        return NepaliNameOut(ne=to_nepali(en))
+    except Exception:  # noqa: BLE001 - model unavailable: the grown-up types the Nepali name
+        log.warning("nepali name failed")
+        raise HTTPException(503, "Nepali spelling not available right now") from None
+
+
 gloss_limit = RateLimit(per_ip=20, global_=120)
 
 
@@ -1940,7 +2349,7 @@ def clap_round(learner_id: str, language: Language) -> list[ClapWordOut]:
     learner = store.get_learner(learner_id)
     if not learner:
         raise HTTPException(404, "learner not found")
-    words = round_words(language, allowed(learner.units[language]), _random.Random())
+    words = round_words(language, allowed(learner.units[language]), _random.Random(), story_size=learner.level.get(language, 1))
     out = []
     for w in words:
         noun = concrete_noun(language, w["word"])
@@ -2072,6 +2481,84 @@ def word_audio(story_id: str, index: int) -> Response:
     return Response(tts.speak_word(s.language, word), media_type="audio/wav", headers={"Cache-Control": "public, max-age=86400"})
 
 
+class QuestionOptionOut(BaseModel):
+    word: str
+    picture_url: str | None = None  # only when the child can't read the word yet
+
+
+class QuestionOut(BaseModel):
+    k: int
+    question: str  # spoken to the child (/audio); its text is shown small for grown-ups
+    options: list[QuestionOptionOut]  # three pictures; the answer is never sent
+
+
+class AnswerIn(BaseModel):
+    choice: str
+
+
+class AnswerOut(BaseModel):
+    correct: bool
+    sentence: int  # the story sentence that holds the answer: "let's look back" highlights it
+    first_try: bool
+
+
+QUESTION_WAIT_S = 12  # questions are written while the child reads; wait this long at most
+
+
+def _story_questions(story_id: str):
+    s = store.get_story(story_id)
+    if not s:
+        raise HTTPException(404, "story not found")
+    if s.questions is None:
+        return s, []
+    try:
+        return s, s.questions.result(timeout=QUESTION_WAIT_S)
+    except Exception:  # noqa: BLE001 - no questions is fine: the child just goes on
+        return s, []
+
+
+@app.get("/api/stories/{story_id}/questions", response_model=list[QuestionOut])
+def story_questions(story_id: str) -> list[QuestionOut]:
+    """Did they understand? 1-3 checked questions with picture answers (athena/questions.py)."""
+    s, qs = _story_questions(story_id)
+    return [QuestionOut(k=k, question=q.question, options=[
+        QuestionOptionOut(word=o, picture_url=f"/api/pictures/{s.language}/{q.pictures[o]}" if o in q.pictures else None)
+        for o in q.options])
+        for k, q in enumerate(qs)]
+
+
+@app.get("/api/stories/{story_id}/questions/{k}/audio", dependencies=[Depends(tts_limit)])
+def question_audio(story_id: str, k: int) -> Response:
+    """The question, spoken. Only this story's checked questions: no open voice service."""
+    s, qs = _story_questions(story_id)
+    if not 0 <= k < len(qs):
+        raise HTTPException(404, "no such question")
+    return Response(tts.speak_word(s.language, qs[k].question), media_type="audio/wav",
+                    headers={"Cache-Control": "private, max-age=86400"})
+
+
+@app.post("/api/stories/{story_id}/questions/{k}", response_model=AnswerOut)
+def answer_question(story_id: str, k: int, req: AnswerIn) -> AnswerOut:
+    """The child tapped a picture. Only the first tap counts toward 'understood'."""
+    s, qs = _story_questions(story_id)
+    if not 0 <= k < len(qs) or req.choice not in qs[k].options:
+        raise HTTPException(404, "no such question or option")
+    q = qs[k]
+    first = not q.tries
+    q.tries.append(req.choice)
+    correct = req.choice == q.answer
+    if first:
+        learner = store.get_learner(s.learner_id)
+        if learner:
+            learner.understood.setdefault(s.language, []).append([time.time(), correct])
+            learner.understood[s.language] = learner.understood[s.language][-50:]
+            store.save()
+            store.history.append(learner.id, {"type": "question", "story_id": s.id, "at": time.time(), "lang": s.language,
+                                              "k": k, "question": q.question, "answer": q.answer, "choice": req.choice,
+                                              "correct": correct, "source": q.source})
+    return AnswerOut(correct=correct, sentence=q.sentence, first_try=first)
+
+
 picture_limit = RateLimit(per_ip=20, global_=100)
 
 
@@ -2185,6 +2672,21 @@ async def live_follow(ws: WebSocket, story_id: str) -> None:
             await ws.close()
         except Exception:  # noqa: BLE001 - already closed
             pass
+
+
+@app.get("/api/learners/{learner_id}/current/{language}", response_model=StoryOut | None)
+def current_story(learner_id: str, language: Language) -> StoryOut | None:
+    """Today's story the child opened but didn't finish reading (UX_AUDIT §9 B2): coming back
+    opens it again, instead of a new choice and a new story to write. None if there isn't one."""
+    from athena.dashboard import _same_day
+
+    if not store.get_learner(learner_id):
+        raise HTTPException(404, "learner not found")
+    now = time.time()
+    open_ = [s for s in list(store.stories.values())
+             if s.learner_id == learner_id and s.language == language and s.changes is None
+             and s.result.outcome != "letters" and _same_day(s.created_at, now)]
+    return story_out(max(open_, key=lambda s: s.created_at)) if open_ else None
 
 
 @app.get("/api/stories/{story_id}", response_model=StoryOut)

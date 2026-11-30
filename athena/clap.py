@@ -92,8 +92,9 @@ def beats(language: str, word: str) -> list[str] | None:
     return ne_beats(word) if language == "ne" else en_beats(word)
 
 
-def round_words(language: str, units: frozenset[str], rng: random.Random, n: int = ROUND) -> list[dict]:
-    """n readable words with their beats, mostly 2-3 beats, one easy 1-beat word early."""
+def round_words(language: str, units: frozenset[str], rng: random.Random, n: int = ROUND, story_size: int = 1) -> list[dict]:
+    """n readable words with their beats, mostly 2-3 beats, one easy 1-beat word early. From
+    story size 3 (older, stronger readers), mostly 3-4 beat words (pilot 2026-11-23)."""
     pool: dict[int, list[tuple[str, list[str]]]] = {}
     for w in decodable_words(language, units):
         b = beats(language, w)
@@ -101,6 +102,8 @@ def round_words(language: str, units: frozenset[str], rng: random.Random, n: int
             pool.setdefault(len(b), []).append((w, b))
     # the first word is demonstrated: two parts show the idea best (a one-part word shows nothing)
     plan = [2, 1, 2, 3, 2, 3] if language == "ne" else [2, 1, 2, 1, 2, 3]
+    if story_size >= 3:
+        plan = [2, 3, 3, 4, 3, 4]
     out, used = [], set()
     for k in plan[:n]:
         options = [x for x in pool.get(k, []) if x[0] not in used] or \

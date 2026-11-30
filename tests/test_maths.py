@@ -16,12 +16,16 @@ def test_pick_respects_level_limits():
         for _ in range(200):
             a, b, op, _ = pick("ne", level, {"केरा"}, rng)
             assert op in ops
-            assert (a + b <= top) if op == "+" else (0 < a - b and a <= top)
+            if op == "×":
+                assert 2 <= b <= 5 and 2 <= a <= 10 and a * b <= top
+            else:
+                assert (a + b <= top) if op == "+" else (0 < a - b and a <= top)
 
 
 def test_answer_is_computed_by_code():
     assert Problem("ne", 3, 2, "+", "केरा").answer == 5
     assert Problem("ne", 7, 4, "-", "केरा").answer == 3
+    assert Problem("ne", 3, 4, "×", "केरा").answer == 12
 
 
 def test_check_rejects_wrong_numbers_and_missing_question():
@@ -40,7 +44,7 @@ def test_answers_are_spread_not_always_the_top():
         answers = Counter()
         for _ in range(2000):
             a, b, op, _n = pick("ne", level, {"केरा"}, rng)
-            answers[a + b if op == "+" else a - b] += 1
+            answers[Problem("ne", a, b, op, "").answer] += 1
         assert max(answers.values()) / 2000 < 0.3, (level, answers.most_common(3))
 
 
@@ -72,3 +76,42 @@ def test_maths_counts_the_childs_favourite_when_readable():
     assert 55 <= nouns.count("बिरालो") <= 90  # mostly the favourite, still some variety
     nouns = [pick("ne", 1, readable, random.Random(i), prefer=("याक",))[3] for i in range(30)]
     assert "याक" not in nouns  # not countable/readable: never forced in
+
+
+def test_level_6_is_equal_groups_of_things_that_fit_a_plate_or_bag():
+    from athena.maths import NE_GROUP_OBJECTS, container
+
+    rng = random.Random(2)
+    for _ in range(200):
+        a, b, op, noun = pick("ne", 6, {"केरा", "कुकुर", "किताब"}, rng)
+        assert op == "×" and noun in NE_GROUP_OBJECTS  # never dogs in a bag
+    assert container("ne", "केरा") == "थाल" and container("ne", "किताब") == "झोला"
+    assert container("en", "eggs") == "box"
+
+
+def test_level_6_templates_read_and_check():
+    from athena.maths import _ne_templates
+
+    p = Problem("ne", 3, 4, "×", "केरा")
+    t = _ne_templates(p, "सीता", "girl")[0]
+    assert t == ["सीतासँग ३ वटा थाल छन्।", "हरेक थालमा ४ वटा केरा छन्।", "जम्मा कति केरा छन्?"]
+    v = verifier_for("ne", frozenset(), DIGITS)
+    assert not any("numbers" in x or "question" in x or "plural" in x for x in _check(p, t, v))
+
+
+def test_multiplying_mistakes_are_named():
+    from athena.maths_progress import mistake_kind
+
+    r = {"a": 3, "b": 4, "op": "×", "answer": 12}
+    assert mistake_kind(r, 7) == "wrong_operation"  # added 3 + 4
+    assert mistake_kind(r, 8) == "one_group_off" and mistake_kind(r, 16) == "one_group_off"
+    assert mistake_kind(r, 11) == "off_by_one" and mistake_kind(r, 20) is None
+
+
+def test_cat_makes_a_group_slip_for_a_group_slipper():
+    from athena.teach import cat_answer
+
+    rng = random.Random(0)
+    assert cat_answer(3, 4, "×", {}, 0, rng) == 12  # sometimes right
+    assert cat_answer(3, 4, "×", {"one_group_off": 2}, 1, rng) in (8, 16)
+    assert cat_answer(3, 4, "×", {"wrong_operation": 2}, 1, rng) == 7

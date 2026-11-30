@@ -1,131 +1,117 @@
-import { AlertTriangle, ArrowLeft, Clock } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, Clock, Trash2 } from 'lucide-react'
+import { learns } from '../learner'
+import { AskYourChild, GrowthCard, PlanCard } from '../components/GrowthCard'
 import { useEffect, useState } from 'react'
 import type { components } from '../api-types'
 import { api, type Language } from '../api'
 import { DotLoader } from '../components/DotLoader'
 import { ContentControls } from '../components/ContentControls'
+import { ProfileSettings } from '../components/ProfileSettings'
 import { StageBadge } from '../components/StageBadge'
-import { LevelStars } from '../components/LevelStars'
-import { MathsProgress } from '../components/MathsProgress'
+import { MATHS_LEVEL, MathsProgress } from '../components/MathsProgress'
 import { ProfileInsights } from '../components/ProfileInsights'
+import { Stat } from '../components/Stat'
+import { Tabs } from '../components/Tabs'
 import { UnitChip } from '../components/UnitChip'
+import { SpeedChart } from '../components/SpeedChart'
+import { EN_DAYS, NE_DAYS } from '../components/WeekDays'
 import { unitGlyph } from '../units'
-import { bi } from '../ui'
+import { go } from '../nav'
+import { bi, uiLang } from '../ui'
 
 type Dashboard = components['schemas']['DashboardOut']
 type Activities = components['schemas']['ActivitiesOut']
+type History = components['schemas']['HistoryItemOut'][]
 
-const LIMITS = [0, 10, 15, 20, 30] as const
-const MATHS_LEVEL: Record<number, string> = { 1: 'adding up to 5', 2: 'adding and taking away up to 10', 3: 'adding and taking away up to 20' }
+export type ParentTab = 'today' | 'progress' | 'stories' | 'settings'
+
+const LIMITS = [0, 15, 30, 60] as const // or the parent types their own (5-240)
 const glyph = unitGlyph // matras on a dotted circle: ◌ै
 
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-xl border-2 border-b-4 border-line bg-card p-4">
-      <div className="text-caption text-ink-3">{label}</div>
-      <div className="font-mono text-stat font-medium tabular-nums">{value}</div>
-    </div>
-  )
-}
-
-// Parent view: plain language, bilingual, what to do next. No scores shown to the child.
-export function ParentScreen({ learnerId, onBack }: { learnerId: string; onBack: () => void }) {
+// Parent view (DESIGN.md §7): plain language, bilingual, what to do next, split into four tabs
+// so each one stays short. No scores shown to the child.
+export function ParentScreen({ learnerId, tab, onBack }: { learnerId: string; tab: ParentTab; onBack: () => void }) {
   const [d, setD] = useState<Dashboard | null>(null)
-  const [lang, setLang] = useState<Language>('ne')
-  const [acts, setActs] = useState<Activities | null>(null)
+  const [lang, setLang] = useState<Language>('en')
   const [error, setError] = useState<string | null>(null)
-  const [history, setHistory] = useState<components['schemas']['HistoryItemOut'][] | null>(null)
+  const [history, setHistory] = useState<History | null>(null)
 
   useEffect(() => {
-    api.dashboard(learnerId).then(setD).catch((e) => setError(String(e.message ?? e)))
+    api
+      .dashboard(learnerId)
+      .then((x) => {
+        setD(x)
+        if (!learns(x.learner, 'en')) setLang('ne') // English first, unless the child reads Nepali only
+      })
+      .catch((e) => setError(String(e.message ?? e)))
     api.history(learnerId).then(setHistory).catch(() => {})
   }, [learnerId])
 
+  if (error) return <p className="p-8 text-omitted">{error}</p>
+  if (!d) return <div className="p-8"><DotLoader /></div>
+
+  const name = d.learner.name
+  const langs = (['en', 'ne'] as const).filter((l) => learns(d.learner, l)) // only what the child learns
+  const tabs = [
+    { id: 'today' as const, label: bi('आज', 'Today') },
+    { id: 'progress' as const, label: bi('प्रगति', 'Progress') },
+    { id: 'stories' as const, label: bi('कथाहरू', 'Stories'), count: history?.length },
+    { id: 'settings' as const, label: bi('सेटिङ', 'Settings') },
+  ]
+  const langSwitch = (
+    <Tabs size="sm" label={bi('भाषा', 'Language')} value={lang} onChange={setLang} className="mb-6"
+      tabs={langs.map((l) => ({ id: l, label: l === 'ne' ? 'नेपाली पढाइ' : 'English reading' }))} />
+  )
+
+  return (
+    <main className="mx-auto max-w-[960px] px-4 py-8 font-ui md:px-8">
+      <button type="button" onClick={onBack} className="mb-6 flex min-h-10 items-center gap-2 text-body text-ink-2 hover:text-ink">
+        <ArrowLeft size={20} strokeWidth={1.75} /> {bi('ठूला मान्छेका लागि', 'Grown-ups')}
+      </button>
+      <h1 className="m-0 mb-1 text-display font-semibold">
+        {name.ne} <span className="text-ink-3">· {name.en}</span>
+      </h1>
+      <p className="m-0 mb-4 text-body text-ink-3">{bi('अभिभावकका लागि', "For parents: how it's going and how to help at home.")}</p>
+      {d.learner.profile.demo_copy && (
+        <p className="m-0 mb-4 rounded-md border border-line bg-paper-sunken px-3 py-2 text-small text-ink-2">
+          Sample data: a made-up week so you can see what this view shows. Your own children start empty.
+        </p>
+      )}
+
+      <Tabs label={bi('भाग', 'Sections')} tabs={tabs} value={tab} className="mb-6"
+        onChange={(t) => go(t === 'today' ? `/parent/${learnerId}` : `/parent/${learnerId}/${t}`, true)} />
+
+      {tab === 'today' && <>{langSwitch}<TodayTab d={d} learnerId={learnerId} lang={lang} /></>}
+      {tab === 'progress' && <>{langSwitch}<ProgressTab d={d} learnerId={learnerId} lang={lang} /></>}
+      {tab === 'stories' && <StoriesTab learnerId={learnerId} history={history} />}
+      {tab === 'settings' && <SettingsTab d={d} setD={setD} learnerId={learnerId} lang={langs[0] ?? 'ne'} onDeleted={onBack} />}
+    </main>
+  )
+}
+
+type TabProps = { d: Dashboard; learnerId: string; lang: Language }
+
+// Today: has my child grown, one thing to do today, and what to practise at home (UX_AUDIT §8.3).
+function TodayTab({ d, learnerId, lang }: TabProps) {
+  const [acts, setActs] = useState<Activities | null>(null)
   useEffect(() => {
     setActs(null)
     api.activities(learnerId, lang).then(setActs).catch(() => {})
   }, [learnerId, lang])
 
-  if (error) return <p className="p-8 text-omitted">{error}</p>
-  if (!d) return <div className="p-8"><DotLoader /></div>
-
   const w = d.week[lang]
   const name = d.learner.name
   const story = lang === 'ne' ? 'font-story-ne' : 'font-story-en'
+  // the latest story read in this language (newest first), for "ask your child"
+  const lastTitle = (d.recent as { lang?: string; title?: string }[]).find((s) => s.lang === lang && s.title && s.title !== 'letters')?.title ?? null
 
   return (
-    <main className="mx-auto max-w-[960px] px-4 py-8 font-ui md:px-8">
-      <button type="button" onClick={onBack} className="mb-6 flex items-center gap-2 text-body text-ink-2 hover:text-ink">
-        <ArrowLeft size={20} strokeWidth={1.75} /> Grown-ups
-      </button>
-      <h1 className="m-0 mb-1 text-display font-semibold">
-        {name.ne} <span className="text-ink-3">· {name.en}</span>
-      </h1>
-      {d.learner.profile.demo_copy && (
-        <p className="m-0 mb-4 rounded-lg border border-line bg-paper-sunken px-3 py-2 text-small text-ink-2">
-          Sample data: a made-up week so you can see what this view shows. Your own children start empty.
-        </p>
-      )}
-      <p className="m-0 mb-3 text-body text-ink-3">{bi("अभिभावकका लागि", "For parents: this week, what's hard, and how to help at home.")}</p>
-      <ul className="m-0 mb-6 flex list-none flex-wrap gap-2 p-0 text-small">
-        {(['ne', 'en'] as const).map((l) => (
-          <li key={l} className="flex items-center gap-2 rounded-lg border border-line bg-card px-3 py-2">
-            <span className="font-semibold">{l === 'ne' ? 'Nepali' : 'English'}:</span>
-            <StageBadge stage={d.learner.stage[l]} lang={l} />
-            <span>
-              {d.learner.stage[l].mastered} of {d.learner.stage[l].total} {l === 'ne' ? 'letters' : 'sounds'} mastered
-              {d.learner.stage[l].next_name ? ` · ${d.learner.stage[l].next_at - d.learner.stage[l].mastered} more to ${d.learner.stage[l].next_name}` : ''}
-              {' '}· story size {d.learner.level[l] ?? 1} of 3
-            </span>
-          </li>
-        ))}
-        {(['ne', 'en'] as const).map((l) => (
-          <li key={`m${l}`} className="flex items-center gap-2 rounded-lg border border-line bg-card px-3 py-2">
-            <span className="font-semibold">Maths ({l === 'ne' ? 'ने' : 'EN'}):</span>
-            <LevelStars level={d.learner.maths_level[l] ?? 1} size={14} />
-            <span>{MATHS_LEVEL[d.learner.maths_level[l] ?? 1]}</span>
-          </li>
-        ))}
-      </ul>
-
-      <div role="tablist" className="mb-6 flex gap-1">
-        {(['ne', 'en'] as const).map((l) => (
-          <button key={l} role="tab" aria-selected={lang === l} type="button" onClick={() => setLang(l)}
-            className={`min-h-10 rounded-md px-4 text-body font-medium ${lang === l ? 'bg-primary-soft text-primary' : 'text-ink-2 hover:bg-paper-sunken'}`}>
-            {l === 'ne' ? 'नेपाली पढाइ' : 'English reading'}
-          </button>
-        ))}
-      </div>
-
-      <ProfileInsights learnerId={learnerId} lang={lang} />
-
-      {/* This week */}
-      <h2 className="mb-3 text-h2 font-semibold">{bi("यो हप्ता", "This week")}</h2>
-      <div className="mb-3 grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label={bi("कथा", "Stories")} value={String(w.stories)} />
-        <Stat label={bi("पढेका शब्द", "Words read")} value={String(w.words_read)} />
-        <Stat label={bi("शुद्धता", "Accuracy")} value={w.mean_accuracy == null ? '—' : `${Math.round(w.mean_accuracy * 100)}%`} />
-        <Stat label={bi("शब्द/मिनेट", "Words/min")} value={w.mean_wcpm == null ? '—' : String(w.mean_wcpm)} />
-      </div>
-      <div className="mb-8 flex h-12 items-end gap-1" aria-label="Stories per day, last 7 days">
-        {w.per_day.map((n, i) => (
-          <div key={i} className="flex-1 rounded-t-sm bg-primary" style={{ height: `${Math.min(100, n * 25) || 4}%`, opacity: n ? 1 : 0.15 }} />
-        ))}
-      </div>
-
-      {(w.mastered.length > 0 || w.introduced.length > 0) && (
-        <section className="mb-8">
-          <h2 className="mb-3 text-h2 font-semibold">{bi("सिकेका अक्षर", "Learned")}</h2>
-          <div className="flex flex-wrap gap-2">
-            {w.mastered.map((u) => <UnitChip key={u} unit={u} state="mastered" lang={lang} changed="promoted" />)}
-            {w.introduced.map((u) => <UnitChip key={u} unit={u} state="practicing" lang={lang} />)}
-          </div>
-          <p className="mt-2 text-small text-ink-3">Green: now reads it confidently. Amber: started learning it this week.</p>
-        </section>
-      )}
+    <>
+      <GrowthCard learnerId={learnerId} lang={lang} />
+      <AskYourChild name={{ ne: name.ne ?? name.en, en: name.en ?? name.ne }} title={lastTitle} />
 
       {w.struggling.length > 0 && (
-        <section className="mb-8 flex gap-3 rounded-xl border-2 border-substituted bg-substituted-soft p-4">
+        <section className="mb-6 flex gap-3 rounded-md border-2 border-substituted bg-substituted-soft p-4">
           <AlertTriangle className="shrink-0 text-substituted" size={24} />
           <div>
             <p className="m-0 font-semibold">
@@ -138,15 +124,12 @@ export function ParentScreen({ learnerId, onBack }: { learnerId: string; onBack:
         </section>
       )}
 
-      <MathsProgress learnerId={learnerId} lang={lang} name={name} />
-
-      {/* Home activities */}
-      <h2 className="mb-1 text-h2 font-semibold">{bi("घरमा अभ्यास", "At home")}</h2>
+      <h2 className="mb-1 mt-8 text-h2 font-semibold">{bi('घरमा अभ्यास', 'At home')}</h2>
       <p className="m-0 mb-3 text-small text-ink-3">
         Practising now: {(acts?.practicing ?? d.practicing[lang]).map(glyph).join(' ') || '—'}
       </p>
       {!acts ? (
-        <div className="mb-8 flex items-center gap-3 text-small text-ink-3"><DotLoader /> preparing ideas…</div>
+        <div className="flex items-center gap-3 text-small text-ink-3"><DotLoader /> preparing ideas…</div>
       ) : (
         <>
           {acts.practice_words.length > 0 && (
@@ -154,14 +137,14 @@ export function ParentScreen({ learnerId, onBack }: { learnerId: string; onBack:
               <p className="m-0 mb-2 text-small text-ink-2">Words {name.en} can read that practise these:</p>
               <div className={`flex flex-wrap gap-2 ${story} text-child-label`}>
                 {acts.practice_words.map((x) => (
-                  <span key={x} className="rounded-lg border-2 border-line bg-card px-3 py-1">{x}</span>
+                  <span key={x} className="rounded-md border-2 border-line bg-card px-3 py-1">{x}</span>
                 ))}
               </div>
             </div>
           )}
-          <div className="mb-8 grid gap-3 md:grid-cols-3">
+          <div className="grid gap-3 md:grid-cols-3">
             {acts.activities.map((a, i) => (
-              <article key={i} className="rounded-xl border-2 border-b-4 border-line bg-card p-4">
+              <article key={i} className="rounded-md border border-line bg-card p-4">
                 <h3 className="m-0 font-story-ne text-h3 font-semibold">{String(a.title_ne)}</h3>
                 <p className="m-0 mb-2 text-small text-ink-3">{String(a.title_en)}</p>
                 <p className="m-0 mb-2 font-story-ne text-body">{String(a.how_ne)}</p>
@@ -174,51 +157,163 @@ export function ParentScreen({ learnerId, onBack }: { learnerId: string; onBack:
           </div>
         </>
       )}
+    </>
+  )
+}
 
-      <ContentControls learnerId={learnerId} initial={d.learner.controls} />
+// Progress: where the child is, this week in numbers, what they learned, the profile, maths.
+function ProgressTab({ d, learnerId, lang }: TabProps) {
+  const w = d.week[lang]
+  const s = d.learner.stage[lang]
+  const what = lang === 'ne' ? bi('अक्षर', 'letters') : bi('ध्वनि', 'sounds')
+  const maths = d.learner.maths_level[lang] ?? 1
+  return (
+    <>
+      <h2 className="mb-3 mt-0 flex flex-wrap items-center gap-2 text-h2 font-semibold">
+        {bi('अहिले', 'Now')} <StageBadge stage={s} lang={lang} />
+      </h2>
+      <div className="mb-8 grid grid-cols-2 gap-3 md:grid-cols-3">
+        <Stat label={`${what} ${bi('सिकेका', 'mastered')}`} value={`${s.mastered} / ${s.total}`}
+          hint={s.next_name ? `${s.next_at - s.mastered} more to ${s.next_name}` : undefined} />
+        <Stat label={bi('कथाको आकार', 'Story size')} value={`${d.learner.level[lang] ?? 1} / 6`} />
+        <Stat label={bi('गणित तह', 'Maths level')} value={String(maths)}
+          hint={MATHS_LEVEL[maths as keyof typeof MATHS_LEVEL]?.en} />
+      </div>
 
-      {/* Time control */}
-      <section className="mb-8 rounded-xl border-2 border-line bg-card p-4">
-        <h2 className="m-0 mb-1 flex items-center gap-2 text-h2 font-semibold"><Clock size={20} /> {bi("दैनिक समय", "Daily time")}</h2>
+      <h2 className="mb-3 text-h2 font-semibold">{bi('यो हप्ता', 'This week')}</h2>
+      <div className="mb-3 grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Stat label={bi('कथा', 'Stories')} value={String(w.stories)} />
+        <Stat label={bi('पढेका शब्द', 'Words read')} value={String(w.words_read)} />
+        <Stat label={bi('शुद्धता', 'Accuracy')} value={w.mean_accuracy == null ? '—' : `${Math.round(w.mean_accuracy * 100)}%`} />
+        <Stat label={bi('शब्द/मिनेट', 'Words/min')} value={w.mean_wcpm == null ? '—' : String(w.mean_wcpm)} />
+      </div>
+      <DayBars perDay={w.per_day} />
+
+      <SpeedChart learnerId={learnerId} lang={lang} name={d.learner.name.en ?? d.learner.name.ne} />
+
+      {(w.mastered.length > 0 || w.introduced.length > 0) && (
+        <section className="mb-8">
+          <h2 className="mb-3 text-h2 font-semibold">{bi('सिकेका अक्षर', 'Learned')}</h2>
+          <div className="flex flex-wrap gap-2">
+            {w.mastered.map((u) => <UnitChip key={u} unit={u} state="mastered" lang={lang} changed="promoted" />)}
+            {w.introduced.map((u) => <UnitChip key={u} unit={u} state="practicing" lang={lang} />)}
+          </div>
+          <p className="mt-2 text-small text-ink-3">Green: now reads it confidently. Amber: started learning it this week.</p>
+        </section>
+      )}
+
+      <ProfileInsights learnerId={learnerId} lang={lang} />
+      <MathsProgress learnerId={learnerId} lang={lang} name={d.learner.name} />
+    </>
+  )
+}
+
+// Stories: every story the child got, a human-reviewable log, newest first.
+function StoriesTab({ learnerId, history }: { learnerId: string; history: History | null }) {
+  if (!history) return <DotLoader />
+  if (history.length === 0) return <p className="m-0 text-body text-ink-3">{bi('अहिलेसम्म कुनै कथा छैन।', 'No stories yet.')}</p>
+  return (
+    <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
+      {history.map((h) => (
+        <a key={h.story_id} href={`/parent/${learnerId}/story/${h.story_id}`}
+          className="flex gap-3 rounded-md border border-line bg-card p-3 hover:bg-paper-sunken">
+          <div className="size-16 shrink-0 overflow-hidden rounded-md bg-paper-sunken">
+            {h.image_url && <img src={h.image_url} alt="" className="size-full object-cover" />}
+          </div>
+          <div className="min-w-0">
+            <div className={`truncate ${h.lang === 'ne' ? 'font-story-ne' : 'font-story-en'} text-body font-semibold`}>{h.title}</div>
+            <div className="font-mono text-caption text-ink-3 tabular-nums">
+              {new Date(h.at * 1000).toLocaleDateString()} · {h.lang === 'ne' ? 'ने' : 'EN'}
+            </div>
+            <div className="font-mono text-caption tabular-nums">
+              {h.accuracy != null ? `${Math.round(h.accuracy * 100)}% read` : h.read ? 'read' : 'not read yet'}
+            </div>
+          </div>
+        </a>
+      ))}
+    </div>
+  )
+}
+
+// Settings: everything a grown-up changes for this child, in one place.
+function SettingsTab({ d, setD, learnerId, lang, onDeleted }: TabProps & { setD: (d: Dashboard) => void; onDeleted: () => void }) {
+  const name = d.learner.name
+  return (
+    <>
+      <PlanCard learner={d.learner} lang={lang} />
+
+      <section className="mb-6 rounded-md border border-line bg-card p-4">
+        <h2 className="m-0 mb-1 flex items-center gap-2 text-h2 font-semibold"><Clock size={20} /> {bi('दैनिक समय', 'Daily time')}</h2>
         <p className="m-0 mb-3 text-small text-ink-3">
-          Used today: {d.used_today} min. When the limit is reached, {name.en} sees "see you tomorrow".
+          {bi(
+            `आज ${d.used_today} मिनेट प्रयोग भयो। सीमा पुगेपछि ${name.ne}लाई "भोलि भेटौँ" देखाइन्छ।`,
+            `Used today: ${d.used_today} min. When the limit is reached, ${name.en} sees "see you tomorrow".`,
+          )}
         </p>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {LIMITS.map((m) => (
             <button key={m} type="button" aria-pressed={d.daily_minutes === m}
               onClick={() => api.setDailyMinutes(learnerId, m).then(() => setD({ ...d, daily_minutes: m }))}
               className={`min-h-10 rounded-md border px-4 text-body ${d.daily_minutes === m ? 'border-primary bg-primary-soft text-primary' : 'border-line-strong hover:bg-paper-sunken'}`}>
-              {m === 0 ? 'No limit' : `${m} min`}
+              {m === 0 ? bi('सीमा छैन', 'No limit') : bi(`${m} मिनेट`, `${m} min`)}
             </button>
           ))}
+          {/* their own number: shown selected when it isn't one of the presets */}
+          <form className="flex items-center gap-2" onSubmit={(e) => {
+            e.preventDefault()
+            const m = Math.round(Number(new FormData(e.currentTarget).get('minutes')))
+            if (m >= 5 && m <= 240) api.setDailyMinutes(learnerId, m).then(() => setD({ ...d, daily_minutes: m }))
+          }}>
+            <input name="minutes" type="number" min={5} max={240} inputMode="numeric" aria-label={bi('आफ्नै मिनेट', 'Own minutes')}
+              defaultValue={(LIMITS as readonly number[]).includes(d.daily_minutes) ? '' : d.daily_minutes} placeholder={bi('अरू', 'Other')}
+              className={`min-h-10 w-24 rounded-md border px-3 font-mono text-body ${(LIMITS as readonly number[]).includes(d.daily_minutes) ? 'border-line-strong' : 'border-primary bg-primary-soft text-primary'}`} />
+            <button type="submit" className="min-h-10 rounded-md border border-line-strong px-3 text-body hover:bg-paper-sunken">{bi('राख्नुहोस्', 'Set')}</button>
+          </form>
         </div>
       </section>
 
-      {/* Every story the child got: human-reviewable log, newest first */}
-      {history && history.length > 0 && (
-        <section>
-          <h2 className="mb-3 text-h2 font-semibold">{bi("कथाहरू", "Stories")}</h2>
-          <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
-            {history.map((h) => (
-              <a key={h.story_id} href={`/parent/${learnerId}/story/${h.story_id}`}
-                className="flex gap-3 rounded-xl border-2 border-b-4 border-line bg-card p-3 hover:bg-paper-sunken">
-                <div className="size-16 shrink-0 overflow-hidden rounded-lg bg-paper-sunken">
-                  {h.image_url && <img src={h.image_url} alt="" className="size-full object-cover" />}
-                </div>
-                <div className="min-w-0">
-                  <div className={`truncate ${h.lang === 'ne' ? 'font-story-ne' : 'font-story-en'} text-body font-semibold`}>{h.title}</div>
-                  <div className="font-mono text-caption text-ink-3 tabular-nums">
-                    {new Date(h.at * 1000).toLocaleDateString()} · {h.lang === 'ne' ? 'ने' : 'EN'}
-                  </div>
-                  <div className="font-mono text-caption tabular-nums">
-                    {h.accuracy != null ? `${Math.round(h.accuracy * 100)}% read` : h.read ? 'read' : 'not read yet'}
-                  </div>
-                </div>
-              </a>
-            ))}
-          </div>
-        </section>
-      )}
-    </main>
+      <ProfileSettings learner={d.learner} onSaved={(learner) => setD({ ...d, learner })} />
+      <ContentControls learnerId={learnerId} initial={d.learner.controls} />
+
+      <div className="border-t border-line pt-6">
+        <button type="button"
+          onClick={async () => {
+            if (!confirm(`Delete ${name.en} and all their progress? This cannot be undone.`)) return
+            await api.deleteLearner(learnerId)
+            onDeleted()
+          }}
+          className="flex min-h-10 items-center gap-2 rounded-md border border-omitted px-4 text-body text-omitted hover:bg-omitted-soft">
+          <Trash2 size={18} /> {bi('यो बच्चा र उसको सबै प्रगति मेटाउनुहोस्', 'Delete this learner and their data')}
+        </button>
+      </div>
+    </>
+  )
+}
+
+// Stories per day, the last 7 days (oldest first, today last): the day under each bar and the
+// count over it, so it reads without a scale. A day with none is a flat outline, not a gap.
+function DayBars({ perDay }: { perDay: number[] }) {
+  const max = Math.max(1, ...perDay)
+  const ne = uiLang() !== 'en'
+  const [today] = useState(() => new Date())
+  const label = perDay.map((n, i) => {
+    const day = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (perDay.length - 1 - i)).getDay()
+    return { n, day: (ne ? NE_DAYS : EN_DAYS)[day], today: i === perDay.length - 1 }
+  })
+  return (
+    <figure className="m-0 mb-8">
+      <ol className="m-0 flex h-28 list-none items-end gap-2 p-0" aria-label={bi('पछिल्ला ७ दिनका कथा', 'Stories each day, last 7 days')}>
+        {label.map((b, i) => (
+          <li key={i} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
+            <span className="font-mono text-caption tabular-nums text-ink-2">{b.n}</span>
+            {b.n > 0
+              ? <div className="w-full max-w-12 rounded-t-sm bg-primary" style={{ height: `${(b.n / max) * 64}px` }} />
+              : <div className="h-1 w-full max-w-12 rounded-sm border border-line-strong" />}
+            <span className={`${ne ? 'font-story-ne' : ''} text-caption ${b.today ? 'font-semibold text-ink' : 'text-ink-3'}`}>{b.day}</span>
+          </li>
+        ))}
+      </ol>
+      <figcaption className="mt-1 text-caption text-ink-3">{bi('दिनदिनैका कथा, आज सबैभन्दा दायाँ', 'Stories each day; today is on the right')}</figcaption>
+    </figure>
   )
 }

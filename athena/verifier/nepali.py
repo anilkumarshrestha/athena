@@ -154,7 +154,11 @@ def tokenize(text: str) -> list[str]:
 
 # Case endings a learner's name may carry (सीताले, सीताको). The name itself is exempt;
 # the ending is still checked like any other letters.
-CASE_ENDINGS = ("ले", "को", "का", "की", "लाई", "मा", "सँग", "बाट")
+CASE_ENDINGS = ("ले", "को", "का", "की", "लाई", "मा", "सँग", "संग", "बाट")
+
+
+def _devanagari(word: str) -> bool:
+    return bool(word) and all("\u0900" <= c <= "\u097f" or not c.isalpha() for c in word)
 
 
 class NepaliVerifier:
@@ -162,7 +166,9 @@ class NepaliVerifier:
 
     def __init__(self, mastery: frozenset[str], allowed_words: frozenset[str] = frozenset()) -> None:
         self.mastery = mastery
-        self.allowed_words = frozenset(normalize(w) for w in allowed_words)
+        # Only names written in Devanagari are exempt: a Latin name ("Leo") in a Nepali story is
+        # mixed script, so it is checked like any word, and fails (pilot 2026-11-23).
+        self.allowed_words = frozenset(n for w in allowed_words if _devanagari(n := normalize(w)))
 
     def verify(self, text: str) -> VerifyResult:
         violations: list[Violation] = []

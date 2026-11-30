@@ -1,0 +1,79 @@
+{
+  "stamp": "20261127-214011",
+  "status": "SUCCESS",
+  "problems": [],
+  "jobs": 16,
+  "completed": 16,
+  "n_per_lang": 8,
+  "wall_s": 98.4,
+  "errors": [],
+  "ne": {
+    "n": 8,
+    "first_pass_ok_rate": 0.25,
+    "first_pass_mean_violations": 2.25,
+    "final_violation_count_total": 0,
+    "mean_attempts": 2.375,
+    "fallback_rate": 0.5,
+    "wordlist_rate": 0.0,
+    "outcomes": {
+      "first_pass": 2,
+      "regenerated": 2,
+      "pruned": 1,
+      "template": 3,
+      "wordlist": 0
+    },
+    "latency_ms_p50": 15757,
+    "latency_ms_p95": 37089,
+    "tokens_mean": {
+      "input_tokens": 4127.75,
+      "output_tokens": 333.5,
+      "thinking_tokens": 491.125
+    },
+    "cost_usd_per_story": 0.00618815625,
+    "models": [
+      "gemini-3.8-flash"
+    ],
+    "coherent_rate": 1.0,
+    "sense_rewrites_mean": 0.625,
+    "theme_word_rate": 0.75,
+    "mixed_script": 0,
+    "review_ms_p50": 1508,
+    "safety_replaced": 0,
+    "hedged_calls": 7
+  },
+  "en": {
+    "n": 8,
+    "first_pass_ok_rate": 0.5,
+    "first_pass_mean_violations": 0.625,
+    "final_violation_count_total": 0,
+    "mean_attempts": 1.625,
+    "fallback_rate": 0.0,
+    "wordlist_rate": 0.0,
+    "outcomes": {
+      "first_pass": 4,
+      "regenerated": 4,
+      "pruned": 0,
+      "template": 0,
+      "wordlist": 0
+    },
+    "latency_ms_p50": 6175,
+    "latency_ms_p95": 11929,
+    "tokens_mean": {
+      "input_tokens": 1806.25,
+      "output_tokens": 190.75,
+      "thinking_tokens": 0
+    },
+    "cost_usd_per_story": 0.00207,
+    "models": [
+      "gemini-3.8-flash"
+    ],
+    "coherent_rate": 1.0,
+    "sense_rewrites_mean": 0,
+    "theme_word_rate": 0.75,
+    "mixed_script": 0,
+    "review_ms_p50": 1176,
+    "safety_replaced": 0,
+    "hedged_calls": 1
+  },
+  "story_size": 2
+}

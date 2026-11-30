@@ -4,12 +4,15 @@ import { api } from '../api'
 // The official "Sign in with Google" button (Google Identity Services, loaded on demand).
 // The server verifies the token and links the account to this family (athena/api.py).
 
-type Gis = {
-  accounts: { id: { initialize: (o: object) => void; renderButton: (el: HTMLElement, o: object) => void } }
+export type Gis = {
+  accounts: {
+    id: { initialize: (o: object) => void; renderButton: (el: HTMLElement, o: object) => void }
+    oauth2: { initTokenClient: (o: object) => { requestAccessToken: () => void } }
+  }
 }
 const GIS_SRC = 'https://accounts.google.com/gsi/client'
 
-function loadGis(): Promise<Gis> {
+export function loadGis(): Promise<Gis> {
   const w = window as unknown as { google?: Gis }
   if (w.google?.accounts) return Promise.resolve(w.google)
   return new Promise((resolve, reject) => {

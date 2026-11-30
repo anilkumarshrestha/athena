@@ -1,10 +1,15 @@
-import { ArrowLeft, ArrowRight, Check, Moon, Sparkles, Volume2, X } from 'lucide-react'
-import { Fragment, useCallback, useEffect, useState } from 'react'
+import { ArrowLeft, ArrowRight, Check, Sparkles, Volume2, X } from 'lucide-react'
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import type { components } from '../api-types'
 import { api, type Language } from '../api'
 import { DotLoader } from '../components/DotLoader'
+import { TimeUp } from '../components/TimeUp'
+import { TodayNext } from '../components/TodayPath'
+import { inToday, markDone } from '../today'
 import { WordToken } from '../components/WordToken'
 import { sfx } from '../sound'
+import { Celebration } from '../components/Celebration'
+import { hush, myAnswerUrl, phraseUrl, say as speak } from '../speech'
 
 type Maths = components['schemas']['MathsOut']
 
@@ -13,7 +18,14 @@ type Maths = components['schemas']['MathsOut']
 // a miss dims that tile quietly and offers to count together.
 
 const NE = '०१२३४५६७८९'
+// × (level 6) is equal groups: a groups with b in each (athena/maths.py)
+const MUL = '×'
+// how many pictures the problem shows: all of them (+, ×), or the first number with some crossed out (−)
+const shown = (m: Maths) => (m.op === '+' ? m.a + m.b : m.op === MUL ? m.a * m.b : m.a)
 const num = (n: number, lang: Language) => (lang === 'ne' ? String(n).replace(/\d/g, (d) => NE[+d]) : String(n))
+// "Count together" / "Step by step": real buttons a small finger can hit (DESIGN.md §4), not text links
+const HINT =
+  'flex min-h-tap items-center rounded-xl border-2 border-b-4 border-sky-edge bg-sky-soft px-4 text-ink active:translate-y-1'
 
 export function MathsScreen({ learnerId, lang, onBack }: { learnerId: string; lang: Language; onBack: () => void }) {
   const [m, setM] = useState<Maths | null>(null)
@@ -26,6 +38,7 @@ export function MathsScreen({ learnerId, lang, onBack }: { learnerId: string; la
   const [catSays, setCatSays] = useState<string | null>(null) // null: still asking the child
   const [steps, setSteps] = useState(-1) // step-by-step: hops shown so far (-1: closed)
   const isNe = lang === 'ne'
+  const today = useMemo(() => inToday(), []) // opened from today's reading
   const font = isNe ? 'font-story-ne' : 'font-story-en'
 
   const load = useCallback(() => {
@@ -36,20 +49,33 @@ export function MathsScreen({ learnerId, lang, onBack }: { learnerId: string; la
     setError(null)
     setCatSays(null)
     setSteps(-1)
-    api.mathsStart(learnerId, lang).then(setM).catch((e) => setError(String(e.message ?? e)))
+    api
+      .mathsStart(learnerId, lang)
+      .then((x) => {
+        setM(x)
+        // the problem is read aloud; if the buddy answers first, it says its answer and asks
+        speak(api.mathsAudioUrl(x.id), ...(x.cat_answer != null ? [myAnswerUrl(lang, x.cat_answer)] : []))
+      })
+      .catch((e) => setError(String(e.message ?? e)))
   }, [learnerId, lang])
   useEffect(load, [load])
+  useEffect(() => hush, [])
 
   // Step by step: start at the first number, hop one at a time (+1 or −1), b hops, to "?".
+  // ×: start at one group (b) and hop +b for each further group (skip counting), to "?".
+  const mul = m?.op === MUL
+  const hops = m ? (mul ? m.a - 1 : m.b) : 0
   const stepByStep = () => {
     if (!m) return
     setSteps(0)
-    for (let i = 1; i < m.b; i++) setTimeout(() => (setSteps(i), sfx.pop()), i * 700)
+    for (let i = 1; i < hops; i++) setTimeout(() => (setSteps(i), sfx.pop()), i * 700)
   }
 
+  // ×: counts a whole group at a time (3, 6, 9 …), never 50 single taps
   const countTogether = (total: number) => {
+    const by = m?.op === MUL ? m.b : 1
     setCounting(0)
-    for (let i = 1; i <= total; i++) setTimeout(() => (setCounting(i), sfx.pop()), i * 550)
+    for (let i = 1; i * by <= total; i++) setTimeout(() => (setCounting(i * by), sfx.pop()), i * (by > 1 ? 900 : 550))
   }
 
   const answer = async (n: number) => {
@@ -57,54 +83,62 @@ export function MathsScreen({ learnerId, lang, onBack }: { learnerId: string; la
     const r = await api.mathsAnswer(m.id, n)
     setLevelUp(r.level_change === 'up') // a step down is never announced to the child
     if (r.correct) {
+      if (today) markDone(learnerId, 'game') // one problem solved: today's game is done
       setSolved(n)
       sfx.chime()
+      speak(phraseUrl(lang, 'maths_well_done'), ...(r.level_change === 'up' ? [phraseUrl(lang, 'maths_bigger')] : []))
     } else {
       setTried((t) => [...t, n]) // silent: no "wrong" sound
-      if (r.answer != null) countTogether(m.op === '+' ? m.a + m.b : m.a)
+      if (r.answer != null) countTogether(shown(m))
     }
   }
 
   const judge = async (saysRight: boolean) => {
     if (!m) return
     const r = await api.mathsJudge(m.id, saysRight)
-    const total = m.op === '+' ? m.a + m.b : m.a
+    const total = shown(m)
     if (r.cat_was_right && saysRight) {
       setCatSays(isNe ? 'हो! मैले ठीक भनेँ। धन्यवाद!' : 'Yes! I was right. Thank you!')
+      if (today) markDone(learnerId, 'game')
       setSolved(m.cat_answer!)
       setLevelUp(r.result?.level_change === 'up')
       sfx.chime()
+      speak(phraseUrl(lang, 'maths_cat_right'), ...(r.result?.level_change === 'up' ? [phraseUrl(lang, 'maths_bigger')] : []))
     } else if (!r.cat_was_right && !saysRight) {
-      setCatSays(isNe ? 'हो, मैले गल्ती गरेँ! अब तिमी देखाऊ।' : 'Oh, I made a mistake! Now you show me.')
-      sfx.pop()
+      setCatSays(isNe ? 'हो, मैले गल्ती गरेँ! अब देखाउनुस् त!' : 'Oh, I made a mistake! Now you show me.')
+      speak(phraseUrl(lang, 'maths_cat_wrong'))
     } else {
       setCatSays(isNe ? 'सँगै गनेर हेरौँ।' : "Let's count together and see.")
+      speak(phraseUrl(lang, 'maths_count_see'))
       countTogether(total) // checking together, never "wrong"
     }
   }
   const asking = m?.cat_answer != null && catSays === null
 
-  // a pictures, then (+) b more, or (−) the last b crossed out
-  const pictures = m ? (m.op === '+' ? m.a + m.b : m.a) : 0
+  // a pictures, then (+) b more, or (−) the last b crossed out, or (×) a groups of b
+  const pictures = m ? shown(m) : 0
+  const pictureCap = mul ? 50 : 20 // groups stay countable at a glance; single pictures past 20 do not
   const takenFrom = m && m.op === '-' ? m.a - m.b : Infinity
 
   return (
     <main className="mx-auto box-content max-w-story px-4 pb-16 pt-4 md:px-8">
-      <button type="button" onClick={onBack} aria-label="Back" className="mb-4 flex size-16 items-center justify-center rounded-full text-ink-2 hover:bg-paper-sunken">
+      {m && solved !== null && <Celebration key={m.id} buddyPic={m.buddy_picture ?? '/api/pictures/ne/बिरालो'} />}
+      <button type="button" onClick={onBack} aria-label="Back" className="mb-4 flex size-tap-core items-center justify-center rounded-full text-ink-2 hover:bg-paper-sunken">
         <ArrowLeft size={32} strokeWidth={1.75} />
       </button>
       {error === 'daily_limit' ? (
-        <section className="flex flex-col items-center gap-4 rounded-2xl border-2 border-b-4 border-line bg-card p-12 text-center">
-          <Moon size={64} strokeWidth={1.5} className="text-primary" />
-          <p className="m-0 font-story-ne text-child-title font-bold">आजलाई यति नै! भोलि फेरि खेलौँ।</p>
-          <p className="m-0 font-story-en text-child-label text-ink-2">That's all for today. Let's play again tomorrow!</p>
-        </section>
+        <TimeUp lang={lang} kind="play" />
       ) : error ? <p className="text-omitted">{error}</p> : null}
       {!m && !error && <div className="flex justify-center p-12"><DotLoader label="Making a problem" /></div>}
 
       {m && (
-        <article className="rounded-2xl border-2 border-b-4 border-line bg-card p-6">
-          <div className="mb-4 flex items-start justify-between gap-3">
+        <article className="rounded-2xl border-2 border-b-4 border-line bg-card p-4 sm:p-6">
+          {/* the speaker floats, so the problem keeps the card's width on phones (it wrapped a word a line) */}
+          <div className="mb-4 flow-root">
+            <button type="button" aria-label="Read it to me" onClick={() => speak(api.mathsAudioUrl(m.id))}
+              className="float-right mb-2 ml-3 flex size-tap-core items-center justify-center rounded-xl border-2 border-b-4 border-sky-edge bg-sky-soft text-ink active:translate-y-1">
+              <Volume2 size={28} />
+            </button>
             <div className={`${font} story-spacing text-story-md`}>
               {m.display.map((line, i) => (
                 <p key={i} className="m-0">
@@ -117,13 +151,29 @@ export function MathsScreen({ learnerId, lang, onBack }: { learnerId: string; la
                 </p>
               ))}
             </div>
-            <button type="button" aria-label="Read it to me" onClick={() => new Audio(api.mathsAudioUrl(m.id)).play().catch(() => {})}
-              className="flex size-16 shrink-0 items-center justify-center rounded-xl border-2 border-b-4 border-sky-edge bg-sky-soft text-ink active:translate-y-1">
-              <Volume2 size={28} />
-            </button>
           </div>
 
-          {m.picture_url && (
+          {/* pictures to count only while counting helps (up to 20); bigger sums are numbers */}
+          {m.picture_url && mul && pictures <= pictureCap && (
+            <div className="mb-6 flex flex-wrap gap-3" aria-label={`${m.a} ${m.op} ${m.b}`}>
+              {Array.from({ length: m.a }, (_, g) => {
+                const counted = counting >= (g + 1) * m.b
+                return (
+                  <div key={g} className={`relative flex flex-wrap gap-1 rounded-xl border-2 bg-paper-sunken p-2 ${counted ? 'border-sun' : 'border-line'}`}>
+                    {Array.from({ length: m.b }, (_, i) => (
+                      <img key={i} src={m.picture_url!} alt="" className="size-10 rounded-md object-cover" />
+                    ))}
+                    {counted && (
+                      <span className="absolute -right-2 -top-2 flex h-6 min-w-6 items-center justify-center rounded-full bg-sun px-1 font-mono text-caption font-bold text-on-sun">
+                        {num((g + 1) * m.b, lang)}
+                      </span>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          )}
+          {m.picture_url && !mul && pictures <= pictureCap && (
             <div className="mb-6 flex flex-wrap items-center gap-2 rounded-xl bg-paper-sunken p-3" aria-label={`${m.a} ${m.op} ${m.b}`}>
               {Array.from({ length: pictures }, (_, i) => {
                 const gone = i >= takenFrom
@@ -149,7 +199,7 @@ export function MathsScreen({ learnerId, lang, onBack }: { learnerId: string; la
           {m.cat_answer != null && (
             <div className="mb-5 flex items-center gap-4">
               <div className="size-16 shrink-0 overflow-hidden rounded-full border-4 border-sun bg-paper-sunken">
-                <img src="/api/pictures/ne/बिरालो" alt="" className="size-full object-cover" />
+                <img src={m.buddy_picture ?? '/api/pictures/ne/बिरालो'} alt="" className="size-full object-cover" />
               </div>
               <div className={`rounded-2xl bg-sun-soft px-4 py-3 ${font} text-child-label font-semibold`}>
                 {catSays ?? (
@@ -174,13 +224,13 @@ export function MathsScreen({ learnerId, lang, onBack }: { learnerId: string; la
             </div>
           )}
 
-          <div className={`grid grid-cols-4 gap-3 ${asking ? 'hidden' : ''}`}>
+          <div className={`grid grid-cols-4 gap-2 sm:gap-3 ${asking ? 'hidden' : ''}`}>
             {m.choices.map((n) => {
               const right = solved === n
               const missed = tried.includes(n)
               return (
                 <button key={n} type="button" disabled={missed || solved !== null} onClick={() => answer(n)}
-                  className={`flex min-h-20 items-center justify-center rounded-2xl border-2 border-b-4 font-mono text-[44px] font-bold transition-colors duration-150 active:translate-y-1 ${
+                  className={`flex min-h-tap-core items-center justify-center rounded-2xl border-2 border-b-4 font-mono text-[44px] font-bold transition-colors duration-150 active:translate-y-1 ${
                     right ? 'border-leaf-edge bg-leaf text-on-primary' : missed ? 'border-line bg-paper-sunken text-ink-4' : 'border-line bg-card text-ink hover:bg-paper-sunken'
                   }`}>
                   {num(n, lang)}
@@ -192,12 +242,14 @@ export function MathsScreen({ learnerId, lang, onBack }: { learnerId: string; la
 
           {steps >= 0 && solved === null && (
             <div className="mt-4 flex flex-wrap items-center justify-center gap-2 font-mono text-stat tabular-nums" aria-label="step by step">
-              <span className="rounded-lg border-2 border-primary bg-primary-soft px-3 py-1">{num(m.a, lang)}</span>
-              {Array.from({ length: m.b }, (_, i) => (
+              <span className="rounded-lg border-2 border-primary bg-primary-soft px-3 py-1">{num(mul ? m.b : m.a, lang)}</span>
+              {Array.from({ length: hops }, (_, i) => (
                 <Fragment key={i}>
-                  <span className="text-caption text-ink-3">{m.op === '+' ? (isNe ? '+१' : '+1') : isNe ? '−१' : '−1'}</span>
+                  <span className="text-caption text-ink-3">
+                    {mul ? `+${num(m.b, lang)}` : m.op === '+' ? (isNe ? '+१' : '+1') : isNe ? '−१' : '−1'}
+                  </span>
                   <span className={`rounded-lg border-2 px-3 py-1 ${i <= steps ? 'border-line-strong bg-card' : 'border-dashed border-line text-ink-4'}`}>
-                    {i === m.b - 1 ? '?' : i <= steps ? num(m.op === '+' ? m.a + i + 1 : m.a - i - 1, lang) : '·'}
+                    {i === hops - 1 ? '?' : i <= steps ? num(mul ? m.b * (i + 2) : m.op === '+' ? m.a + i + 1 : m.a - i - 1, lang) : '·'}
                   </span>
                 </Fragment>
               ))}
@@ -213,19 +265,28 @@ export function MathsScreen({ learnerId, lang, onBack }: { learnerId: string; la
             )}
             {solved === null && tried.length > 0 && (
               <span className="flex flex-wrap items-center justify-center gap-4">
-                <button type="button" onClick={() => countTogether(pictures)} className="text-ink-2 underline underline-offset-4">
-                  {isNe ? 'सँगै गनौँ!' : "Let's count together!"}
-                </button>
-                <button type="button" onClick={stepByStep} className="text-ink-2 underline underline-offset-4">
-                  {isNe ? 'एक-एक गरेर' : 'Step by step'}
-                </button>
+                {pictures <= pictureCap && (
+                  <button type="button" onClick={() => countTogether(pictures)} className={HINT}>
+                    {isNe ? 'सँगै गनौँ!' : "Let's count together!"}
+                  </button>
+                )}
+                {hops >= 1 && hops <= 10 && (
+                  <button type="button" onClick={stepByStep} className={HINT}>
+                    {isNe ? 'एक-एक गरेर' : 'Step by step'}
+                  </button>
+                )}
               </span>
             )}
           </div>
 
-          {solved !== null && (
+          {solved !== null && today && (
+            <div className="mt-2">
+              <TodayNext learnerId={learnerId} lang={lang} />
+            </div>
+          )}
+          {solved !== null && !today && (
             <div className="mt-2 flex justify-end">
-              <button type="button" onClick={load} className="flex min-h-16 items-center gap-2 rounded-xl border-2 border-b-4 border-primary-hover bg-primary px-6 text-child-label font-bold text-on-primary active:translate-y-1">
+              <button type="button" onClick={load} className="flex min-h-tap-core items-center gap-2 rounded-xl border-2 border-b-4 border-primary-hover bg-primary px-6 text-child-label font-bold text-on-primary active:translate-y-1">
                 {isNe ? 'अर्को' : 'Next'} <ArrowRight size={28} />
               </button>
             </div>

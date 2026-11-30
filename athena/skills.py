@@ -79,12 +79,15 @@ MATHS_SKILLS = [  # (id, level, op, label_en, label_ne, prerequisite)
     ("sub10", 2, "-", "Taking away within 10", "१० भित्र घटाउ", "add10"),
     ("add20", 3, "+", "Adding to 20", "२० सम्म जोड", "add10"),
     ("sub20", 3, "-", "Taking away within 20", "२० भित्र घटाउ", "sub10"),
+    ("mul5", 6, "×", "Equal groups, tables to 5", "बराबर समूह, ५ सम्मको गुणन", "add20"),
 ]
 SKILL_MASTERED = (5, 0.8)  # at least 5 answered, 80% right on the first try
 
 
 def skill_level(r: dict) -> int:
     """Which band a problem belongs to, from its numbers (works for old logs without a level)."""
+    if r["op"] == "×":
+        return 6
     top = max(r["a"], r["a"] + r["b"] if r["op"] == "+" else r["a"])
     return 1 if top <= 5 and r["op"] == "+" else 2 if top <= 10 else 3
 
