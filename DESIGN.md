@@ -824,28 +824,12 @@ The story's text as pages (§6.5), so a child never has to discover that there i
   read moves to the next page. When the last word of a page that isn't the last is reached, next
   pulses (`quest-pulse`).
 
-### 6.26 `GrownUpsButton` (the grown-ups' way out of the child's screens)
-
-A child's home must not lead a child into adult pages, yet a grown-up must find the way at a glance
-(user feedback 2026-11-30: the child's picture was the only, unmarked, way out). As in other
-children's apps, one small labelled door with a lock:
-- A pill hanging under the home bar's left edge (and in the Play screen's header): lock icon +
-  "Grown-ups" / "ठूला मान्छे" (`bi()`), `card`, 1px `line-strong`, `ink-2`, `small` text, 44px tall.
-  Deliberately adult-sized and quiet next to the child's 76px buttons; a pre-reader ignores the
-  word, and the gate stops a child who taps it. Tap → grown-up gate → For grown-ups, which starts
-  with **Change reader** (the children's faces), then each child's parent view and settings.
-- The child's picture (top-left) still changes reader through the gate; a small ⇄ badge
-  (24px `card` circle, `ArrowLeftRight`) on its corner shows a grown-up that it does something.
-- Once per device, the first time a home opens, a hint bubble beside the pill (`sun-soft`,
-  `radius-md`, `small`): "Grown-ups: change reader, see progress and settings here." A tap on it
-  (or the pill) puts it away for good.
-
 ## 7. Screens (composition only)
 
 | Screen | Surface | Composed from |
 |---|---|---|
 | Learner pick | Child | Avatar tiles (`lg` radius, 120px), name in `child-title`, `compact` `StageBadge` per language |
-| Child home | Child | The quest map (§6.14) under a floating bar: the child's picture (⇄, changes reader through the gate), name, today's minutes, Play; the `GrownUpsButton` (§6.26) under the bar |
+| Child home | Child | The quest map (§6.14) under a floating bar: the child's picture (a small ⇄ badge: changes reader through the grown-up gate), name, today's minutes, Play |
 | Story / read | Child | One screen, never scrolls: full-page `StoryCard` (`fit`, §6.5) as a book whose pages turn (`BookPages`, §6.25), `WordToken`; `StoryWait` while the story is written; then questions, then the result, one at a time |
 | Result | Child | After the questions, its own screen: praise, `LevelUpCard` when the child moved forward, `StageBadge`, `lg` `UnitChip`s that changed; pinned Read it again + one way on |
 | For grown-ups | Adult | "Children": one card per child (avatar, names, `StageBadge` per language; the card opens the parent view, a quiet "Teacher view" link beside it); "Settings": account + family code + this device in a 2-up grid (1 up on phone) |

@@ -1,6 +1,5 @@
 import { ArrowLeftRight, Gamepad2, VolumeX } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { GrownUpsButton } from '../components/GrownUpsButton'
 import { api, type Language, type Learner, type Quest } from '../api'
 import { DotLoader } from '../components/DotLoader'
 import { LevelStars } from '../components/LevelStars'
@@ -82,7 +81,6 @@ export function ChildHome({ learnerId, onSwitch }: { learnerId: string; onSwitch
       )}
 
       <div className="pointer-events-none absolute inset-x-0 top-0 z-20 px-3 pt-3 md:px-8">
-      {/* measured together: the bar and the grown-ups' door under it; the map starts below both */}
       <div ref={bar} className="mx-auto max-w-story">
       <div className="pointer-events-auto flex flex-col gap-2 rounded-2xl border-2 border-line bg-card p-2 shadow-float">
       <header className="flex items-center gap-3">
@@ -144,7 +142,6 @@ export function ChildHome({ learnerId, onSwitch }: { learnerId: string; onSwitch
       )}
 
       </div>
-      <div className="mt-2"><GrownUpsButton hint /></div>
       </div>
       </div>
     </main>

@@ -5,7 +5,7 @@ import { DotLoader } from '../components/DotLoader'
 import { FamilyCode } from '../components/FamilyCode'
 import { StageBadge } from '../components/StageBadge'
 import { knownCount } from '../components/LevelStars'
-import { accentOf, lastLearner, learns, setLastLearner, setSharedDevice, sharedDevice } from '../learner'
+import { accentOf, learns, setSharedDevice, sharedDevice } from '../learner'
 import { setSoundOn, soundOn } from '../sound'
 import { bi } from '../ui'
 import { UiLangSwitch } from '../components/UiLangSwitch'
@@ -30,27 +30,6 @@ export function GrownUps({ onBack }: { onBack: () => void }) {
       </div>
       <h1 className="m-0 mb-1 text-display font-semibold">{bi('ठूला मान्छेका लागि', 'For grown-ups')}</h1>
       <p className="m-0 mb-8 text-body text-ink-3">How each child is doing, what to practise at home, and your account.</p>
-
-      {/* first: the most common reason a grown-up comes here from a child's screen */}
-      {learners && learners.length > 1 && (
-        <>
-          <h2 className="m-0 mb-3 text-h2 font-semibold">{bi('पढ्ने बच्चा फेर्नुहोस्', 'Change reader')}</h2>
-          <ul className="m-0 mb-8 flex list-none flex-wrap gap-3 p-0">
-            {learners.map((l) => (
-              <li key={l.id}>
-                <a href={`/child/${l.id}`} onClick={() => setLastLearner(l.id)}
-                  className={`flex min-h-tap items-center gap-3 rounded-md border bg-card py-2 pl-2 pr-4 hover:bg-paper-sunken ${l.id === lastLearner() ? 'border-primary' : 'border-line'}`}>
-                  <span className={`size-12 shrink-0 overflow-hidden rounded-full border-4 ${accentOf(l.id).ring}`}>
-                    <img src={l.avatar_url} alt="" className="size-full object-cover" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
-                  </span>
-                  <span className="text-h3 font-semibold">{bi(l.name.ne, l.name.en)}</span>
-                  {l.id === lastLearner() && <span className="flex items-center gap-1 text-small text-primary"><Check size={16} /> {bi('अहिले', 'Now')}</span>}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
 
       <h2 className="m-0 mb-3 text-h2 font-semibold">{bi('बच्चाहरू', 'Children')}</h2>
       {!learners ? <div className="mb-8"><DotLoader /></div> : (

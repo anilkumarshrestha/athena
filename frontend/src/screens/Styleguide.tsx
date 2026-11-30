@@ -12,7 +12,6 @@ import { SpeakButton } from '../components/SpeakButton'
 import { phraseUrl } from '../speech'
 import { TodayPath } from '../components/TodayPath'
 import { QuestionCard } from '../components/QuestionCard'
-import { GrownUpsButton } from '../components/GrownUpsButton'
 import { QuestPath } from '../components/QuestPath'
 import { FriendsInput } from '../components/FriendsInput'
 import { ClapIcon } from '../components/ClapIcon'
@@ -363,12 +362,6 @@ export function Styleguide() {
             </Panel>
           ))}
         </div>
-      </Section>
-
-      <Section id="grownups" title="GrownUpsButton (§6.26)">
-        <Panel label="the grown-ups' door under the child's home bar (lock, label, adult-sized); the hint shows once per device">
-          <GrownUpsButton hint />
-        </Panel>
       </Section>
 
       <Section id="book" title="StoryCard as a book: BookPages (§6.25)">
