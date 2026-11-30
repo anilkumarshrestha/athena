@@ -1,5 +1,6 @@
 import { ArrowLeftRight, Gamepad2, VolumeX } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { markPictureHintSeen, PictureHint, pictureHintSeen } from '../components/PictureHint'
 import { api, type Language, type Learner, type Quest } from '../api'
 import { DotLoader } from '../components/DotLoader'
 import { LevelStars } from '../components/LevelStars'
@@ -23,6 +24,8 @@ export function ChildHome({ learnerId, onSwitch }: { learnerId: string; onSwitch
   const [error, setError] = useState<string | null>(null)
   const [newStar, setNewStar] = useState<{ lang: 'ne' | 'en'; stars: number } | null>(null)
   const [lang, setLang] = useState<Language | null>(null)
+  const [hint, setHint] = useState(() => !pictureHintSeen())
+  const closeHint = () => (markPictureHintSeen(), setHint(false))
   const [quest, setQuest] = useState<Quest | null>(null)
   // the floating top bar's height: the map leaves this much room above its first stop
   const bar = useRef<HTMLDivElement | null>(null)
@@ -86,7 +89,7 @@ export function ChildHome({ learnerId, onSwitch }: { learnerId: string; onSwitch
       <header className="flex items-center gap-3">
         {/* The child's own picture, top-left (UX_AUDIT §8.1). Changing who reads goes through the
             grown-up gate, so siblings don't read on each other's profile. */}
-        <button type="button" onClick={onSwitch} aria-label={bi('अर्को पढ्ने (ठूला मान्छे)', 'Change reader (grown-ups)')}
+        <button type="button" onClick={() => (closeHint(), onSwitch())} aria-label={bi('अर्को पढ्ने (ठूला मान्छे)', 'Change reader (grown-ups)')}
           className={`relative size-tap-core shrink-0 rounded-full border-4 bg-card ${a.ring}`}>
           <span className="block size-full overflow-hidden rounded-full">
             <img src={l.avatar_url} alt="" className="size-full object-cover" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
@@ -142,6 +145,8 @@ export function ChildHome({ learnerId, onSwitch }: { learnerId: string; onSwitch
       )}
 
       </div>
+      {/* once per device: where the grown-ups' way is (the picture) */}
+      {hint && <PictureHint onDone={closeHint} />}
       </div>
       </div>
     </main>

@@ -824,12 +824,22 @@ The story's text as pages (§6.5), so a child never has to discover that there i
   read moves to the next page. When the last word of a page that isn't the last is reached, next
   pulses (`quest-pulse`).
 
+### 6.26 `PictureHint` (where the grown-ups' way is, once)
+
+The child's picture on the home bar is the only way to change reader and reach the grown-up pages
+(through the gate; user decision 2026-11-30: no separate grown-ups button). So a grown-up knows:
+- Once per device, the first time a child's home opens, a bubble under the bar points up at the
+  picture (a small triangle under its left corner): "Grown-ups: tap the picture to change reader
+  or open the grown-up pages." `sun-soft`, 1px `sun-edge`, `radius-md`, `small` text in the UI
+  language (`bi()`), with a ✕. A tap on the bubble or the picture puts it away for good
+  (localStorage, read in try/catch; storage blocked: no hint).
+
 ## 7. Screens (composition only)
 
 | Screen | Surface | Composed from |
 |---|---|---|
 | Learner pick | Child | Avatar tiles (`lg` radius, 120px), name in `child-title`, `compact` `StageBadge` per language |
-| Child home | Child | The quest map (§6.14) under a floating bar: the child's picture (a small ⇄ badge: changes reader through the grown-up gate), name, today's minutes, Play |
+| Child home | Child | The quest map (§6.14) under a floating bar: the child's picture (a small ⇄ badge: changes reader through the grown-up gate), name, today's minutes, Play; `PictureHint` (§6.26) once |
 | Story / read | Child | One screen, never scrolls: full-page `StoryCard` (`fit`, §6.5) as a book whose pages turn (`BookPages`, §6.25), `WordToken`; `StoryWait` while the story is written; then questions, then the result, one at a time |
 | Result | Child | After the questions, its own screen: praise, `LevelUpCard` when the child moved forward, `StageBadge`, `lg` `UnitChip`s that changed; pinned Read it again + one way on |
 | For grown-ups | Adult | "Children": one card per child (avatar, names, `StageBadge` per language; the card opens the parent view, a quiet "Teacher view" link beside it); "Settings": account + family code + this device in a 2-up grid (1 up on phone) |

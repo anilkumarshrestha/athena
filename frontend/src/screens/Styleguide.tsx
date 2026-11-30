@@ -12,6 +12,7 @@ import { SpeakButton } from '../components/SpeakButton'
 import { phraseUrl } from '../speech'
 import { TodayPath } from '../components/TodayPath'
 import { QuestionCard } from '../components/QuestionCard'
+import { PictureHint } from '../components/PictureHint'
 import { QuestPath } from '../components/QuestPath'
 import { FriendsInput } from '../components/FriendsInput'
 import { ClapIcon } from '../components/ClapIcon'
@@ -362,6 +363,12 @@ export function Styleguide() {
             </Panel>
           ))}
         </div>
+      </Section>
+
+      <Section id="picture-hint" title="PictureHint (§6.26)">
+        <Panel label="once per device, under the child's home bar, pointing up at the picture">
+          <PictureHint onDone={() => {}} />
+        </Panel>
       </Section>
 
       <Section id="book" title="StoryCard as a book: BookPages (§6.25)">
