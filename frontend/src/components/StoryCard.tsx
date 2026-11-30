@@ -3,7 +3,7 @@ import { Fragment, type ReactNode, useCallback, useEffect, useLayoutEffect, useR
 import type { DisplayWord, Language } from '../api'
 import { usePageTurn } from '../hooks/usePageTurn'
 import { BookPages } from './BookPages'
-import { DotLoader } from './DotLoader'
+import { PandaLoader } from './RedPanda'
 import { WordToken, type Outcome } from './WordToken'
 
 // A shown word can cover several reference words (म्याउँ-म्याउँ): show the worst.
@@ -106,13 +106,13 @@ export function StoryCard({
     </>
   ) : (
     <div className="flex min-h-48 items-center justify-center">
-      <DotLoader label="Writing your story" />
+      <PandaLoader label="Writing your story" />
     </div>
   )
   const picture = imageUrl ? (
     <img src={imageUrl} alt="" className={`size-full ${fit ? 'object-contain' : 'object-cover'}`} />
   ) : imageStatus === 'failed' || imageStatus === 'off' ? null : (
-    <DotLoader label="Drawing the picture" />
+    <PandaLoader label="Drawing the picture" />
   )
   const popover = wordPopover && selectedWord !== null && (
     <WordPopover card={card} word={selectedWord} onDismiss={onDismiss}>

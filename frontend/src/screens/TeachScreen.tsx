@@ -2,7 +2,7 @@ import { ArrowLeft, ArrowRight, Eye, Volume2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { components } from '../api-types'
 import { api, type Language } from '../api'
-import { DotLoader } from '../components/DotLoader'
+import { PandaLoader } from '../components/RedPanda'
 import { TimeUp } from '../components/TimeUp'
 import { TodayNext } from '../components/TodayPath'
 import { inToday, markDone } from '../today'
@@ -148,7 +148,7 @@ export function TeachScreen({ learnerId, lang, onBack }: { learnerId: string; la
           {error.startsWith('read a story') ? tx.first(buddy) : error}
         </p>
       ) : !t ? (
-        <div className="flex justify-center p-12"><DotLoader /></div>
+        <div className="flex justify-center p-12"><PandaLoader /></div>
       ) : (
         <article className="rounded-2xl border-2 border-b-4 border-line bg-card p-4 sm:p-6">
           {/* the buddy (speaker under it) and what it says: the bubble keeps the width on phones */}

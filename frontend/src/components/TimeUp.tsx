@@ -1,4 +1,4 @@
-import { Moon } from 'lucide-react'
+import { RedPanda } from './RedPanda'
 import type { Language } from '../api'
 import { phraseUrl, useSayOnShow } from '../speech'
 import { SpeakButton } from './SpeakButton'
@@ -19,7 +19,7 @@ export function TimeUp({ lang, kind = 'read' }: { lang: Language; kind?: 'read' 
   useSayOnShow(line)
   return (
     <section className="flex flex-col items-center gap-4 rounded-2xl border-2 border-b-4 border-line bg-card p-12 text-center">
-      <Moon size={64} strokeWidth={1.5} className="text-primary" />
+      <RedPanda mood="sleeping" size="lg" label={timeUpLine(lang, kind)} />
       <p className={`m-0 ${lang === 'ne' ? 'font-story-ne' : 'font-story-en'} text-child-title font-bold`}>{timeUpLine(lang, kind)}</p>
       <SpeakButton urls={[line]} />
     </section>

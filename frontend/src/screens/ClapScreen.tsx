@@ -4,7 +4,7 @@ import type { components } from '../api-types'
 import { api, type Language } from '../api'
 import { beatParts } from '../beatTiming'
 import { ClapIcon, TapFinger } from '../components/ClapIcon'
-import { DotLoader } from '../components/DotLoader'
+import { PandaLoader } from '../components/RedPanda'
 import { sfx, soundOn } from '../sound'
 import { phraseUrl } from '../speech'
 import { TodayNext } from '../components/TodayPath'
@@ -218,7 +218,7 @@ export function ClapScreen({ learnerId, lang, onBack }: { learnerId: string; lan
         <ArrowLeft size={32} strokeWidth={1.75} />
       </button>
       {error && <p className="text-omitted">{error}</p>}
-      {!words && !error && <div className="flex justify-center p-12"><DotLoader /></div>}
+      {!words && !error && <div className="flex justify-center p-12"><PandaLoader /></div>}
       {words && words.length === 0 && (
         <p className={`rounded-2xl border-2 border-line bg-card p-8 ${font} text-child-label`}>
           {isNe ? 'अहिले ताली बजाउने शब्द छैनन्। पहिले केही अक्षर सिकौँ!' : 'No clapping words yet. Learn a few more letters first!'}

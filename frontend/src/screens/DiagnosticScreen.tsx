@@ -2,7 +2,7 @@ import { ArrowRight, Check, Volume2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { components } from '../api-types'
 import { api, type Language } from '../api'
-import { DotLoader } from '../components/DotLoader'
+import { PandaLoader } from '../components/RedPanda'
 import { RiverCrossing } from '../components/RiverCrossing'
 import { UnitChip } from '../components/UnitChip'
 import { sfx } from '../sound'
@@ -172,7 +172,7 @@ export function DiagnosticScreen({ learnerId, lang, onDone }: { learnerId: strin
       )}
 
       {error && <p className="text-body text-omitted">{error}</p>}
-      {!deck && !error && <DotLoader />}
+      {!deck && !error && <PandaLoader />}
 
       {deck && !result && card && tier?.kind === 'listen' && (
         <>
@@ -223,7 +223,7 @@ export function DiagnosticScreen({ learnerId, lang, onDone }: { learnerId: strin
         </>
       )}
 
-      {deck && !result && !card && <DotLoader label="Placing" />}
+      {deck && !result && !card && <PandaLoader label="Placing" />}
 
       {result && (
         <section className="flex flex-1 flex-col items-start gap-6">

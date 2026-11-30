@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { components } from '../api-types'
 import { LevelUpCard, StageBadge } from '../components/StageBadge'
 import { api, type CloseResult, type Language, type ReadResult, type Story } from '../api'
-import { DotLoader } from '../components/DotLoader'
+import { PandaLoader } from '../components/RedPanda'
 import { ReadingLog } from '../components/ReadingLog'
 import { LetterPractice } from '../components/LetterPractice'
 import { EnglishGloss } from '../components/EnglishGloss'
@@ -519,7 +519,7 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
               ) : !story && waiting ? (
                 <StoryWait lang={lang} choice={picked} units={units} />
               ) : !story ? (
-                <div className="flex flex-1 items-center justify-center"><DotLoader label="Writing your story" /></div>
+                <div className="flex flex-1 items-center justify-center"><PandaLoader label="Writing your story" /></div>
               ) : story.outcome === 'letters' && view === 'story' ? (
                 <LetterPractice
                   learnerId={learnerId}
@@ -531,7 +531,7 @@ export function StoryScreen({ learnerId, lang, onBack }: { learnerId: string; la
                 questions ? (
                   <div className="my-auto"><QuestionCard storyId={story.id} lang={lang} sentences={story.sentences ?? []} questions={questions} buddyPic={buddyPic} imageUrl={story.image_url} onDone={() => setAsked(true)} /></div>
                 ) : (
-                  <div className="flex flex-1 items-center justify-center"><DotLoader /></div>
+                  <div className="flex flex-1 items-center justify-center"><PandaLoader /></div>
                 )
               ) : closed ? (
                 result()

@@ -49,6 +49,9 @@ All values are WCAG-checked against `paper` (#EAF6FF). Ratios in brackets.
 | `page` | `#FFFBF0` | The story book's paper (§6.25): warm white, ink on it 14:1 |
 | `page-edge` | `#E6DCC3` | The book's page edges and the fold line |
 | `book-cover` | `#24508A` | The book's cover, showing round the open pages on wide screens |
+| `panda-fur` | `#C8471E` | The red panda's rust fur (§6.27) |
+| `panda-dark` | `#8E2A14` | The red panda's dark legs, arms, eye stripes and tail rings |
+| `panda-cream` | `#FFF3DC` | The red panda's face markings and inner ears |
 | `line` | `#CFE3F2` | Default 1px borders, dividers |
 | `line-strong` | `#8FB4D0` | Input borders, unseen-unit outlines, focus-adjacent |
 | `ink` | `#1E2A4A` | Primary text, story text (13:1) |
@@ -447,7 +450,7 @@ instrument readout, not a chat transcript.
 The child's page.
 
 - `card` surface, `radius-lg`, 1px `line`, max-width 720px, centered.
-- Illustration on top: 4:3, `radius-lg` top corners, `paper-sunken` placeholder while loading with a quiet 3-dot loader (no spinner, no skeleton shimmer).
+- Illustration on top: 4:3, `radius-lg` top corners, `paper-sunken` placeholder while loading with the red panda thinking (§6.27; no spinner, no skeleton shimmer).
 - Story text below in `WordToken`s, 32px padding.
 - No picture (a grown-up turned story pictures off, or drawing failed): no illustration box and no placeholder; the text starts at the top (64px top padding, clear of the badge).
 - Bottom bar: one **record button** (96px circle, `primary`, mic icon, `radius-full`) centered, with "Next" (`child-label`) on the right only after reading. Nothing else.
@@ -833,6 +836,20 @@ The child's picture on the home bar is the only way to change reader and reach t
   or open the grown-up pages." `sun-soft`, 1px `sun-edge`, `radius-md`, `small` text in the UI
   language (`bi()`), with a ✕. A tap on the bubble or the picture puts it away for good
   (localStorage, read in try/catch; storage blocked: no hint).
+
+### 6.27 `RedPanda` (Athena's mascot for waiting and greeting)
+
+The red panda (हाब्रे) from the avatars, drawn as an inline SVG in the same flat style (`ink`
+outlines, `panda-fur`, `panda-dark`, `panda-cream`, `coral` cheeks), in parts so CSS moves them. No
+image file: it shows before anything else has loaded. Sizes `sm` 56px, `md` 120px, `lg` 180px.
+- **thinking**: the head tilts slowly, a paw at the chin, three thought dots rise and fade in turn.
+  Every wait on a child's screen (`PandaLoader`, with the old loader's label under it in `small`
+  `ink-3`): writing a story, drawing a picture, making a problem, placing, a screen loading.
+- **cheering**: small hops, both arms up, mouth open, tail swish. The Done screen.
+- **waving**: one arm waves, a slight sway. Onboarding's first screen ("Hi! I'm your reading buddy").
+- **sleeping**: eyes closed, slow breathing, "z z" drifting up. The time-limit screen.
+- `role="status"` + `aria-label` (the label, or the mood). Reduced motion: a still pose.
+- Grown-up pages keep the quiet 3-dot `DotLoader`: adult surfaces stay calm.
 
 ## 7. Screens (composition only)
 

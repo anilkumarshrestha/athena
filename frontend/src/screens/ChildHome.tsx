@@ -2,7 +2,7 @@ import { ArrowLeftRight, Gamepad2, VolumeX } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { markPictureHintSeen, PictureHint, pictureHintSeen } from '../components/PictureHint'
 import { api, type Language, type Learner, type Quest } from '../api'
-import { DotLoader } from '../components/DotLoader'
+import { PandaLoader } from '../components/RedPanda'
 import { LevelStars } from '../components/LevelStars'
 import { QuestPath } from '../components/QuestPath'
 import { accentOf, gainedStar, goalOf, learns, setLastLearner, showsLevelNumbers } from '../learner'
@@ -67,7 +67,7 @@ export function ChildHome({ learnerId, onSwitch }: { learnerId: string; onSwitch
   }, [learnerId, lang])
 
   if (error) return <p className="p-8 text-omitted">{error}</p>
-  if (!l || !lang) return <div className="p-8"><DotLoader /></div>
+  if (!l || !lang) return <div className="p-8"><PandaLoader /></div>
 
   const a = accentOf(l.id)
   const goal = goalOf(l)
@@ -80,7 +80,7 @@ export function ChildHome({ learnerId, onSwitch }: { learnerId: string; onSwitch
       {quest ? (
         <QuestPath quest={quest} lang={lang} avatarUrl={l.avatar_url} numbers={showsLevelNumbers(l)} today={todayOf(l)} learnerId={l.id} topInset={barH} />
       ) : (
-        <div className="p-8 pt-40"><DotLoader /></div>
+        <div className="p-8 pt-40"><PandaLoader /></div>
       )}
 
       <div className="pointer-events-none absolute inset-x-0 top-0 z-20 px-3 pt-3 md:px-8">

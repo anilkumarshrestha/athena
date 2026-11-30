@@ -1,7 +1,7 @@
 import { BookOpen, House } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api, type Learner } from '../api'
-import { DotLoader } from '../components/DotLoader'
+import { PandaLoader, RedPanda } from '../components/RedPanda'
 import { SpeakButton } from '../components/SpeakButton'
 import { UnitChip } from '../components/UnitChip'
 import { accentOf, buddyNe } from '../learner'
@@ -26,7 +26,7 @@ export function DoneScreen({ learnerId, onHome }: { learnerId: string; onHome: (
     }).catch(onHome)
   }, [learnerId, onHome])
 
-  if (!l) return <div className="p-8"><DotLoader /></div>
+  if (!l) return <div className="p-8"><PandaLoader /></div>
   const t = todayOf(l)
   const isNe = t.lang === 'ne'
   const font = isNe ? 'font-story-ne' : 'font-story-en'
@@ -36,8 +36,12 @@ export function DoneScreen({ learnerId, onHome }: { learnerId: string; onHome: (
     <main className="mx-auto box-content max-w-story px-4 pb-16 pt-8 md:px-8">
       <Celebration buddyPic={`/api/pictures/ne/${buddyNe(l)}`} />
       <section className="flex flex-col items-center gap-6 rounded-2xl border-2 border-b-4 border-line bg-card px-6 py-8 text-center">
-        <div className={`size-28 overflow-hidden rounded-full border-4 bg-card ${accentOf(l.id).ring}`}>
-          <img src={l.avatar_url} alt="" className="size-full object-cover" />
+        <div className="flex items-end gap-2">
+          <div className={`size-28 overflow-hidden rounded-full border-4 bg-card ${accentOf(l.id).ring}`}>
+            <img src={l.avatar_url} alt="" className="size-full object-cover" />
+          </div>
+          {/* the red panda cheers with the child (DESIGN §6.27) */}
+          <RedPanda mood="cheering" size="md" label={isNe ? 'आज राम्रो पढ्यौ!' : 'Great reading today!'} />
         </div>
         <div className="flex items-center gap-3">
           <h1 className={`m-0 ${font} text-child-title font-bold`}>{isNe ? 'आज राम्रो पढ्यौ!' : 'Great reading today!'}</h1>

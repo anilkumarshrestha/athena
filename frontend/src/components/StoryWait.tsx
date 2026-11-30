@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { components } from '../api-types'
 import { api, type Language } from '../api'
-import { DotLoader } from './DotLoader'
+import { PandaLoader } from './RedPanda'
 import { UnitChip } from './UnitChip'
 
 type Choice = components['schemas']['ChoiceOut']
@@ -66,7 +66,7 @@ export function StoryWait({ lang, choice, units }: { lang: Language; choice?: Ch
       <p className={`m-0 ${font} text-child-label font-semibold text-ink`}>
         {title ? (isNe ? `कथा लेख्दै: ${title}…` : `Writing your story: ${title}…`) : isNe ? 'तिम्रो कथा लेख्दै…' : 'Writing your story…'}
       </p>
-      <DotLoader label={isNe ? 'कथा लेख्दै' : 'Writing your story'} />
+      <PandaLoader label={isNe ? 'कथा लेख्दै' : 'Writing your story'} />
       {warmUpUnits(units).length > 0 && (
         <div className="flex w-full flex-col items-center gap-3 border-t border-line pt-6">
           <p className={`m-0 ${font} text-child-label font-semibold text-ink-2`}>

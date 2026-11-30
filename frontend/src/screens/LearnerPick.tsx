@@ -1,7 +1,7 @@
 import { ArrowLeft, Lock } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api, type Learner } from '../api'
-import { DotLoader } from '../components/DotLoader'
+import { PandaLoader } from '../components/RedPanda'
 import { JoinFamily } from '../components/FamilyCode'
 import { SpeakButton } from '../components/SpeakButton'
 import { StageBadge } from '../components/StageBadge'
@@ -67,7 +67,7 @@ export function LearnerPick({ mode = 'open' }: { mode?: 'open' | 'switch' }) {
       </div>
 
       {error && <p className="text-omitted">{error}</p>}
-      {!learners && !error && <DotLoader />}
+      {!learners && !error && <PandaLoader />}
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
         {learners?.map((l) => {
