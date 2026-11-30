@@ -58,6 +58,13 @@ class _Doc:
                 doc[k] = v
         return self.set(doc)
 
+    def create(self, data):
+        from google.api_core.exceptions import AlreadyExists
+
+        if self.path in self.db.data:
+            raise AlreadyExists(f"Document already exists: {self.path}")
+        return self.set(data)
+
     def get(self):
         self.db.reads += 1
         return _Snap(self.path, self.db.data.get(self.path), self.db.times.get(self.path))

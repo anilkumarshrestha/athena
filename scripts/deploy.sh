@@ -101,12 +101,14 @@ gcloud projects add-iam-policy-binding "$PROJECT" --member="serviceAccount:$SA" 
 # (aiplatform.endpoints.predict) and stories fall back to templates / the shelf.
 gcloud projects add-iam-policy-binding "$PROJECT" --member="serviceAccount:$SA" --role=roles/aiplatform.user --condition=None --quiet >/dev/null
 
-# 3b. Open stories (athena/firestore_store.py) carry expire_at: Firestore deletes them a week on.
-#     Housekeeping only: if it fails the deploy goes on (old stories just stay until enabled).
-if [[ -z "$(gcloud firestore fields describe expire_at --collection-group=stories --format='value(ttlConfig.state)' 2>/dev/null || true)" ]]; then
-  gcloud firestore fields ttls update expire_at --collection-group=stories --enable-ttl --async --quiet \
-    || echo "WARNING: could not turn on Firestore TTL for stories.expire_at (deploy continues)" >&2
-fi
+# 3b. Open stories and maths first-try claims (athena/firestore_store.py) carry expire_at:
+#     Firestore deletes them a week on. Housekeeping only: if it fails the deploy goes on.
+for group in stories rounds; do
+  if [[ -z "$(gcloud firestore fields describe expire_at --collection-group=$group --format='value(ttlConfig.state)' 2>/dev/null || true)" ]]; then
+    gcloud firestore fields ttls update expire_at --collection-group=$group --enable-ttl --async --quiet \
+      || echo "WARNING: could not turn on Firestore TTL for $group.expire_at (deploy continues)" >&2
+  fi
+done
 
 # "Sign in with Google": the public Web client id, from the shell or else from .env.
 GOOGLE_OAUTH_CLIENT_ID="${GOOGLE_OAUTH_CLIENT_ID:-$(.venv/bin/python -c 'from athena.config import settings; print(settings().google_oauth_client_id, end="")')}"

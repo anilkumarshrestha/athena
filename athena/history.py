@@ -72,6 +72,10 @@ class History:
         """All events in write order (for rebuilding an open activity after a restart)."""
         return self._events(learner_id)
 
+    def round_events(self, learner_id: str, round_id: str) -> list[dict]:
+        """One maths problem's or teach round's events (their story_id is the round id), in order."""
+        return [e for e in self._events(learner_id) if e.get("story_id") == round_id]
+
     def maths(self, learner_id: str) -> list[dict]:
         """Maths problems with the child's answers, newest first."""
         from athena.maths_progress import fold_maths

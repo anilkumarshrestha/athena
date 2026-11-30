@@ -187,6 +187,12 @@ class FirestoreHistory(History):
         docs = self._events_ref(learner_id).order_by("ts").stream()
         return [_dec(d.to_dict()) for d in docs]
 
+    def round_events(self, learner_id: str, round_id: str) -> list[dict]:
+        """Only this round's events (a small query, not the whole history). Sorted here:
+        a filter plus order_by would need a composite index."""
+        docs = self._events_ref(learner_id).where(filter=_eq("story_id", round_id)).stream()
+        return sorted((_dec(d.to_dict()) for d in docs), key=lambda e: e.get("ts", 0))
+
     def delete(self, learner_id: str) -> None:
         for d in self._events_ref(learner_id).stream():
             d.reference.delete()
@@ -199,6 +205,7 @@ class FirestoreStore(MemoryStore):
         self.col = f"{prefix}learners"
         self.accounts_col = f"{prefix}accounts"  # Google sign-in: sub -> family
         self.stories_col = f"{prefix}stories"
+        self.rounds_col = f"{prefix}rounds"  # maths problems whose first try has counted (claim_first_try)
         self._write_lock = threading.Lock()
         self._written: dict[str, str] = {}  # learner id -> JSON last written or read (skip unchanged)
         self._seen: dict[str, object] = {}  # learner id -> Firestore update_time of the copy in memory
@@ -418,6 +425,23 @@ class FirestoreStore(MemoryStore):
             return True
         super().release_close(story)
         return False
+
+    def claim_first_try(self, round_id: str) -> bool:
+        """Once per problem on any instance: Firestore's create() fails if the document exists,
+        so of two first answers at the same moment only one moves the maths level."""
+        from google.api_core.exceptions import Conflict
+
+        if not super().claim_first_try(round_id):
+            return False
+        try:
+            self.db.collection(self.rounds_col).document(round_id).create(
+                {"at": time.time(), "expire_at": datetime.now(timezone.utc) + STORY_TTL})
+            return True
+        except Conflict:  # AlreadyExists: another instance counted it
+            return False
+        except Exception:  # noqa: BLE001 - Firestore down: this instance's memory decides
+            log.exception("first-try claim failed: %s", round_id)
+            return True
 
     def release_close(self, story: Story) -> None:
         super().release_close(story)

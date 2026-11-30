@@ -1906,23 +1906,28 @@ def _maths_prefer(learner: Learner, language: Language) -> tuple[str, ...]:
 
 
 def _maths_get(pid: str) -> dict | None:
-    """An open problem: from memory, else rebuilt from the learner's history (Cloud Run may
-    have restarted or scaled to zero since it was shown). The pid carries the learner id."""
+    """An open problem. The problem itself from memory, else from its history event (Cloud Run
+    may have restarted, or shown it on another instance). Tries and solved come from its answer
+    events too, so answers given on any instance count: memory alone can be behind."""
     from athena.maths import Problem
 
-    if m := _maths.get(pid):
-        return m if store.get_learner(m["learner"]) else None  # another family's problem: not found
     learner_id = pid.rsplit("-", 1)[0]
     if "-" not in pid or not store.get_learner(learner_id):
-        return None
-    r = next((r for r in store.history.maths(learner_id) if r["id"] == pid), None)
-    if not r:
-        return None
-    prob = Problem(r["lang"], r["a"], r["b"], r["op"], noun="", sentences=r["sentences"], source=r["source"])
-    m = {"learner": learner_id, "problem": prob, "tries": len(r["answers"]), "solved": r["solved"], "at": r["at"],
-         "cat": r.get("cat_answer")}
-    with _maths_lock:
-        _maths[pid] = m
+        return None  # unknown, or another family's problem: not found
+    events = store.history.round_events(learner_id, pid)
+    m = _maths.get(pid)
+    if m is None:
+        r = next((e for e in events if e.get("type") == "maths"), None)
+        if not r:
+            return None
+        prob = Problem(r["lang"], r["a"], r["b"], r["op"], noun="", sentences=r["sentences"], source=r["source"])
+        m = {"learner": learner_id, "problem": prob, "tries": 0, "solved": False, "at": r["at"],
+             "cat": r.get("cat_answer")}
+        with _maths_lock:
+            m = _maths.setdefault(pid, m)
+    answers = [e for e in events if e.get("type") == "maths_answer"]
+    m["tries"] = max(m["tries"], len(answers))
+    m["solved"] = m["solved"] or any(e.get("correct") for e in answers)
     return m
 
 
@@ -2026,7 +2031,8 @@ def _maths_record(pid: str, m: dict, answer: int) -> MathsResult:
                                         "answer": req.answer, "correct": correct, "try": m["tries"], "secs": secs})
     change = None
     learner = store.get_learner(m["learner"])
-    if learner and m["tries"] == 1:  # the level follows first tries only
+    # the level follows first tries only; claimed, so it counts once whichever instance(s) answered
+    if learner and m["tries"] == 1 and store.claim_first_try(pid):
         from athena.maths_progress import first_try_result
 
         lang = m["problem"].language
@@ -2138,19 +2144,20 @@ teach_limit = RateLimit(per_ip=10, global_=60)
 
 
 def _teach_get(tid: str) -> dict | None:
-    """An open round: from memory, else rebuilt from history (restart / scale to zero)."""
-    if t := _teach.get(tid):
-        return t if store.get_learner(t["learner"]) else None
+    """An open round: from memory, else rebuilt from history (restart, or another instance).
+    The words found also come from the round's tap events, so taps on any instance count."""
     learner_id = tid.rsplit("-", 1)[0]
     if "-" not in tid or not store.get_learner(learner_id):
         return None
-    events = store.history.events(learner_id)
-    start = next((e for e in events if e.get("type") == "teach" and e.get("story_id") == tid), None)
-    if not start:
-        return None
-    found = sorted({e["index"] for e in events if e.get("type") == "teach_tap" and e.get("story_id") == tid and e.get("caught")})
-    t = {**start, "learner": learner_id, "found": found, "at": start["at"]}
-    _teach[tid] = t
+    events = store.history.round_events(learner_id, tid)
+    t = _teach.get(tid)
+    if t is None:
+        start = next((e for e in events if e.get("type") == "teach"), None)
+        if not start:
+            return None
+        t = _teach.setdefault(tid, {**start, "learner": learner_id, "found": [], "at": start["at"]})
+    caught = {e["index"] for e in events if e.get("type") == "teach_tap" and e.get("caught")}
+    t["found"] = sorted({*t["found"], *caught})
     return t
 
 

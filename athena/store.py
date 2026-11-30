@@ -168,6 +168,7 @@ class MemoryStore:
         self.stories: dict[str, Story] = {}
         self.accounts: dict[str, dict] = {}  # Google account id (sub) -> {"family", "email"}
         self._closing: set[str] = set()  # story ids a close is running for (claim_close)
+        self._first_tries: set[str] = set()  # maths problem ids whose first try has counted
 
     def _accounts_path(self) -> Path | None:
         return self.path.parent / "accounts.json" if self.path else None
@@ -345,6 +346,14 @@ class MemoryStore:
         """The close failed before it finished: the story can be closed again."""
         with self._lock:
             self._closing.discard(story.id)
+
+    def claim_first_try(self, round_id: str) -> bool:
+        """True once per maths problem: only that answer moves the maths level."""
+        with self._lock:
+            if round_id in self._first_tries:
+                return False
+            self._first_tries.add(round_id)
+            return True
 
     def open_stories(self, learner_id: str) -> list[Story]:
         """The learner's stories not closed yet (read but not applied to mastery)."""
