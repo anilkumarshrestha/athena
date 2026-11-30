@@ -26,7 +26,7 @@ export function DoneScreen({ learnerId, onHome }: { learnerId: string; onHome: (
     }).catch(onHome)
   }, [learnerId, onHome])
 
-  if (!l) return <div className="p-8"><PandaLoader /></div>
+  if (!l) return <div className="flex min-h-dvh items-center justify-center p-8"><PandaLoader /></div>
   const t = todayOf(l)
   const isNe = t.lang === 'ne'
   const font = isNe ? 'font-story-ne' : 'font-story-en'

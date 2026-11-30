@@ -34,7 +34,7 @@ export function WarmUpScreen({ learnerId, lang, onBack }: { learnerId: string; l
   }, [learnerId, lang, onBack])
   useSayOnShow(l && line)
 
-  if (!l) return <div className="p-8"><PandaLoader /></div>
+  if (!l) return <div className="flex min-h-dvh items-center justify-center p-8"><PandaLoader /></div>
   return (
     <main className="mx-auto box-content max-w-story px-4 pb-16 pt-4 md:px-8">
       <div className="mb-4 flex items-center justify-between">

@@ -112,7 +112,8 @@ export function RedPanda({ mood = 'thinking', size = 'md', label }: { mood?: Pan
 /** The thinking red panda with a line under it: the loader on every child screen (§6.27). */
 export function PandaLoader({ label, size = 'md' }: { label?: string; size?: keyof typeof SIZE }) {
   return (
-    <span role="status" aria-label={label ?? 'Loading'} className="inline-flex flex-col items-center gap-1">
+    // centred in whatever holds it (a bare padded box put it at the left edge)
+    <span role="status" aria-label={label ?? 'Loading'} className="flex w-full flex-col items-center gap-1">
       <RedPanda mood="thinking" size={size} label={label ?? 'Loading'} />
       {label && <span className="text-small text-ink-3">{label}</span>}
     </span>

@@ -67,7 +67,7 @@ export function ChildHome({ learnerId, onSwitch }: { learnerId: string; onSwitch
   }, [learnerId, lang])
 
   if (error) return <p className="p-8 text-omitted">{error}</p>
-  if (!l || !lang) return <div className="p-8"><PandaLoader /></div>
+  if (!l || !lang) return <div className="flex min-h-dvh items-center justify-center p-8"><PandaLoader /></div>
 
   const a = accentOf(l.id)
   const goal = goalOf(l)

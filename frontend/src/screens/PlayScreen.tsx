@@ -30,7 +30,7 @@ export function PlayScreen({ learnerId, onBack }: { learnerId: string; onBack: (
   const lang = l && (uiLang() === 'en' || l.profile.languages === 'en') ? 'en' : 'ne'
   const line = phraseUrl(lang, 'play_title')
   useSayOnShow(l && line)
-  if (!l) return <div className="p-8"><PandaLoader /></div>
+  if (!l) return <div className="flex min-h-dvh items-center justify-center p-8"><PandaLoader /></div>
 
   const a = accentOf(l.id)
   const langs = (['ne', 'en'] as const).filter((x) => learns(l, x))
