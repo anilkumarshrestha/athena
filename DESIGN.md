@@ -49,6 +49,11 @@ All values are WCAG-checked against `paper` (#EAF6FF). Ratios in brackets.
 | `page` | `#FFFBF0` | The story book's paper (§6.25): warm white, ink on it 14:1 |
 | `page-edge` | `#E6DCC3` | The book's page edges and the fold line |
 | `book-cover` | `#24508A` | The book's cover, showing round the open pages on wide screens |
+| `panda-fur` | `#F07A26` | Pip the red panda's orange fur (§6.27) |
+| `panda-shade` | `#D9561F` | Pip's darker orange: the stripes under the eyes |
+| `panda-cream` | `#FDEBD3` | Pip's face, ear rims and belly |
+| `panda-dark` | `#7A4022` | Pip's paws, feet, inner ears and tail rings |
+| `panda-line` | `#2A1A14` | Pip's outlines, eyes and nose |
 | `line` | `#CFE3F2` | Default 1px borders, dividers |
 | `line-strong` | `#8FB4D0` | Input borders, unseen-unit outlines, focus-adjacent |
 | `ink` | `#1E2A4A` | Primary text, story text (13:1) |
@@ -447,7 +452,7 @@ instrument readout, not a chat transcript.
 The child's page.
 
 - `card` surface, `radius-lg`, 1px `line`, max-width 720px, centered.
-- Illustration on top: 4:3, `radius-lg` top corners, `paper-sunken` placeholder while loading with a quiet 3-dot loader (no spinner, no skeleton shimmer).
+- Illustration on top: 4:3, `radius-lg` top corners, `paper-sunken` placeholder while loading with the red panda thinking (§6.27; no spinner, no skeleton shimmer).
 - Story text below in `WordToken`s, 32px padding.
 - No picture (a grown-up turned story pictures off, or drawing failed): no illustration box and no placeholder; the text starts at the top (64px top padding, clear of the badge).
 - Bottom bar: one **record button** (96px circle, `primary`, mic icon, `radius-full`) centered, with "Next" (`child-label`) on the right only after reading. Nothing else.
@@ -722,7 +727,9 @@ After the first reading of a story (UX_AUDIT §8.5, `athena/questions.py`). Chil
 ### 6.20 `SwitchReaders` (change reader, on the grown-up gate)
 
 - Replaces the lock icon on the grown-up gate before "Who's reading?" in switch mode (the child
-  tapped their picture on the child home). The gate asks every time there, not once per 10 minutes.
+  tapped their picture on the child home). The grown-up gate is never remembered for a time: once
+  answered, grown-up pages stay open only until a child's screen shows; the next way in from a
+  child's screen asks again (user 2026-11-30).
 - Left: the child reading now (last child on this device), avatar (80px, accent ring) on a 112px
   `paper-sunken` tile, `radius-lg`, tilted −6°. Middle: a dashed `line-strong` arc (3px, 8/8 dashes)
   with a 32px `card` circle holding a 16px lock. Right: the same tile tilted +6° with who could read
@@ -822,12 +829,40 @@ The story's text as pages (§6.5), so a child never has to discover that there i
   read moves to the next page. When the last word of a page that isn't the last is reached, next
   pulses (`quest-pulse`).
 
+### 6.26 `PictureHint` (where the grown-ups' way is, once)
+
+The child's picture on the home bar is the only way to change reader and reach the grown-up pages
+(through the gate; user decision 2026-11-30: no separate grown-ups button). So a grown-up knows:
+- Once per device, the first time a child's home opens, a bubble inside the bar, right under the
+  picture row and above the language switch, points up at the picture (a small triangle): "Grown-ups: tap the picture to change reader
+  or open the grown-up pages." `sun-soft`, 1px `sun-edge`, `radius-md`, `small` text in the UI
+  language (`bi()`), with a ✕. A tap on the bubble or the picture puts it away for good
+  (localStorage, read in try/catch; storage blocked: no hint).
+
+### 6.27 `RedPanda`: Pip (Athena's mascot for waiting and greeting)
+
+Pip the red panda, from the pose sheet (user, 2026-11-30): bright `panda-fur` orange, big round white
+eyes with `panda-line` pupils, a `panda-cream` face, belly and ear rims, `panda-shade` stripes under
+the eyes, `panda-dark` paws, feet, inner ears and tail rings, `panda-line` outlines, brows floating
+above the head. An inline SVG in parts, so CSS moves each one; no image file, so it shows before
+anything has loaded. Sizes `sm` 56px, `md` 120px, `lg` 180px. The eyes blink now and then.
+- **neutral** (idle): stands, breathing. The styleguide; for later use.
+- **thinking** (hint or wait): eyes up, a paw at the chin, the head tilts, thought dots rise. Every
+  wait on a child's screen (`PandaLoader`, with the old loader's label under it in `small` `ink-3`).
+- **waving** (welcome): a wink, an open smile, one arm waves. Onboarding's first screen.
+- **cheering** (success): happy closed eyes, mouth open, both arms up, hops. The Done screen.
+- **surprise** (reveal): wide eyes, a small "o" mouth, a "!" pops. For later use.
+- **sleeping** (pause): lying down, head on its paws, eyes closed, slow breathing, "z" drifting up.
+  The time-limit screen.
+- `role="status"` + `aria-label` (the label, or the mood). Reduced motion: a still pose.
+- Grown-up pages keep the quiet 3-dot `DotLoader`: adult surfaces stay calm.
+
 ## 7. Screens (composition only)
 
 | Screen | Surface | Composed from |
 |---|---|---|
 | Learner pick | Child | Avatar tiles (`lg` radius, 120px), name in `child-title`, `compact` `StageBadge` per language |
-| Child home | Child | Reading tiles with a `full` `StageBadge` per language; maths tiles keep `LevelStars` |
+| Child home | Child | The quest map (§6.14) under a floating bar: the child's picture (a small ⇄ badge: changes reader through the grown-up gate), name, today's minutes, Play; `PictureHint` (§6.26) once |
 | Story / read | Child | One screen, never scrolls: full-page `StoryCard` (`fit`, §6.5) as a book whose pages turn (`BookPages`, §6.25), `WordToken`; `StoryWait` while the story is written; then questions, then the result, one at a time |
 | Result | Child | After the questions, its own screen: praise, `LevelUpCard` when the child moved forward, `StageBadge`, `lg` `UnitChip`s that changed; pinned Read it again + one way on |
 | For grown-ups | Adult | "Children": one card per child (avatar, names, `StageBadge` per language; the card opens the parent view, a quiet "Teacher view" link beside it); "Settings": account + family code + this device in a 2-up grid (1 up on phone) |

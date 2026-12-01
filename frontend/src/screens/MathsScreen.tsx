@@ -2,7 +2,7 @@ import { ArrowLeft, ArrowRight, Check, Sparkles, Volume2, X } from 'lucide-react
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import type { components } from '../api-types'
 import { api, type Language } from '../api'
-import { DotLoader } from '../components/DotLoader'
+import { PandaLoader } from '../components/RedPanda'
 import { TimeUp } from '../components/TimeUp'
 import { TodayNext } from '../components/TodayPath'
 import { inToday, markDone } from '../today'
@@ -129,7 +129,7 @@ export function MathsScreen({ learnerId, lang, onBack }: { learnerId: string; la
       {error === 'daily_limit' ? (
         <TimeUp lang={lang} kind="play" />
       ) : error ? <p className="text-omitted">{error}</p> : null}
-      {!m && !error && <div className="flex justify-center p-12"><DotLoader label="Making a problem" /></div>}
+      {!m && !error && <div className="flex justify-center p-12"><PandaLoader label="Making a problem" /></div>}
 
       {m && (
         <article className="rounded-2xl border-2 border-b-4 border-line bg-card p-4 sm:p-6">

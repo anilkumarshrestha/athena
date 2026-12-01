@@ -1,3 +1,4 @@
+import { RedPanda } from '../components/RedPanda'
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react'
 import { useState } from 'react'
 import { api } from '../api'
@@ -127,11 +128,15 @@ export function AddLearner({ onDone, onBack }: { onDone: (learnerId: string, lan
         </div>
       </div>
 
+      {/* the first hello: the red panda waves, above the bubble so the bubble keeps its width (§6.27) */}
+      {step.key === 'hello' && <div className="mb-2 flex justify-center"><RedPanda mood="waving" size="md" label={step.en} /></div>}
       {/* the buddy asks */}
       <div className="mb-6 flex items-center gap-4">
-        <div className="size-20 shrink-0 overflow-hidden rounded-full border-4 border-sun bg-paper-sunken">
-          <img src={buddyPic} alt="" className="size-full object-cover" />
-        </div>
+        {step.key !== 'hello' && (
+          <div className="size-20 shrink-0 overflow-hidden rounded-full border-4 border-sun bg-paper-sunken">
+            <img src={buddyPic} alt="" className="size-full object-cover" />
+          </div>
+        )}
         <div className="min-w-0 flex-1 rounded-2xl bg-sun-soft px-5 py-3">
           <p className="m-0 font-story-ne text-child-label font-bold">{step.key === 'done' && a.nameNe ? `${a.nameNe}, ${step.ne}` : step.ne}</p>
           <p className="m-0 text-body text-ink-2">{step.en}</p>

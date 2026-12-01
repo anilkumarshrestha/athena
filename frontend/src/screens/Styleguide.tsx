@@ -12,6 +12,9 @@ import { SpeakButton } from '../components/SpeakButton'
 import { phraseUrl } from '../speech'
 import { TodayPath } from '../components/TodayPath'
 import { QuestionCard } from '../components/QuestionCard'
+import { PandaLoader, RedPanda } from '../components/RedPanda'
+import { TimeUp } from '../components/TimeUp'
+import { PictureHint } from '../components/PictureHint'
 import { QuestPath } from '../components/QuestPath'
 import { FriendsInput } from '../components/FriendsInput'
 import { ClapIcon } from '../components/ClapIcon'
@@ -362,6 +365,33 @@ export function Styleguide() {
             </Panel>
           ))}
         </div>
+      </Section>
+
+      <Section id="red-panda" title="RedPanda (§6.27)">
+        <Panel label="Pip: neutral, thinking (every wait on a child screen), waving (onboarding hello), cheering (Done), surprise, sleeping (time limit); sm / md / lg">
+          <div className="flex flex-wrap items-end gap-6">
+            {(['neutral', 'thinking', 'waving', 'cheering', 'surprise', 'sleeping'] as const).map((m) => (
+              <div key={m} className="flex flex-col items-center gap-2">
+                <div className="flex items-end gap-3">
+                  <RedPanda mood={m} size="sm" />
+                  <RedPanda mood={m} size="md" />
+                  <RedPanda mood={m} size="lg" />
+                </div>
+                <span className="text-small text-ink-3">{m}</span>
+              </div>
+            ))}
+            <PandaLoader label="Writing your story" />
+          </div>
+        </Panel>
+        <Panel label="TimeUp: the parent's daily limit, the red panda asleep">
+          <div className="max-w-story"><TimeUp lang="en" /></div>
+        </Panel>
+      </Section>
+
+      <Section id="picture-hint" title="PictureHint (§6.26)">
+        <Panel label="once per device, under the child's home bar, pointing up at the picture">
+          <PictureHint onDone={() => {}} />
+        </Panel>
       </Section>
 
       <Section id="book" title="StoryCard as a book: BookPages (§6.25)">

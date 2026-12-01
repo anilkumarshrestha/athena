@@ -4,7 +4,7 @@ import type { components } from '../api-types'
 import { api, type Language } from '../api'
 import { useRecorder } from '../hooks/useRecorder'
 import { sfx } from '../sound'
-import { DotLoader } from './DotLoader'
+import { PandaLoader } from './RedPanda'
 
 type WordHelp = components['schemas']['WordHelpOut']
 
@@ -117,7 +117,7 @@ export function ReteachPanel({
       </button>
 
       {!help ? (
-        <DotLoader />
+        <PandaLoader size="sm" />
       ) : (
         <div className="flex flex-col items-center gap-4">
           {trigger !== 'tap' && (
@@ -128,7 +128,7 @@ export function ReteachPanel({
           {/* See it: a picture for concrete nouns (cached per word) */}
           {open.includes('picture') && help.picture_url && pic !== 'none' && (
             <div className="flex size-28 items-center justify-center overflow-hidden rounded-2xl border-2 border-line bg-paper-sunken">
-              {pic === 'loading' && <DotLoader label="Drawing" />}
+              {pic === 'loading' && <PandaLoader size="sm" label="Drawing" />}
               <img
                 src={help.picture_url}
                 alt=""
@@ -190,7 +190,7 @@ export function ReteachPanel({
           </div>
 
           <div aria-live="polite" className="min-h-8 text-child-label font-semibold">
-            {retry === 'checking' && <DotLoader label="Checking" />}
+            {retry === 'checking' && <PandaLoader size="sm" label="Checking" />}
             {retry === 'yes' && <span className="text-selfcorrected">✓ {isNe ? 'राम्रो!' : 'Well done!'}</span>}
             {retry === 'again' && (
               <span className="text-ink-2">{isNe ? 'अर्को तरिकाले हेरौँ।' : "Let's try another way."}</span>

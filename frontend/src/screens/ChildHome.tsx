@@ -1,7 +1,8 @@
-import { Gamepad2, VolumeX } from 'lucide-react'
+import { ArrowLeftRight, Gamepad2, VolumeX } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { markPictureHintSeen, PictureHint, pictureHintSeen } from '../components/PictureHint'
 import { api, type Language, type Learner, type Quest } from '../api'
-import { DotLoader } from '../components/DotLoader'
+import { PandaLoader } from '../components/RedPanda'
 import { LevelStars } from '../components/LevelStars'
 import { QuestPath } from '../components/QuestPath'
 import { accentOf, gainedStar, goalOf, learns, setLastLearner, showsLevelNumbers } from '../learner'
@@ -23,6 +24,8 @@ export function ChildHome({ learnerId, onSwitch }: { learnerId: string; onSwitch
   const [error, setError] = useState<string | null>(null)
   const [newStar, setNewStar] = useState<{ lang: 'ne' | 'en'; stars: number } | null>(null)
   const [lang, setLang] = useState<Language | null>(null)
+  const [hint, setHint] = useState(() => !pictureHintSeen())
+  const closeHint = () => (markPictureHintSeen(), setHint(false))
   const [quest, setQuest] = useState<Quest | null>(null)
   // the floating top bar's height: the map leaves this much room above its first stop
   const bar = useRef<HTMLDivElement | null>(null)
@@ -64,7 +67,7 @@ export function ChildHome({ learnerId, onSwitch }: { learnerId: string; onSwitch
   }, [learnerId, lang])
 
   if (error) return <p className="p-8 text-omitted">{error}</p>
-  if (!l || !lang) return <div className="p-8"><DotLoader /></div>
+  if (!l || !lang) return <div className="flex min-h-dvh items-center justify-center p-8"><PandaLoader /></div>
 
   const a = accentOf(l.id)
   const goal = goalOf(l)
@@ -77,17 +80,24 @@ export function ChildHome({ learnerId, onSwitch }: { learnerId: string; onSwitch
       {quest ? (
         <QuestPath quest={quest} lang={lang} avatarUrl={l.avatar_url} numbers={showsLevelNumbers(l)} today={todayOf(l)} learnerId={l.id} topInset={barH} />
       ) : (
-        <div className="p-8 pt-40"><DotLoader /></div>
+        <div className="p-8 pt-40"><PandaLoader /></div>
       )}
 
       <div className="pointer-events-none absolute inset-x-0 top-0 z-20 px-3 pt-3 md:px-8">
-      <div ref={bar} className="pointer-events-auto mx-auto flex max-w-story flex-col gap-2 rounded-2xl border-2 border-line bg-card p-2 shadow-float">
+      <div ref={bar} className="mx-auto max-w-story">
+      <div className="pointer-events-auto flex flex-col gap-2 rounded-2xl border-2 border-line bg-card p-2 shadow-float">
       <header className="flex items-center gap-3">
         {/* The child's own picture, top-left (UX_AUDIT §8.1). Changing who reads goes through the
             grown-up gate, so siblings don't read on each other's profile. */}
-        <button type="button" onClick={onSwitch} aria-label={bi('अर्को पढ्ने (ठूला मान्छे)', 'Change reader (grown-ups)')}
-          className={`size-tap-core shrink-0 overflow-hidden rounded-full border-4 bg-card ${a.ring}`}>
-          <img src={l.avatar_url} alt="" className="size-full object-cover" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
+        <button type="button" onClick={() => (closeHint(), onSwitch())} aria-label={bi('अर्को पढ्ने (ठूला मान्छे)', 'Change reader (grown-ups)')}
+          className={`relative size-tap-core shrink-0 rounded-full border-4 bg-card ${a.ring}`}>
+          <span className="block size-full overflow-hidden rounded-full">
+            <img src={l.avatar_url} alt="" className="size-full object-cover" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
+          </span>
+          {/* ⇄: a grown-up can see the picture does something (change reader, through the gate) */}
+          <span aria-hidden className="absolute -bottom-1 -right-1 flex size-6 items-center justify-center rounded-full border border-line-strong bg-card text-ink-2">
+            <ArrowLeftRight size={14} strokeWidth={2.5} />
+          </span>
         </button>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
@@ -113,6 +123,9 @@ export function ChildHome({ learnerId, onSwitch }: { learnerId: string; onSwitch
           <Gamepad2 size={36} />
         </a>
       </header>
+      {/* once per device: where the grown-ups' way is. Right under the picture, above the language
+          switch, so its point lands on the picture whatever is below */}
+      {hint && <PictureHint onDone={closeHint} />}
 
 
       {/* a child learning both languages: one path each */}
@@ -134,6 +147,7 @@ export function ChildHome({ learnerId, onSwitch }: { learnerId: string; onSwitch
         </p>
       )}
 
+      </div>
       </div>
       </div>
     </main>

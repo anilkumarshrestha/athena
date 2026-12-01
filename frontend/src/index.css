@@ -27,6 +27,11 @@
   --color-page: #FFFBF0; /* §6.25 the story book's paper */
   --color-page-edge: #E6DCC3;
   --color-book-cover: #24508A;
+  --color-panda-fur: #F07A26; /* §6.27 Pip the red panda */
+  --color-panda-shade: #D9561F;
+  --color-panda-cream: #FDEBD3;
+  --color-panda-dark: #7A4022;
+  --color-panda-line: #2A1A14;
   --color-line: #CFE3F2;
   --color-line-strong: #8FB4D0;
   --color-ink: #1E2A4A;
@@ -210,6 +215,21 @@
   box-shadow: -1px 0 0 var(--color-page-edge), -3px 0 0 var(--color-page), -4px 0 0 var(--color-page-edge),
     -6px 0 0 var(--color-page), -7px 0 0 var(--color-page-edge);
 }
+/* §6.27 the red panda: each part turns round its own point (set inline: transform-origin, view-box) */
+@keyframes panda-tilt { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(5deg); } }
+@keyframes panda-chin { 0%, 100% { transform: rotate(140deg); } 50% { transform: rotate(133deg); } }
+@keyframes panda-think-dot { 0%, 15% { opacity: 0; transform: translateY(4px); } 40%, 70% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-4px); } }
+@keyframes panda-hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-12px); } 60% { transform: translateY(-12px); } }
+@keyframes panda-arm-up-l { 0%, 100% { transform: rotate(116deg); } 50% { transform: rotate(136deg); } }
+@keyframes panda-arm-up-r { 0%, 100% { transform: rotate(-116deg); } 50% { transform: rotate(-136deg); } }
+@keyframes panda-wave { 0%, 100% { transform: rotate(-145deg); } 50% { transform: rotate(-105deg); } }
+@keyframes panda-sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+@keyframes panda-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.035); } }
+@keyframes panda-doze { 0%, 100% { transform: rotate(8deg); } 50% { transform: rotate(10deg); } }
+@keyframes panda-z { 0% { opacity: 0; transform: translate(0, 0); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(12px, -26px); } }
+@keyframes panda-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+@keyframes panda-pop { 0%, 100% { opacity: 0; transform: scale(0.4); } 20%, 70% { opacity: 1; transform: scale(1); } }
+@keyframes panda-tail { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
 @keyframes quest-shake {
   0%, 100% { transform: translateX(0); }
   25% { transform: translateX(-6px); }

@@ -2,7 +2,7 @@ import { ArrowLeft, BookOpen, Calculator } from 'lucide-react'
 import { ClapIcon } from '../components/ClapIcon'
 import { useEffect, useState, type ReactNode } from 'react'
 import { api, type Learner } from '../api'
-import { DotLoader } from '../components/DotLoader'
+import { PandaLoader } from '../components/RedPanda'
 import { LevelStars } from '../components/LevelStars'
 import { SpeakButton } from '../components/SpeakButton'
 import { StageBadge } from '../components/StageBadge'
@@ -30,7 +30,7 @@ export function PlayScreen({ learnerId, onBack }: { learnerId: string; onBack: (
   const lang = l && (uiLang() === 'en' || l.profile.languages === 'en') ? 'en' : 'ne'
   const line = phraseUrl(lang, 'play_title')
   useSayOnShow(l && line)
-  if (!l) return <div className="p-8"><DotLoader /></div>
+  if (!l) return <div className="flex min-h-dvh items-center justify-center p-8"><PandaLoader /></div>
 
   const a = accentOf(l.id)
   const langs = (['ne', 'en'] as const).filter((x) => learns(l, x))
