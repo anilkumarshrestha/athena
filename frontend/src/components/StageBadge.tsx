@@ -45,7 +45,7 @@ export function StageBadge({
   className?: string
   numbers?: boolean // level numbers only for ages 9+ (learner.showsLevelNumbers)
 }) {
-  const label = `Reading level ${stage.n} of 10, ${stage.mastered} of ${stage.total} ${lang === 'ne' ? 'letters' : 'sounds'}`
+  const label = say(lang, `पढाइ तह १० मध्ये ${neNum(stage.n)}, ${stage.total} मध्ये ${stage.mastered} अक्षर`, `Reading level ${stage.n} of 10, ${stage.mastered} of ${stage.total} ${lang === 'ne' ? 'letters' : 'sounds'}`)
   if (variant === 'compact') {
     return (
       <span

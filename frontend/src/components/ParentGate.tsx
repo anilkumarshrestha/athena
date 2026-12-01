@@ -73,7 +73,7 @@ export function ParentGate({ children, onBack, art }: { children: ReactNode; onB
         <p className="m-0 text-h2 font-bold tracking-wide">{code.map((d) => WORDS[d]).join(', ')}</p>
         <form onSubmit={(e) => (e.preventDefault(), check())} className="flex gap-2">
           <input value={value} onChange={(e) => setValue(e.target.value.replace(/\D/g, '').slice(0, 4))} inputMode="numeric"
-            aria-label="The four numbers as digits" autoFocus placeholder="····"
+            aria-label={bi('चारवटा सङ्ख्या अङ्कमा', 'The four numbers as digits')} autoFocus placeholder="····"
             className="min-h-14 w-36 rounded-lg border-2 border-line-strong bg-card px-3 text-center font-mono text-stat focus-visible:border-primary" />
           <button type="submit" className="min-h-14 rounded-md bg-primary px-5 text-body font-bold text-on-primary">OK</button>
         </form>

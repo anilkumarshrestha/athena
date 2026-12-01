@@ -2,14 +2,14 @@ import { CalendarCheck, CalendarPlus, Clock, Download, MessageCircle, TrendingUp
 import { useEffect, useRef, useState } from 'react'
 import { api, type Growth, type Language, type Learner } from '../api'
 import { addPlanToGoogle, preloadGoogle } from '../googleCalendar'
-import { bi } from '../ui'
+import { bi, uiLang } from '../ui'
 import { WeekDays, weekDays } from './WeekDays'
 
 // DESIGN.md §6.16 (UX_AUDIT P1, §8.3): what a parent sees first. Has my child grown, against the
 // plan we made, and one thing to do with them today. Adult surface: radius-md, 1px borders, numbers
 // in mono with tabular figures; one series in the line (DESIGN §2 dataviz).
 
-const fmtDate = (s: number | null) => (s ? new Date(s * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '')
+const fmtDate = (s: number | null) => (s ? new Date(s * 1000).toLocaleDateString(uiLang() === 'ne' ? 'ne-NP' : undefined, { day: 'numeric', month: 'short' }) : '')
 
 function Delta({ label, from, to, unit = '' }: { label: string; from: number | string; to: number | string; unit?: string }) {
   const up = typeof from === 'number' && typeof to === 'number' ? Math.round((to - from) * 10) / 10 : 0
@@ -34,7 +34,7 @@ function LevelLine({ g }: { g: Growth }) {
   return (
     <figure className="m-0 mt-3">
       <svg viewBox={`-2 -2 ${W + 4} ${H + 4}`} preserveAspectRatio="none" className="h-16 w-full" role="img"
-        aria-label={`Reading level from ${pts[0].level} to ${pts[pts.length - 1].level} over ${pts.length} days`}>
+        aria-label={bi(`${pts.length} दिनमा पढाइ तह ${pts[0].level} बाट ${pts[pts.length - 1].level}`, `Reading level from ${pts[0].level} to ${pts[pts.length - 1].level} over ${pts.length} days`)}>
         <polyline points={pts.map((p, i) => `${x(i)},${y(p.level)}`).join(' ')} fill="none" className="stroke-primary" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
         {pts.map((p, i) => <circle key={p.day} cx={x(i)} cy={y(p.level)} r={1.6} className="fill-primary" />)}
       </svg>
@@ -83,7 +83,7 @@ export function GrowthCard({ learnerId, lang }: { learnerId: string; lang: Langu
                 <span>{bi(`मिनेटमा ${speed} शब्द`, `${speed} words a minute`)}</span>
                 <span className="text-ink-3">{bi(`मार्गदर्शन: ${g.benchmark}`, `Guide: ${g.benchmark}`)}</span>
               </div>
-              <div className="h-2 overflow-hidden rounded-full bg-line" role="img" aria-label={`${speed} of ${g.benchmark} words a minute`}>
+              <div className="h-2 overflow-hidden rounded-full bg-line" role="img" aria-label={bi(`मिनेटमा ${g.benchmark} मध्ये ${speed} शब्द`, `${speed} of ${g.benchmark} words a minute`)}>
                 <div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(100, (speed / g.benchmark) * 100)}%` }} />
               </div>
               <p className="m-0 mt-1 text-caption text-ink-3">
@@ -110,7 +110,7 @@ const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${St
 
 /** The parent's plan (days a week, a usual time or their own), the week so far, and a calendar
  * reminder: straight into Google Calendar when signed in with Google, else (and always) a .ics file. */
-export function PlanCard({ learner, lang }: { learner: Learner; lang: Language }) {
+export function PlanCard({ learner }: { learner: Learner }) {
   const [days, setDays] = useState(Number(learner.settings.days_per_week ?? 5))
   const [time, setTime] = useState(Number(learner.settings.reading_time ?? 18 * 60 + 30))
   const [custom, setCustom] = useState(() => !TIMES.some((t) => t.m === time))
@@ -151,7 +151,7 @@ export function PlanCard({ learner, lang }: { learner: Learner; lang: Language }
         {bi(`यो हप्ता ${days} मध्ये ${read} दिन पढ्यो।`, `This week: ${read} of ${days} planned days.`)}{' '}
         {bi('छोटो र नियमित पढाइ सबैभन्दा राम्रो।', 'Short and regular works best.')}
       </p>
-      <div className="mb-3"><WeekDays readAt={learner.read_at ?? []} lang={lang} size="sm" /></div>
+      <div className="mb-3"><WeekDays readAt={learner.read_at ?? []} lang={uiLang()} size="sm" /></div>
       <div className="mb-2 text-small font-semibold">{bi('हप्तामा कति दिन', 'Days a week')}</div>
       <div className="mb-3 flex flex-wrap gap-2">
         {[3, 4, 5, 6, 7].map((d) => (

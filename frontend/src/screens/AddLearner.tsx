@@ -5,7 +5,7 @@ import { api } from '../api'
 import { SpeakButton } from '../components/SpeakButton'
 import { sfx } from '../sound'
 import { phraseUrl, useSayOnShow, type PhraseKey } from '../speech'
-import { one, uiLang } from '../ui'
+import { bi, uiLang } from '../ui'
 import { UiLangSwitch } from '../components/UiLangSwitch'
 import { ACTIVITIES, AGES, ANIMALS, AVATARS, FOODS, GENDERS, LANGS, SETTINGS, pic, type Create, type Friend, type Tile } from '../profileChoices'
 import { FriendsInput, cleanFriends, friendsOk } from '../components/FriendsInput'
@@ -172,7 +172,7 @@ export function AddLearner({ onDone, onBack }: { onDone: (learnerId: string, lan
 
       {step.key === 'hello' && (
         <button type="button" onClick={next} className="flex min-h-16 w-full items-center justify-center gap-2 rounded-xl border-b-4 border-primary-hover bg-primary text-child-label font-bold text-on-primary active:translate-y-1">
-          {one("सुरु गरौँ", "Start")} <ArrowRight size={26} />
+          {bi("सुरु गरौँ", "Start")} <ArrowRight size={26} />
         </button>
       )}
 
@@ -180,22 +180,22 @@ export function AddLearner({ onDone, onBack }: { onDone: (learnerId: string, lan
         <>
           <div className="mb-6 grid gap-4 sm:grid-cols-2">
             <label className="block">
-              <span className={`mb-2 block text-h3 font-semibold ${script}`}>{one('नाम (अङ्ग्रेजीमा)', 'Name (English)')}</span>
+              <span className={`mb-2 block text-h3 font-semibold ${script}`}>{bi('नाम (अङ्ग्रेजीमा)', 'Name (English)')}</span>
               <input className={`${input} font-story-en`} value={a.nameEn} onChange={(e) => setA((x) => ({ ...x, nameEn: e.target.value }))}
                 onBlur={nepali.onEnglishBlur} placeholder="Sita" maxLength={20} />
             </label>
             <label className="block">
-              <span className={`mb-2 block text-h3 font-semibold ${script}`}>{one('नाम (नेपालीमा)', 'Name (Nepali)')}</span>
+              <span className={`mb-2 block text-h3 font-semibold ${script}`}>{bi('नाम (नेपालीमा)', 'Name (Nepali)')}</span>
               <input className={`${input} font-story-ne`} value={a.nameNe} onChange={(e) => setA((x) => ({ ...x, nameNe: e.target.value }))} placeholder="सीता" lang="ne" maxLength={20} />
-              <NepaliNameNote pending={nepali.pending} filled={nepali.filled} single />
+              <NepaliNameNote pending={nepali.pending} filled={nepali.filled} />
             </label>
           </div>
           <button type="button" disabled={!nameOk} onClick={next}
             className="flex min-h-16 w-full items-center justify-center gap-2 rounded-xl border-b-4 border-primary-hover bg-primary text-child-label font-bold text-on-primary active:translate-y-1 disabled:border-ink-3 disabled:bg-ink-4">
-            {one("अगाडि", "Next")} <ArrowRight size={26} />
+            {bi("अगाडि", "Next")} <ArrowRight size={26} />
           </button>
           <p className={`m-0 mt-2 text-small text-ink-3 ${script}`}>
-            {one('पहिलो नाम मात्र। अङ्ग्रेजीमा (A–Z) लेख्नुहोस्; नेपाली हिज्जे आफैँ भरिन्छ, एक पटक जाँच्नुहोस्।',
+            {bi('पहिलो नाम मात्र। अङ्ग्रेजीमा (A–Z) लेख्नुहोस्; नेपाली हिज्जे आफैँ भरिन्छ, एक पटक जाँच्नुहोस्।',
               'First name only. Type it in English (A–Z); the Nepali spelling is filled in for you to check.')}
           </p>
         </>
@@ -207,11 +207,11 @@ export function AddLearner({ onDone, onBack }: { onDone: (learnerId: string, lan
           <div className="mt-6 flex items-center gap-3">
             <button type="button" onClick={() => { setA({ ...a, friends: [] }); next() }}
               className="flex min-h-tap-core items-center rounded-xl px-4 text-child-label font-semibold text-ink-2 hover:bg-paper-sunken">
-              {one('छोडौँ', 'Skip')}
+              {bi('छोडौँ', 'Skip')}
             </button>
             <button type="button" disabled={!friendsOk(a.friends)} onClick={next}
               className="flex min-h-16 flex-1 items-center justify-center gap-2 rounded-xl border-b-4 border-primary-hover bg-primary text-child-label font-bold text-on-primary active:translate-y-1 disabled:border-ink-3 disabled:bg-ink-4">
-              {one("अगाडि", "Next")} <ArrowRight size={26} />
+              {bi("अगाडि", "Next")} <ArrowRight size={26} />
             </button>
           </div>
         </>
@@ -240,7 +240,7 @@ export function AddLearner({ onDone, onBack }: { onDone: (learnerId: string, lan
       {tiles && chosen && (
         <div className="mt-4 flex justify-end">
           <button type="button" onClick={next} className="flex min-h-tap-core items-center gap-2 rounded-xl px-4 text-child-label font-semibold text-primary">
-            {one("अगाडि", "Next")} <ArrowRight size={24} />
+            {bi("अगाडि", "Next")} <ArrowRight size={24} />
           </button>
         </div>
       )}
@@ -252,13 +252,13 @@ export function AddLearner({ onDone, onBack }: { onDone: (learnerId: string, lan
           )}
           <ul className="m-0 mb-6 grid list-none grid-cols-2 gap-2 p-0 text-small text-ink-2 sm:grid-cols-3">
             {[
-              [one('नाम', 'Name'), ne ? a.nameNe : a.nameEn],
-              [one('जनावर', 'Animal'), ANIMALS.find((x) => x.id === a.animal)?.[lang]],
-              [one('खाना', 'Food'), FOODS.find((x) => x.id === a.food)?.[lang]],
-              [one('मन पर्ने काम', 'Loves'), ACTIVITIES.find((x) => x.id === a.activity)?.[lang]],
-              [one('साथी', 'Friends'), cleanFriends(a.friends).map((f) => (ne ? f.name_ne || f.name_en : f.name_en || f.name_ne)).join(', ')],
-              [one('भाषा', 'Learning'), LANGS.find((x) => x.id === a.languages)?.[lang]],
-              [one('लक्ष्य', 'Daily time'), GOALS.find((x) => x.id === a.goal)?.[lang]],
+              [bi('नाम', 'Name'), ne ? a.nameNe : a.nameEn],
+              [bi('जनावर', 'Animal'), ANIMALS.find((x) => x.id === a.animal)?.[lang]],
+              [bi('खाना', 'Food'), FOODS.find((x) => x.id === a.food)?.[lang]],
+              [bi('मन पर्ने काम', 'Loves'), ACTIVITIES.find((x) => x.id === a.activity)?.[lang]],
+              [bi('साथी', 'Friends'), cleanFriends(a.friends).map((f) => (ne ? f.name_ne || f.name_en : f.name_en || f.name_ne)).join(', ')],
+              [bi('भाषा', 'Learning'), LANGS.find((x) => x.id === a.languages)?.[lang]],
+              [bi('लक्ष्य', 'Daily time'), GOALS.find((x) => x.id === a.goal)?.[lang]],
             ].filter(([, v]) => v).map(([k, v]) => (
               <li key={k} className={`rounded-lg border border-line bg-card px-3 py-2 ${script}`} lang={lang}>
                 <span className="text-ink-3">{k}: </span><span className="text-ink">{v}</span>
@@ -268,7 +268,7 @@ export function AddLearner({ onDone, onBack }: { onDone: (learnerId: string, lan
           {error && <p className="mb-4 text-body text-omitted">{error}</p>}
           <button type="button" disabled={saving || !nameOk} onClick={finish}
             className="flex min-h-16 w-full items-center justify-center gap-2 rounded-xl border-b-4 border-primary-hover bg-primary text-child-label font-bold text-on-primary active:translate-y-1 disabled:bg-ink-4">
-            {saving ? '…' : one('अक्षर खेल सुरु गरौँ', 'Start the letter game')} <ArrowRight size={26} />
+            {saving ? '…' : bi('अक्षर खेल सुरु गरौँ', 'Start the letter game')} <ArrowRight size={26} />
           </button>
         </>
       )}

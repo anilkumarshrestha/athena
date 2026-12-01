@@ -1,11 +1,18 @@
 import type { Language } from '../api'
 import { chartRows, KIND_LABEL, type UnitState } from '../units'
 import { UnitChip } from './UnitChip'
+import { bi } from '../ui'
 
 // DESIGN.md §6.3: the learner's mastery set laid out like the classroom
 // varnamala chart (Nepali) or the phonics sequence (English).
 
 const LEGEND: UnitState[] = ['mastered', 'practicing', 'unseen', 'excluded']
+const LEGEND_LABEL: Record<UnitState, { ne: string; en: string }> = {
+  mastered: { ne: 'सिकिसकेको', en: 'mastered' },
+  practicing: { ne: 'अभ्यास गर्दै', en: 'practicing' },
+  unseen: { ne: 'अझै नदेखेको', en: 'unseen' },
+  excluded: { ne: 'हटाइएको', en: 'excluded' },
+}
 
 export function MasteryGrid({
   lang,
@@ -45,7 +52,7 @@ export function MasteryGrid({
           <div className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-mono text-ink-2 tabular-nums">
             {[...totals].map(([k, [have, all]]) => (
               <span key={k}>
-                {have} / {all} {KIND_LABEL[k]}
+                {have} / {all} {KIND_LABEL[k] ? bi(KIND_LABEL[k].ne, KIND_LABEL[k].en) : ''}
               </span>
             ))}
           </div>
@@ -64,7 +71,7 @@ export function MasteryGrid({
                           : 'border-line bg-paper-sunken'
                   }`}
                 />
-                {s}
+                {bi(LEGEND_LABEL[s].ne, LEGEND_LABEL[s].en)}
               </li>
             ))}
           </ul>
