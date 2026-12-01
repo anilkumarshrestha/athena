@@ -15,6 +15,7 @@ import hashlib
 import threading
 import re
 import time
+import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Literal
 
@@ -44,6 +45,53 @@ from athena.names import devanagari_name
 log = logging.getLogger("athena")
 app = FastAPI(title="Athena")
 app.add_middleware(families.FamilyMiddleware)  # every /api call belongs to one family (athena/family.py)
+INSTANCE = uuid.uuid4().hex[:8]  # this process: which Cloud Run instance served a request (scripts/scalecheck.py)
+
+
+HOUSEKEEP_EVERY_S = 600
+_last_housekeep = time.monotonic()
+
+
+THREADS = 100  # above Cloud Run's --concurrency (80), so it is the real cap
+_threads_set = False
+
+
+@app.middleware("http")
+async def instance_header(request: Request, call_next):
+    global _last_housekeep, _threads_set
+    if not _threads_set:  # sync routes wait on Gemini/STT in threads; anyio's default is 40
+        import anyio.to_thread
+
+        anyio.to_thread.current_default_thread_limiter().total_tokens = THREADS
+        _threads_set = True
+    if time.monotonic() - _last_housekeep > HOUSEKEEP_EVERY_S:
+        _last_housekeep = time.monotonic()
+        _pool.submit(_housekeep)  # off the request path
+    response = await call_next(request)
+    response.headers["X-Athena-Instance"] = INSTANCE
+    return response
+
+
+def _housekeep(now: float | None = None) -> None:
+    """Keep a long-lived instance's memory flat (Cloud Run: the disk is memory too).
+    Everything dropped is in Firestore / history, or can be made again."""
+    from athena import diskcache, gloss, names, narration
+    from athena.agents import coach
+
+    now = now or time.time()
+    try:
+        store.prune(now)
+        for table, keep in ((_maths, MATHS_KEEP_S), (_teach, MATHS_KEEP_S), (_prefetch, PREFETCH_TTL_S)):
+            for k, v in list(table.items()):
+                at = v["at"] if isinstance(v, dict) else v[0]
+                if now - at > keep:
+                    table.pop(k, None)
+        coach.prune()
+        diskcache.trim([tts.CACHE, narration.TIMING_CACHE, gloss.CACHE, names.CACHE],
+                       settings().cache_max_mb * 1_000_000)
+    except Exception:  # noqa: BLE001 - housekeeping never breaks anything
+        log.exception("housekeeping failed")
+
 _pool = ThreadPoolExecutor(max_workers=8)
 story_limit = RateLimit(per_ip=6, global_=40)
 STORY_BUDGET_S = 20  # a child should not wait longer; past it the verified fallback is served
@@ -339,8 +387,10 @@ def story_out(s: Story) -> StoryOut:
 
 
 @app.get("/api/health")
-def health() -> dict:
-    return {"ok": True}
+def health(request: Request) -> dict:
+    """client: the address rate limits count for this caller (a deploy check: send a made-up
+    X-Forwarded-For and this must still be your own address)."""
+    return {"ok": True, "client": RateLimit.client_ip(request)}
 
 
 family_limit = RateLimit(per_ip=20, global_=300, window_s=3600)  # new families (demo copies) per hour
@@ -950,15 +1000,23 @@ def _publish(learner: Learner, language: Language, result, image_future) -> Stor
 
     image_future.add_done_callback(_done)
     _pool.submit(_prespeak, language, result.sentences, result.title)  # tapped words + "read to me" play instantly
-    # questions for after the reading, written while the child reads (athena/questions.py)
-    if result.outcome not in ("wordlist", "letters") and result.sentences:
-        from athena.questions import n_for_age, questions_for
-
-        # options are words; a picture only for a word this child can't read yet
-        v = verifier_for(language, allowed(learner.units[language]))
-        story.questions = _pool.submit(questions_for, language, result.title, result.sentences,
-                                       n_for_age(learner.profile.get("age")), readable=lambda w: v.verify(w).ok)
+    _start_questions(story, learner)
     return story
+
+
+def _start_questions(story: Story, learner: Learner) -> None:
+    """Questions for after the reading, written while the child reads (athena/questions.py).
+    Saved with the story when ready, so every instance asks the same ones."""
+    result = story.result
+    if result.outcome in ("wordlist", "letters") or not result.sentences:
+        return
+    from athena.questions import n_for_age, questions_for
+
+    # options are words; a picture only for a word this child can't read yet
+    v = verifier_for(story.language, allowed(learner.units[story.language]))
+    story.questions = _pool.submit(questions_for, story.language, result.title, result.sentences,
+                                   n_for_age(learner.profile.get("age")), readable=lambda w: v.verify(w).ok)
+    story.questions.add_done_callback(lambda _f: store.put_story(story, ("questions",)))
 
 
 def _prespeak(language: str, sentences: list[str], title: str | None = None) -> None:
@@ -1117,6 +1175,7 @@ def read_session(
     s.readings.append(a)
     stopped = {int(x) for x in paused.split(",") if x.strip().isdigit() and int(x) < len(a.words)}
     discount_hesitant(s.language, a, stopped, names)  # slow-but-right: no mastery credit (neutral)
+    store.put_story(s, ("readings",))  # close may land on another instance
     store.history.append(
         s.learner_id,
         {
@@ -1154,7 +1213,7 @@ def _used_today(learner: Learner) -> int:
     from athena.maths_progress import maths_seconds_today
 
     now = time.time()
-    open_started = [s.created_at for s in store.stories.values() if s.learner_id == learner.id and s.changes is None]
+    open_started = [s.created_at for s in store.open_stories(learner.id)]
     maths_s = maths_seconds_today(store.history.maths(learner.id), now, _same_day)
     return used_minutes_today(learner.sessions, open_started, now) + round(maths_s / 60)
 
@@ -1172,6 +1231,16 @@ def close_session(req: CloseRequest) -> CloseOut:
         raise HTTPException(409, "session already closed")
     if not s.readings:
         raise HTTPException(400, "no reading to score yet")
+    if not store.claim_close(s):  # a second "done", on any instance: the reading counts once
+        raise HTTPException(409, "session already closed")
+    try:
+        return _close(s, learner)
+    except Exception:
+        store.release_close(s)
+        raise
+
+
+def _close(s: Story, learner: Learner) -> CloseOut:
     a = s.readings[-1]
     lang, units = s.language, learner.units[s.language]
     stage_before = stage_out(lang, units)
@@ -1195,6 +1264,7 @@ def close_session(req: CloseRequest) -> CloseOut:
             changes.append(Change(sig, "unseen", "practicing"))
 
     s.changes = changes
+    store.put_story(s, ("changes",))
     learner.sessions.append(
         {
             "at": time.time(),
@@ -1574,6 +1644,8 @@ def close_letters(learner_id: str, req: LetterCheckIn) -> CloseOut:
     lang, units = req.language, learner.units[req.language]
     if not req.results or any(not re.fullmatch(r"[cmkgw]:[^\s/]{1,8}", u) for u in req.results):
         raise HTTPException(400, "results must be unit signatures")
+    if len(req.results) > 50 or any(u not in units for u in req.results):
+        raise HTTPException(400, "results must be this child's letters")
     correct = {u: 1 for u, ok in req.results.items() if ok}
     errors = {u: 1 for u, ok in req.results.items() if not ok}
     stage_before = stage_out(lang, units)
@@ -1876,23 +1948,28 @@ def _maths_prefer(learner: Learner, language: Language) -> tuple[str, ...]:
 
 
 def _maths_get(pid: str) -> dict | None:
-    """An open problem: from memory, else rebuilt from the learner's history (Cloud Run may
-    have restarted or scaled to zero since it was shown). The pid carries the learner id."""
+    """An open problem. The problem itself from memory, else from its history event (Cloud Run
+    may have restarted, or shown it on another instance). Tries and solved come from its answer
+    events too, so answers given on any instance count: memory alone can be behind."""
     from athena.maths import Problem
 
-    if m := _maths.get(pid):
-        return m if store.get_learner(m["learner"]) else None  # another family's problem: not found
     learner_id = pid.rsplit("-", 1)[0]
     if "-" not in pid or not store.get_learner(learner_id):
-        return None
-    r = next((r for r in store.history.maths(learner_id) if r["id"] == pid), None)
-    if not r:
-        return None
-    prob = Problem(r["lang"], r["a"], r["b"], r["op"], noun="", sentences=r["sentences"], source=r["source"])
-    m = {"learner": learner_id, "problem": prob, "tries": len(r["answers"]), "solved": r["solved"], "at": r["at"],
-         "cat": r.get("cat_answer")}
-    with _maths_lock:
-        _maths[pid] = m
+        return None  # unknown, or another family's problem: not found
+    events = store.history.round_events(learner_id, pid)
+    m = _maths.get(pid)
+    if m is None:
+        r = next((e for e in events if e.get("type") == "maths"), None)
+        if not r:
+            return None
+        prob = Problem(r["lang"], r["a"], r["b"], r["op"], noun="", sentences=r["sentences"], source=r["source"])
+        m = {"learner": learner_id, "problem": prob, "tries": 0, "solved": False, "at": r["at"],
+             "cat": r.get("cat_answer")}
+        with _maths_lock:
+            m = _maths.setdefault(pid, m)
+    answers = [e for e in events if e.get("type") == "maths_answer"]
+    m["tries"] = max(m["tries"], len(answers))
+    m["solved"] = m["solved"] or any(e.get("correct") for e in answers)
     return m
 
 
@@ -1996,7 +2073,8 @@ def _maths_record(pid: str, m: dict, answer: int) -> MathsResult:
                                         "answer": req.answer, "correct": correct, "try": m["tries"], "secs": secs})
     change = None
     learner = store.get_learner(m["learner"])
-    if learner and m["tries"] == 1:  # the level follows first tries only
+    # the level follows first tries only; claimed, so it counts once whichever instance(s) answered
+    if learner and m["tries"] == 1 and store.claim_first_try(pid):
         from athena.maths_progress import first_try_result
 
         lang = m["problem"].language
@@ -2108,19 +2186,20 @@ teach_limit = RateLimit(per_ip=10, global_=60)
 
 
 def _teach_get(tid: str) -> dict | None:
-    """An open round: from memory, else rebuilt from history (restart / scale to zero)."""
-    if t := _teach.get(tid):
-        return t if store.get_learner(t["learner"]) else None
+    """An open round: from memory, else rebuilt from history (restart, or another instance).
+    The words found also come from the round's tap events, so taps on any instance count."""
     learner_id = tid.rsplit("-", 1)[0]
     if "-" not in tid or not store.get_learner(learner_id):
         return None
-    events = store.history.events(learner_id)
-    start = next((e for e in events if e.get("type") == "teach" and e.get("story_id") == tid), None)
-    if not start:
-        return None
-    found = sorted({e["index"] for e in events if e.get("type") == "teach_tap" and e.get("story_id") == tid and e.get("caught")})
-    t = {**start, "learner": learner_id, "found": found, "at": start["at"]}
-    _teach[tid] = t
+    events = store.history.round_events(learner_id, tid)
+    t = _teach.get(tid)
+    if t is None:
+        start = next((e for e in events if e.get("type") == "teach"), None)
+        if not start:
+            return None
+        t = _teach.setdefault(tid, {**start, "learner": learner_id, "found": [], "at": start["at"]})
+    caught = {e["index"] for e in events if e.get("type") == "teach_tap" and e.get("caught")}
+    t["found"] = sorted({*t["found"], *caught})
     return t
 
 
@@ -2509,6 +2588,8 @@ def _story_questions(story_id: str):
     s = store.get_story(story_id)
     if not s:
         raise HTTPException(404, "story not found")
+    if s.questions is None and (learner := store.get_learner(s.learner_id)):
+        _start_questions(s, learner)  # made on another instance, questions not saved yet
     if s.questions is None:
         return s, []
     try:
@@ -2546,6 +2627,7 @@ def answer_question(story_id: str, k: int, req: AnswerIn) -> AnswerOut:
     q = qs[k]
     first = not q.tries
     q.tries.append(req.choice)
+    store.put_story(s, ("questions",))
     correct = req.choice == q.answer
     if first:
         learner = store.get_learner(s.learner_id)
@@ -2616,14 +2698,16 @@ async def live_follow(ws: WebSocket, story_id: str) -> None:
     from athena.assess.live import LiveTracker
     from athena.assess.stream import StreamSession
 
-    s = store.get_story(story_id)
-    if not s:
-        await ws.close(code=4404)
-        return
+    from starlette.concurrency import run_in_threadpool
+
     try:
         live_limit(ws)  # same per-IP / global caps as other model endpoints
     except HTTPException:
         await ws.close(code=4429)
+        return
+    s = await run_in_threadpool(store.get_story, story_id)  # a Firestore read: not on the event loop
+    if not s:
+        await ws.close(code=4404)
         return
     await ws.accept()
     tracker = LiveTracker(s.language, " ".join(s.result.sentences))
@@ -2683,9 +2767,8 @@ def current_story(learner_id: str, language: Language) -> StoryOut | None:
     if not store.get_learner(learner_id):
         raise HTTPException(404, "learner not found")
     now = time.time()
-    open_ = [s for s in list(store.stories.values())
-             if s.learner_id == learner_id and s.language == language and s.changes is None
-             and s.result.outcome != "letters" and _same_day(s.created_at, now)]
+    open_ = [s for s in store.open_stories(learner_id)
+             if s.language == language and s.result.outcome != "letters" and _same_day(s.created_at, now)]
     return story_out(max(open_, key=lambda s: s.created_at)) if open_ else None
 
 
@@ -2716,4 +2799,6 @@ if DIST.exists():
         if path.startswith("api/"):
             raise HTTPException(404)
         f = DIST / path
-        return FileResponse(f if path and f.is_file() and DIST in f.resolve().parents else DIST / "index.html")
+        if path and f.is_file() and DIST in f.resolve().parents:
+            return FileResponse(f)
+        return FileResponse(DIST / "index.html", headers={"Cache-Control": "no-cache"})

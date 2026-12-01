@@ -98,6 +98,68 @@ def learner_from_dict(d: dict) -> Learner:
     )
 
 
+STORY_FIELDS = ("image", "readings", "questions", "changes")  # what put_story can update alone
+STORY_KEEP_S = 24 * 3600  # stories older than this leave memory (store.prune)
+
+
+def story_to_dict(s: Story) -> dict:
+    """Everything a story needs on another instance. Questions only once they are written."""
+    d = {
+        "id": s.id,
+        "learner_id": s.learner_id,
+        "language": s.language,
+        "result": s.result.model_dump(),
+        "image_status": s.image_status,
+        "image_id": s.image_id,
+        "image_latency_ms": s.image_latency_ms,
+        "readings": [asdict(a) for a in s.readings],
+        "changes": None if s.changes is None else [[c.unit, c.before, c.after] for c in s.changes],
+        "open": s.changes is None,
+        "created_at": s.created_at,
+    }
+    q = s.questions
+    if q is not None and q.done() and not q.cancelled() and q.exception() is None:
+        d["questions"] = [asdict(x) for x in q.result()]
+    return d
+
+
+def story_from_dict(d: dict) -> Story:
+    from concurrent.futures import Future
+
+    from athena.assess.align import Assessment, Insertion, WordResult
+    from athena.mastery import Change
+    from athena.questions import Question
+
+    readings = [
+        Assessment(
+            words=[WordResult(**w) for w in a["words"]],
+            insertions=[Insertion(**i) for i in a["insertions"]],
+            words_correct=a["words_correct"],
+            wcpm=a["wcpm"],
+            unit_errors=a["unit_errors"],
+            unit_correct=a["unit_correct"],
+        )
+        for a in d.get("readings", [])
+    ]
+    questions = None
+    if isinstance(d.get("questions"), list):
+        questions = Future()
+        questions.set_result([Question(**q) for q in d["questions"]])
+    return Story(
+        id=d["id"],
+        learner_id=d["learner_id"],
+        language=d["language"],
+        result=GenerationResult.model_validate(d["result"]),
+        image_status=d.get("image_status", "pending"),
+        image_id=d.get("image_id"),
+        image_latency_ms=d.get("image_latency_ms"),
+        readings=readings,
+        questions=questions,
+        changes=None if d.get("changes") is None else [Change(*c) for c in d["changes"]],
+        created_at=d["created_at"],
+    )
+
+
 class MemoryStore:
     def __init__(self, path: Path | None = None, history: History | None = None) -> None:
         self._lock = threading.RLock()
@@ -106,6 +168,8 @@ class MemoryStore:
         self.learners: dict[str, Learner] = {}
         self.stories: dict[str, Story] = {}
         self.accounts: dict[str, dict] = {}  # Google account id (sub) -> {"family", "email"}
+        self._closing: set[str] = set()  # story ids a close is running for (claim_close)
+        self._first_tries: set[str] = set()  # maths problem ids whose first try has counted
 
     def _accounts_path(self) -> Path | None:
         return self.path.parent / "accounts.json" if self.path else None
@@ -203,7 +267,7 @@ class MemoryStore:
         copies = []
         for t in self.family_learners(families.DEMO):
             # same letters and level as the demo child; their own fresh history
-            c = learner_from_dict({**learner_to_dict(t), "id": uuid.uuid4().hex[:8], "family": fam,
+            c = learner_from_dict({**learner_to_dict(t), "id": uuid.uuid4().hex[:16], "family": fam,
                                    "sessions": [], "history": {"ne": [], "en": []},
                                    "profile": {**t.profile, "demo_copy": "1", "demo_of": t.id}})
             copies.append(c)
@@ -257,6 +321,7 @@ class MemoryStore:
         story = Story(id=uuid.uuid4().hex[:12], learner_id=learner_id, language=language, result=result)
         with self._lock:
             self.stories[story.id] = story
+        self.put_story(story)
         return story
 
     def set_image(self, story_id: str, status: ImageStatus, image_id: str | None, latency_ms: int | None) -> None:
@@ -264,6 +329,49 @@ class MemoryStore:
             s = self.stories.get(story_id)
             if s:
                 s.image_status, s.image_id, s.image_latency_ms = status, image_id, latency_ms
+        if s:
+            self.put_story(s, ("image",))
+
+    def prune(self, now: float, keep_s: float = STORY_KEEP_S) -> None:
+        """Forget stories older than keep_s (a day: only today's open story comes back).
+        Memory backend: that is the end of them; Firestore: still there, read back on demand."""
+        with self._lock:
+            old = [k for k, s in self.stories.items() if now - s.created_at > keep_s]
+            for k in old:
+                self.stories.pop(k, None)
+                self._closing.discard(k)
+        self._pruned(old)
+
+    def _pruned(self, story_ids: list[str]) -> None:
+        """Hook: the Firestore store forgets its bookkeeping for these."""
+
+    def put_story(self, story: Story, fields: tuple[str, ...] = ()) -> None:
+        """Persist a story, or only the given STORY_FIELDS of it. Memory: nothing to do."""
+
+    def claim_close(self, story: Story) -> bool:
+        """One close per story: False when it is closed, or a close is already running."""
+        with self._lock:
+            if story.changes is not None or story.id in self._closing:
+                return False
+            self._closing.add(story.id)
+            return True
+
+    def release_close(self, story: Story) -> None:
+        """The close failed before it finished: the story can be closed again."""
+        with self._lock:
+            self._closing.discard(story.id)
+
+    def claim_first_try(self, round_id: str) -> bool:
+        """True once per maths problem: only that answer moves the maths level."""
+        with self._lock:
+            if round_id in self._first_tries:
+                return False
+            self._first_tries.add(round_id)
+            return True
+
+    def open_stories(self, learner_id: str) -> list[Story]:
+        """The learner's stories not closed yet (read but not applied to mastery)."""
+        return [s for s in list(self.stories.values()) if s.learner_id == learner_id and s.changes is None]
 
 
 DEMO_IDS = ("sita", "ram", "leo")
@@ -307,7 +415,7 @@ def new_learner(name_ne: str, name_en: str, profile: dict[str, str], start: str)
         for lang, p in (("ne", ne_preset), ("en", en_preset))
     }
     return Learner(
-        id=uuid.uuid4().hex[:8],
+        id=uuid.uuid4().hex[:16],
         name={"ne": name_ne, "en": name_en},
         avatar=profile.get("favorite_animal", ""),
         units=units,

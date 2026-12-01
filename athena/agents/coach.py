@@ -109,6 +109,16 @@ class Summary(BaseModel):
 
 
 _summary_cache: dict[tuple[str, str, int], dict] = {}
+SUMMARY_CACHE_MAX = 500
+
+
+def prune() -> None:
+    """Only today's activities can be asked for again; parent notes past the cap are made again."""
+    today = date.today().isoformat()
+    for k in [k for k in list(_cache) if k[2] != today]:
+        _cache.pop(k, None)
+    if len(_summary_cache) > SUMMARY_CACHE_MAX:
+        _summary_cache.clear()
 
 
 def summary(learner_id: str, language: str, names: dict[str, str], facts: dict, version: int,

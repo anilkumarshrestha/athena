@@ -142,7 +142,7 @@ commits and measurements: [docs/FEEDBACK.md](docs/FEEDBACK.md) and
 | Scoring a reading | **Cloud Speech-to-Text v2, Chirp 3** with phrase hints |
 | Live follow-along | **Cloud Speech-to-Text** streaming over a WebSocket |
 | Hosting | **Cloud Run** (API, WebSocket and the React app in one container), scales to zero |
-| Learners and history | **Firestore** |
+| Learners, open stories and history | **Firestore** (source of truth: any instance serves any request) |
 | Story pictures | **Cloud Storage** (private, served through the API) |
 | Secrets | **Secret Manager** (Gemini key, cookie signing key) |
 | Sign-in (optional) | **Google Identity Services** |
@@ -222,7 +222,9 @@ All settings come from `.env` (read by `athena/config.py`). Never commit `.env`;
 | `MEDIA_BUCKET` | empty | Cloud Storage bucket for story pictures; empty = local `media/` |
 | `GOOGLE_OAUTH_CLIENT_ID` | empty | Web client id for "Sign in with Google" (public); empty hides the button |
 | `FAMILY_SECRET` | local file | Cookie signing key; set from Secret Manager in production |
-| `MIN_INSTANCES` / `MAX_INSTANCES` | `0` / `1` | Deploy only (`scripts/deploy.sh`). `MIN_INSTANCES=1` on demo days (no cold start). Keep max at 1: open stories live in instance memory |
+| `MIN_INSTANCES` / `MAX_INSTANCES` / `CONCURRENCY` | `0` / `3` / `80` | Deploy only (`scripts/deploy.sh`). `MIN_INSTANCES=1` on demo days (no cold start). Instances share nothing in memory that matters (see Deploy) |
+| `PROXY_HOPS` | `1` | X-Forwarded-For entries our proxies append; rate limits count the caller from the right. `deploy.sh` checks it after deploying |
+| `CACHE_MAX_MB` | `300` | On-disk caches (audio, timings, glosses, names) are trimmed above this: on Cloud Run the disk is memory |
 
 A Vertex key only works with `GOOGLE_GENAI_USE_VERTEXAI=true` (otherwise `403 API_KEY_SERVICE_BLOCKED`).
 
@@ -272,6 +274,7 @@ story has a violation. Keep `--workers 2`: Vertex returns 429 above about two co
 | `scripts/read_probe.py` | Read-aloud end to end with synthetic speech (a plumbing check, not accuracy) |
 | `scripts/build_ne_seed.py`, `scripts/build_en_lexicon.py` | Rebuild the word data |
 | `scripts/deploy.sh` | Deploy to Cloud Run (Secret Manager, bucket, service account, Firestore) |
+| `scripts/scalecheck.py <url>` | Against a deploy: one story started, read and closed across instances, then 20 families in parallel |
 
 ### Deploy
 
@@ -283,7 +286,22 @@ MIN_INSTANCES=1 ./scripts/deploy.sh    # demo day: no cold start
 Builds with Cloud Build from source (`.gcloudignore` decides what is uploaded: pre-drawn pictures
 and sounds yes; `.env`, `state/` and caches never), deploys to Cloud Run in asia-southeast1 (Gemini on the Vertex `global` endpoint), the
 Gemini key and cookie key from Secret Manager, and Firestore for learners. Instances default to
-min 0 / max 1; `MIN_INSTANCES` / `MAX_INSTANCES` come from the shell, else `.env`. The service
+min 0 / max 3; `MIN_INSTANCES` / `MAX_INSTANCES` / `CONCURRENCY` come from the shell, else `.env`.
+
+**Scaling out.** Any instance serves any request. Firestore is the source of truth for learners,
+accounts and open stories; each instance's memory is a cache, checked against Firestore at most
+once a second per learner or story and updated in place when another instance wrote since.
+Spoken audio and word timings are shared through the bucket. Session affinity keeps a browser on
+one instance when it can, so most reads find nothing new. Per instance, on purpose: rate limits
+(so the global caps are per instance), the prepared next story, and model caches; a miss there
+costs time or money, never an error. Open maths and "teach the cat" rounds take their progress
+from their history events, so answers on any instance count; a maths first try (which moves the
+level) is claimed once in Firestore.
+Two instances changing the same child at once: a save only lands over the version it read, else it
+re-reads and merges (appends from both kept; a value both changed: the later one, logged). A story
+is closed once whichever instance gets the second "done", and readings are appended, not replaced. The real ceiling
+at scale is Gemini quota, not instances. Check a deploy with
+`MIN_INSTANCES=2 ./scripts/deploy.sh`, then `.venv/bin/python scripts/scalecheck.py <url>`. The service
 account gets least privilege, including `roles/aiplatform.user` (without it every Gemini call is
 `403 PERMISSION_DENIED` and stories fall back to templates). Add the service URL to the OAuth
 client's authorized JavaScript origins for sign-in.

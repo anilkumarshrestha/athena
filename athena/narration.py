@@ -14,6 +14,7 @@ import wave
 from pathlib import Path
 
 from athena.assess.align import fold, tokens
+from athena import media
 from athena.tts import CACHE as TTS_CACHE
 from athena.tts import speak_word
 
@@ -113,10 +114,15 @@ def _sentence_part(language: str, sentence: str, base: int) -> dict:
     tpath = TIMING_CACHE / f"{key}.json"
     if tpath.exists():
         timings = [tuple(x) for x in json.loads(tpath.read_text())]
+    elif (shared := media.get_blob(f"tts/timings/{key}.json")) is not None:  # made on another instance
+        timings = [tuple(x) for x in json.loads(shared)]
+        TIMING_CACHE.mkdir(parents=True, exist_ok=True)
+        tpath.write_bytes(shared)
     else:
         timings = _timings(language, sentence, wav)
         TIMING_CACHE.mkdir(parents=True, exist_ok=True)
         tpath.write_text(json.dumps(timings))
+        media.put_blob(f"tts/timings/{key}.json", json.dumps(timings).encode(), "application/json")
     n = len(tokens(language, sentence))
     return {"text": sentence, "audio_key": key,
             "words": [{"index": base + i, "start": s, "end": e} for i, (s, e) in enumerate(timings[:n])]}
@@ -162,5 +168,12 @@ def narrate(language: str, sentences: list[str], title: str | None = None, worke
 
 
 def audio_path(key: str) -> Path | None:
+    """The sentence audio "read to me" plays: built here, or on another instance (bucket)."""
     p = TTS_CACHE / f"{key}.wav"
-    return p if p.exists() else None
+    if p.exists():
+        return p
+    if (data := media.get_blob(f"tts/{key}.wav")) is not None:
+        TTS_CACHE.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(data)
+        return p
+    return None

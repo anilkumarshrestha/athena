@@ -31,6 +31,10 @@ class Settings(BaseSettings):
     state_dir: str = str(Path(__file__).resolve().parent.parent / "state")  # learners.json
     google_oauth_client_id: str = ""  # "Sign in with Google" (a Web OAuth client id; public, not a secret)
     request_timeout_ms: int = 30_000  # normal calls 2-15s; cut runaway thinking and retry
+    # X-Forwarded-For entries appended by our own proxies, counted from the right (athena/ratelimit.py).
+    # Cloud Run's front end appends 1 (the client); behind an extra load balancer it would be 2.
+    proxy_hops: int = 1
+    cache_max_mb: int = 300  # on-disk caches (audio, timings, glosses, names): trimmed above this
 
 
 @lru_cache

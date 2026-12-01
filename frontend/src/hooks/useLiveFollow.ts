@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 // Live follow-along: stream the mic as 16 kHz PCM over a WebSocket; the server answers
 // with the story words heard so far and the next word to read. A visual guide only:
@@ -42,11 +42,12 @@ export function useLiveFollow(storyId: string | undefined) {
         sock.binaryType = 'arraybuffer'
         sock.onmessage = (e) => {
           const m = JSON.parse(e.data)
-          if (m.done) return
+          if (m.done) return ws.current === sock ? setNext(null) : undefined
           setHeard(new Set<number>(m.heard))
           setNext(m.next)
         }
         sock.onerror = () => setNext(null)
+        sock.onclose = () => ws.current === sock && setNext(null) // dropped: no frozen guide, no made-up long pauses
         // The mic starts before the socket is open: hold those first chunks instead of
         // dropping them (the first word used to be lost or late), send them on open.
         const pending: ArrayBuffer[] = []
@@ -86,6 +87,14 @@ export function useLiveFollow(storyId: string | undefined) {
     ctx.current = null
     setNext(null)
   }, [])
+
+  useEffect(
+    () => () => {
+      ws.current?.close()
+      ctx.current?.close().catch(() => {})
+    },
+    [],
+  )
 
   return { heard, next, start, stop }
 }

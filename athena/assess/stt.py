@@ -41,6 +41,7 @@ def _speech_client():
 
 
 SYNC_LIMIT_S = 55  # Cloud STT sync recognize rejects audio over 60 s
+MAX_DECODE_S = 300  # longest reading we accept; a tiny file can claim hours (memory, STT calls)
 CHUNK_S = 50
 PCM_RATE = 16000
 
@@ -50,7 +51,8 @@ def _to_pcm(audio: bytes) -> bytes:
     import subprocess
 
     return subprocess.run(
-        ["ffmpeg", "-loglevel", "error", "-i", "pipe:0", "-f", "s16le", "-ar", str(PCM_RATE), "-ac", "1", "pipe:1"],
+        ["ffmpeg", "-loglevel", "error", "-i", "pipe:0", "-t", str(MAX_DECODE_S),
+         "-f", "s16le", "-ar", str(PCM_RATE), "-ac", "1", "pipe:1"],
         input=audio, capture_output=True, check=True, timeout=30,
     ).stdout
 

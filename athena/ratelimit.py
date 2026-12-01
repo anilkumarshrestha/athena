@@ -17,9 +17,17 @@ class RateLimit:
 
     @staticmethod
     def client_ip(request: HTTPConnection) -> str:
-        # Cloud Run sets X-Forwarded-For; first hop is the client.
-        fwd = request.headers.get("x-forwarded-for", "")
-        return fwd.split(",")[0].strip() or (request.client.host if request.client else "unknown")
+        """Who is calling, as Cloud Run's front end saw it. It appends the caller's address to
+        X-Forwarded-For, so the trusted entry is the last one (PROXY_HOPS from the right).
+        The first entries are whatever the client sent: trusting those would let anyone send a
+        new address with every request and never be limited."""
+        from athena.config import settings
+
+        hops = [h.strip() for h in request.headers.get("x-forwarded-for", "").split(",") if h.strip()]
+        if hops:
+            n = max(1, settings().proxy_hops)
+            return hops[-n] if len(hops) >= n else hops[0]
+        return request.client.host if request.client else "unknown"
 
     def __call__(self, request: HTTPConnection) -> None:  # HTTP requests and WebSockets
         now = time.monotonic()

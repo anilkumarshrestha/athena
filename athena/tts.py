@@ -13,6 +13,7 @@ from pathlib import Path
 
 from google.genai import types
 
+from athena import media
 from athena.config import genai_client
 from athena.retry import with_retry
 
@@ -42,6 +43,10 @@ def speak_word(language: str, word: str) -> bytes:
         return path.read_bytes()
     if (shipped := SHIPPED / f"{key}.wav").exists():
         return shipped.read_bytes()
+    if (data := media.get_blob(f"tts/{key}.wav")) is not None:  # made on another instance
+        CACHE.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+        return data
     r = with_retry(
         lambda: genai_client().models.generate_content(
             model=TTS_MODEL,
@@ -61,6 +66,7 @@ def speak_word(language: str, word: str) -> bytes:
         data = _wav(data, rate)
     CACHE.mkdir(parents=True, exist_ok=True)
     path.write_bytes(data)
+    media.put_blob(f"tts/{key}.wav", data, "audio/wav")  # before returning: the next request may land elsewhere
     return data
 
 

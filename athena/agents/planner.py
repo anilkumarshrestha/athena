@@ -179,8 +179,13 @@ def plan(
     friends: best friends named in this language [{"name", "gender"}]; one joins some stories."""
     rng = random.Random(seed)
 
-    if theme:  # explicit theme (e.g. the child picked it): honour it, personal ones included
-        chosen = next((t for t in [*(personal or []), *THEMES] if t.text == theme), None) or _BY_TEXT.get(theme, Theme(theme))
+    # explicit theme (e.g. the child picked it): honour it, personal ones included. Only a theme we
+    # offer: free text would go straight into the writer and the (unscreened) picture prompt.
+    picked = next((t for t in [*(personal or []), *THEMES] if t.text == theme), None) if theme else None
+    if picked is not None and picked.text in avoid:
+        picked = None  # parent said no
+    if picked is not None:
+        chosen = picked
         if not _resolve(chosen, language, mastery)[0]:
             # its key thing can't be read (any more): another readable theme, never "a story about
             # mangoes, but don't write mango"

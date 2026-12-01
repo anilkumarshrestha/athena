@@ -357,6 +357,11 @@ def make_problem(plan: StoryPlan, seed: int | None = None, prefer: tuple[str, ..
                                                  "the second in EACH one, asking how many in all"}[want]]
             except Exception:  # noqa: BLE001 - cannot confirm the meaning: do not risk it
                 feedback = ["meaning could not be checked"]
+        if not feedback:
+            from athena import safety
+
+            if not safety.check(plan.language, "", draft.sentences, model=False).safe:
+                feedback = ["use only kind, everyday words"]
         p.attempts.append({"sentences": draft.sentences, "problems": feedback})
         if not feedback:
             # "थियो ।" -> "थियो।": no space before the full stop or question mark
