@@ -165,3 +165,25 @@ The bare question read clipped; पढ्ने makes it a full, natural ask. Sc
 | मैले गलत पढेका शब्दमा थिच! | मैले कुन शब्दमा गल्ती गरेँ? थिच्नुहोस्! |
 
 Bare थिच is curt; the buddy now asks which word it got wrong, then a polite थिच्नुहोस्. Screen and spoken line changed together.
+
+## 2026-12-01 — onboarding in one language: new Nepali drafts (to review)
+
+Onboarding now shows only the chosen language, so the grown-up notes and labels that were
+English-only got Nepali drafts (honorific: the reader is a grown-up). Not yet checked by a
+native reader. Fix in `frontend/src/screens/AddLearner.tsx` (`NOTE`), `FriendsInput.tsx`.
+
+| Where | Draft |
+|---|---|
+| hello note | ठूलो मान्छेले मिलाइदिनुहोस्: करिब एक मिनेट लाग्छ। पहिलो नाम मात्र; हरेक उत्तर छानेर दिने। |
+| avatar note | यो बच्चाको कार्डमा देखिन्छ, त्यसैले नपढीकनै आफूलाई चिन्न सक्छ। |
+| gender note | नेपाली क्रियापद यसअनुसार फेरिन्छ (राम गयो, सीता गइन्), त्यसैले कथा ठीकसँग पढिन्छ। |
+| age note | सानाले सबैभन्दा छोटा कथाबाट सुरु गर्छन्। |
+| animal note | कथा प्रायः यसैको बारेमा हुन्छन्, र यही बच्चाले सिकाउने पढ्ने साथी बन्छ। |
+| activity note | कहिलेकाहीँ कथा यसको बारेमा पनि हुन्छन्। |
+| friends note | बढीमा ३ जना, पहिलो नाम मात्र। नेपाली, अङ्ग्रेजी वा दुवै भर्नुहोस्: जुन लिपिमा नाम दिनुहुन्छ, त्यही भाषाका कथामा साथी आउँछ। चाहे छोड्नुहोस्; "ठूला मान्छेका लागि" मा जुनसुकै बेला फेर्न सकिन्छ। |
+| setting note | सामान्य ठाउँ मात्र, ठ्याक्कै ठेगाना कहिल्यै होइन। |
+| goal note | ठूलो मान्छेका लागि: दैनिक समय सीमा। त्यसपछि बच्चाले "आजलाई यति नै!" देख्छ। "ठूला मान्छेका लागि" मा जुनसुकै बेला फेर्न सकिन्छ। |
+| name help | पहिलो नाम मात्र। अङ्ग्रेजीमा (A–Z) लेख्नुहोस्; नेपाली हिज्जे आफैँ भरिन्छ, एक पटक जाँच्नुहोस्। |
+| name label | नाम (अङ्ग्रेजीमा) |
+| friend box errors | नेपाली कोठा: देवनागरी अक्षर मात्र। · अङ्ग्रेजी कोठा: A–Z अक्षर मात्र। |
+

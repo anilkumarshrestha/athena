@@ -5,7 +5,8 @@ import { api } from '../api'
 import { SpeakButton } from '../components/SpeakButton'
 import { sfx } from '../sound'
 import { phraseUrl, useSayOnShow, type PhraseKey } from '../speech'
-import { bi, uiLang } from '../ui'
+import { one, uiLang } from '../ui'
+import { UiLangSwitch } from '../components/UiLangSwitch'
 import { ACTIVITIES, AGES, ANIMALS, AVATARS, FOODS, GENDERS, LANGS, SETTINGS, pic, type Create, type Friend, type Tile } from '../profileChoices'
 import { FriendsInput, cleanFriends, friendsOk } from '../components/FriendsInput'
 import { NepaliNameNote, useNepaliName } from '../nepaliName'
@@ -13,7 +14,8 @@ import { NepaliNameNote, useNepaliName } from '../nepaliName'
 // Onboarding, one question per screen (like Duolingo ABC): the reading buddy asks, the
 // grown-up and child tap big picture tiles, a bar shows how far along they are. Every answer
 // is a fixed choice (they reach the model prompt); first name only, a general setting, no
-// exact place (PLAN §11). Then the card check finds where to start.
+// exact place (PLAN §11). Then the card check finds where to start. One language at a time: the
+// switch at the top sets what is shown and what the buddy says (DESIGN.md §6.18).
 
 // The daily time, chosen by the grown-up: it is also the daily time limit (one setting).
 const GOALS: Tile<NonNullable<Create['daily_goal']>>[] = [
@@ -51,17 +53,35 @@ const TILES: Partial<Record<Step['key'], Tile<string>[]>> = {
   avatar: AVATARS, gender: GENDERS, age: AGES, languages: LANGS, animal: ANIMALS, food: FOODS,
   activity: ACTIVITIES, setting: SETTINGS, goal: GOALS,
 }
-// grown-up notes, small, under the question
-const NOTE: Partial<Record<Step['key'], string>> = {
-  hello: 'A grown-up helps set this up: about a minute. First name only; every answer is a fixed choice.',
-  avatar: "It shows on the child's card, so they can find themselves without reading.",
-  gender: 'Nepali verbs change with it (राम गयो, सीता गइन्), so stories read right.',
-  age: 'The youngest start with the shortest stories.',
-  animal: 'Stories will often be about it, and it becomes the reading buddy the child teaches.',
-  activity: 'Stories will sometimes be about it, too.',
-  friends: 'Up to 3, first names only. Fill Nepali, English or both: a friend is in stories of the script given. Skip if you like; change it any time in For grown-ups.',
-  setting: 'Only a general setting, never an exact place.',
-  goal: "For the grown-up: the daily time limit. After it, the child sees \"see you tomorrow\". Change it any time in For grown-ups.",
+// grown-up notes, small, under the question (Nepali: honorific, the reader is a grown-up)
+const NOTE: Partial<Record<Step['key'], { ne: string; en: string }>> = {
+  hello: {
+    ne: 'ठूलो मान्छेले मिलाइदिनुहोस्: करिब एक मिनेट लाग्छ। पहिलो नाम मात्र; हरेक उत्तर छानेर दिने।',
+    en: 'A grown-up helps set this up: about a minute. First name only; every answer is a fixed choice.',
+  },
+  avatar: {
+    ne: 'यो बच्चाको कार्डमा देखिन्छ, त्यसैले नपढीकनै आफूलाई चिन्न सक्छ।',
+    en: "It shows on the child's card, so they can find themselves without reading.",
+  },
+  gender: {
+    ne: 'नेपाली क्रियापद यसअनुसार फेरिन्छ (राम गयो, सीता गइन्), त्यसैले कथा ठीकसँग पढिन्छ।',
+    en: 'Nepali verbs change with it (राम गयो, सीता गइन्), so stories read right.',
+  },
+  age: { ne: 'सानाले सबैभन्दा छोटा कथाबाट सुरु गर्छन्।', en: 'The youngest start with the shortest stories.' },
+  animal: {
+    ne: 'कथा प्रायः यसैको बारेमा हुन्छन्, र यही बच्चाले सिकाउने पढ्ने साथी बन्छ।',
+    en: 'Stories will often be about it, and it becomes the reading buddy the child teaches.',
+  },
+  activity: { ne: 'कहिलेकाहीँ कथा यसको बारेमा पनि हुन्छन्।', en: 'Stories will sometimes be about it, too.' },
+  friends: {
+    ne: 'बढीमा ३ जना, पहिलो नाम मात्र। नेपाली, अङ्ग्रेजी वा दुवै भर्नुहोस्: जुन लिपिमा नाम दिनुहुन्छ, त्यही भाषाका कथामा साथी आउँछ। चाहे छोड्नुहोस्; "ठूला मान्छेका लागि" मा जुनसुकै बेला फेर्न सकिन्छ।',
+    en: 'Up to 3, first names only. Fill Nepali, English or both: a friend is in stories of the script given. Skip if you like; change it any time in For grown-ups.',
+  },
+  setting: { ne: 'सामान्य ठाउँ मात्र, ठ्याक्कै ठेगाना कहिल्यै होइन।', en: 'Only a general setting, never an exact place.' },
+  goal: {
+    ne: 'ठूलो मान्छेका लागि: दैनिक समय सीमा। त्यसपछि बच्चाले "आजलाई यति नै!" देख्छ। "ठूला मान्छेका लागि" मा जुनसुकै बेला फेर्न सकिन्छ।',
+    en: "For the grown-up: the daily time limit. After it, the child sees \"see you tomorrow\". Change it any time in For grown-ups.",
+  },
 }
 
 export function AddLearner({ onDone, onBack }: { onDone: (learnerId: string, languages: string) => void; onBack: () => void }) {
@@ -74,8 +94,11 @@ export function AddLearner({ onDone, onBack }: { onDone: (learnerId: string, lan
   const tiles = TILES[step.key]
   const buddyPic = ANIMALS.find((b) => b.id === a.animal)?.pic ?? pic('बिरालो') // the buddy is the animal they pick
   const nameOk = /^[A-Za-z][A-Za-z ]*$/.test(a.nameEn.trim()) && /^[ऀ-ॿ ]+$/.test(a.nameNe.trim())
-  // the buddy asks out loud, in the interface language (a pre-reader can't read the bubble)
-  const question = phraseUrl(uiLang() === 'en' ? 'en' : 'ne', `ob_${step.key}` as PhraseKey)
+  // one language on screen and in the buddy's voice: the switch at the top (a pre-reader can't read the bubble)
+  const lang = uiLang()
+  const ne = lang === 'ne'
+  const script = ne ? 'font-story-ne' : '' // Devanagari gets the story face
+  const question = phraseUrl(lang, `ob_${step.key}` as PhraseKey)
   useSayOnShow(question)
 
   const next = () => setI((n) => Math.min(n + 1, STEPS.length - 1))
@@ -126,10 +149,11 @@ export function AddLearner({ onDone, onBack }: { onDone: (learnerId: string, lan
         <div className="h-4 flex-1 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuemin={0} aria-valuemax={STEPS.length - 1} aria-valuenow={i}>
           <div className="h-full rounded-full bg-primary transition-all duration-300" style={{ width: `${(i / (STEPS.length - 1)) * 100}%` }} />
         </div>
+        <UiLangSwitch />
       </div>
 
       {/* the first hello: the red panda waves, above the bubble so the bubble keeps its width (§6.27) */}
-      {step.key === 'hello' && <div className="mb-2 flex justify-center"><RedPanda mood="waving" size="md" label={step.en} /></div>}
+      {step.key === 'hello' && <div className="mb-2 flex justify-center"><RedPanda mood="waving" size="md" label={step[lang]} /></div>}
       {/* the buddy asks */}
       <div className="mb-6 flex items-center gap-4">
         {step.key !== 'hello' && (
@@ -138,16 +162,17 @@ export function AddLearner({ onDone, onBack }: { onDone: (learnerId: string, lan
           </div>
         )}
         <div className="min-w-0 flex-1 rounded-2xl bg-sun-soft px-5 py-3">
-          <p className="m-0 font-story-ne text-child-label font-bold">{step.key === 'done' && a.nameNe ? `${a.nameNe}, ${step.ne}` : step.ne}</p>
-          <p className="m-0 text-body text-ink-2">{step.en}</p>
+          <p className={`m-0 text-child-label font-bold ${script}`} lang={lang}>
+            {step.key === 'done' && (ne ? a.nameNe : a.nameEn) ? `${ne ? a.nameNe : a.nameEn}, ${ne ? step.ne : step.en.charAt(0).toLowerCase() + step.en.slice(1)}` : step[lang]}
+          </p>
         </div>
         <SpeakButton urls={[question]} />
       </div>
-      {NOTE[step.key] && <p className="m-0 mb-6 text-small text-ink-3">{NOTE[step.key]}</p>}
+      {NOTE[step.key] && <p className={`m-0 mb-6 text-small text-ink-3 ${script}`} lang={lang}>{NOTE[step.key]![lang]}</p>}
 
       {step.key === 'hello' && (
         <button type="button" onClick={next} className="flex min-h-16 w-full items-center justify-center gap-2 rounded-xl border-b-4 border-primary-hover bg-primary text-child-label font-bold text-on-primary active:translate-y-1">
-          {bi("सुरु गरौँ", "Start")} <ArrowRight size={26} />
+          {one("सुरु गरौँ", "Start")} <ArrowRight size={26} />
         </button>
       )}
 
@@ -155,21 +180,24 @@ export function AddLearner({ onDone, onBack }: { onDone: (learnerId: string, lan
         <>
           <div className="mb-6 grid gap-4 sm:grid-cols-2">
             <label className="block">
-              <span className="mb-2 block text-h3 font-semibold">Name (English)</span>
+              <span className={`mb-2 block text-h3 font-semibold ${script}`}>{one('नाम (अङ्ग्रेजीमा)', 'Name (English)')}</span>
               <input className={`${input} font-story-en`} value={a.nameEn} onChange={(e) => setA((x) => ({ ...x, nameEn: e.target.value }))}
                 onBlur={nepali.onEnglishBlur} placeholder="Sita" maxLength={20} />
             </label>
             <label className="block">
-              <span className="mb-2 block text-h3 font-semibold">नाम (नेपालीमा)</span>
+              <span className={`mb-2 block text-h3 font-semibold ${script}`}>{one('नाम (नेपालीमा)', 'Name (Nepali)')}</span>
               <input className={`${input} font-story-ne`} value={a.nameNe} onChange={(e) => setA((x) => ({ ...x, nameNe: e.target.value }))} placeholder="सीता" lang="ne" maxLength={20} />
-              <NepaliNameNote pending={nepali.pending} filled={nepali.filled} />
+              <NepaliNameNote pending={nepali.pending} filled={nepali.filled} single />
             </label>
           </div>
           <button type="button" disabled={!nameOk} onClick={next}
             className="flex min-h-16 w-full items-center justify-center gap-2 rounded-xl border-b-4 border-primary-hover bg-primary text-child-label font-bold text-on-primary active:translate-y-1 disabled:border-ink-3 disabled:bg-ink-4">
-            {bi("अगाडि", "Next")} <ArrowRight size={26} />
+            {one("अगाडि", "Next")} <ArrowRight size={26} />
           </button>
-          <p className="m-0 mt-2 text-small text-ink-3">First name only. Type it in English (A–Z); the Nepali spelling is filled in for you to check.</p>
+          <p className={`m-0 mt-2 text-small text-ink-3 ${script}`}>
+            {one('पहिलो नाम मात्र। अङ्ग्रेजीमा (A–Z) लेख्नुहोस्; नेपाली हिज्जे आफैँ भरिन्छ, एक पटक जाँच्नुहोस्।',
+              'First name only. Type it in English (A–Z); the Nepali spelling is filled in for you to check.')}
+          </p>
         </>
       )}
 
@@ -179,11 +207,11 @@ export function AddLearner({ onDone, onBack }: { onDone: (learnerId: string, lan
           <div className="mt-6 flex items-center gap-3">
             <button type="button" onClick={() => { setA({ ...a, friends: [] }); next() }}
               className="flex min-h-tap-core items-center rounded-xl px-4 text-child-label font-semibold text-ink-2 hover:bg-paper-sunken">
-              {bi('छोडौँ', 'Skip')}
+              {one('छोडौँ', 'Skip')}
             </button>
             <button type="button" disabled={!friendsOk(a.friends)} onClick={next}
               className="flex min-h-16 flex-1 items-center justify-center gap-2 rounded-xl border-b-4 border-primary-hover bg-primary text-child-label font-bold text-on-primary active:translate-y-1 disabled:border-ink-3 disabled:bg-ink-4">
-              {bi("अगाडि", "Next")} <ArrowRight size={26} />
+              {one("अगाडि", "Next")} <ArrowRight size={26} />
             </button>
           </div>
         </>
@@ -203,8 +231,7 @@ export function AddLearner({ onDone, onBack }: { onDone: (learnerId: string, lan
                     onError={(e) => (e.currentTarget.style.visibility = 'hidden')} /> // picture not drawn yet: the words still say it
                 )}
                 {t.icon && <span className="flex size-20 items-center justify-center text-ink-2">{t.icon}</span>}
-                <span className="font-story-ne text-child-label font-bold">{t.ne}</span>
-                <span className="text-small text-ink-3">{t.en}</span>
+                <span className={`text-child-label font-bold ${script}`} lang={lang}>{t[lang]}</span>
               </button>
             )
           })}
@@ -213,7 +240,7 @@ export function AddLearner({ onDone, onBack }: { onDone: (learnerId: string, lan
       {tiles && chosen && (
         <div className="mt-4 flex justify-end">
           <button type="button" onClick={next} className="flex min-h-tap-core items-center gap-2 rounded-xl px-4 text-child-label font-semibold text-primary">
-            {bi("अगाडि", "Next")} <ArrowRight size={24} />
+            {one("अगाडि", "Next")} <ArrowRight size={24} />
           </button>
         </div>
       )}
@@ -225,23 +252,23 @@ export function AddLearner({ onDone, onBack }: { onDone: (learnerId: string, lan
           )}
           <ul className="m-0 mb-6 grid list-none grid-cols-2 gap-2 p-0 text-small text-ink-2 sm:grid-cols-3">
             {[
-              ['नाम', `${a.nameNe} · ${a.nameEn}`],
-              ['जनावर', ANIMALS.find((x) => x.id === a.animal)?.ne],
-              ['खाना', FOODS.find((x) => x.id === a.food)?.ne],
-              ['मन पर्ने काम', ACTIVITIES.find((x) => x.id === a.activity)?.ne],
-              ['साथी', cleanFriends(a.friends).map((f) => f.name_ne || f.name_en).join(', ')],
-              ['भाषा', LANGS.find((x) => x.id === a.languages)?.ne],
-              ['लक्ष्य', GOALS.find((x) => x.id === a.goal)?.ne],
+              [one('नाम', 'Name'), ne ? a.nameNe : a.nameEn],
+              [one('जनावर', 'Animal'), ANIMALS.find((x) => x.id === a.animal)?.[lang]],
+              [one('खाना', 'Food'), FOODS.find((x) => x.id === a.food)?.[lang]],
+              [one('मन पर्ने काम', 'Loves'), ACTIVITIES.find((x) => x.id === a.activity)?.[lang]],
+              [one('साथी', 'Friends'), cleanFriends(a.friends).map((f) => (ne ? f.name_ne || f.name_en : f.name_en || f.name_ne)).join(', ')],
+              [one('भाषा', 'Learning'), LANGS.find((x) => x.id === a.languages)?.[lang]],
+              [one('लक्ष्य', 'Daily time'), GOALS.find((x) => x.id === a.goal)?.[lang]],
             ].filter(([, v]) => v).map(([k, v]) => (
-              <li key={k} className="rounded-lg border border-line bg-card px-3 py-2">
-                <span className="text-ink-3">{k}: </span><span className="font-story-ne text-ink">{v}</span>
+              <li key={k} className={`rounded-lg border border-line bg-card px-3 py-2 ${script}`} lang={lang}>
+                <span className="text-ink-3">{k}: </span><span className="text-ink">{v}</span>
               </li>
             ))}
           </ul>
           {error && <p className="mb-4 text-body text-omitted">{error}</p>}
           <button type="button" disabled={saving || !nameOk} onClick={finish}
             className="flex min-h-16 w-full items-center justify-center gap-2 rounded-xl border-b-4 border-primary-hover bg-primary text-child-label font-bold text-on-primary active:translate-y-1 disabled:bg-ink-4">
-            {saving ? '…' : bi('अक्षर खेल सुरु गरौँ', 'Start the letter game')} <ArrowRight size={26} />
+            {saving ? '…' : one('अक्षर खेल सुरु गरौँ', 'Start the letter game')} <ArrowRight size={26} />
           </button>
         </>
       )}

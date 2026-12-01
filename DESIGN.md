@@ -698,6 +698,12 @@ After the first reading of a story (UX_AUDIT §8.5, `athena/questions.py`). Chil
   suggestion (offline, model down) leaves the box empty to type, with no error shown.
 - Onboarding step "Who are your best friends?" after "What do you love doing?": one empty row,
   Skip + Next (Next disabled while a box is wrong).
+- Onboarding speaks one language: a नेपाली | English `UiLangSwitch` sits at the right of the
+  back + progress row (it starts on the language chosen on the landing page). The buddy's
+  question, tiles, buttons, grown-up notes, the name note, the `child`-size `FriendsInput` and
+  the buddy's voice all follow it, never "ने · EN" side by side (`one()`, not `bi()`). Switching
+  mid-step replays the question in the new language. Devanagari text takes `font-story-ne`.
+  Both name boxes stay (stories need both scripts); the `adult` size stays bilingual.
 - `ProfileSettings` (Parent, adult surface, above `ContentControls`): a row of small chips per
   onboarding answer (gender, age, languages, animal, food, activity, setting; the animal is also the reading buddy), saved on tap
   with a check on the chosen one; name boxes and `FriendsInput` saved with one Save button, then
