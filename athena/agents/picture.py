@@ -54,6 +54,29 @@ def concrete_noun(language: str, word: str) -> str | None:
     return None
 
 
+# What the picture must show, for words the image model gets wrong from the Nepali alone.
+# Feedback 2026-12-01: बिरालो (cat) came out orange and striped, and a child whose picture is
+# the tiger saw her own tiger in a cat maths problem.
+MEANING = {
+    "बिरालो": "a small pet house cat, grey or white with plain fur and no stripes; never a tiger or any wild big cat",
+    "cat": "a small pet house cat, grey or white with plain fur and no stripes; never a tiger or any wild big cat",
+    "बाघ": "a tiger, a big wild striped cat",
+    "खसी": "a goat", "बाख्रा": "a goat", "गाई": "a cow", "भैंसी": "a water buffalo", "कुकुर": "a dog",
+    "कुखुरा": "a hen", "चरा": "a little bird", "खरायो": "a rabbit", "हाँस": "a duck", "बङ्गुर": "a pig",
+}
+
+
+def picture_prompt(language: str, noun: str) -> str:
+    lang_name = "Nepali" if language == "ne" else "English"
+    meaning = f" ({MEANING[noun]})" if noun in MEANING else ""
+    return (
+        f"Draw the thing that the {lang_name} word {noun}{meaning} names, for a young child: one single "
+        "object or animal, centred, plain background, nothing else. The picture must contain NO "
+        "writing at all: no words, no letters, no labels, no captions (the child is learning to "
+        f"read the word, so the picture must not show it).\n\n{STYLE}"
+    )
+
+
 _locks: dict[str, threading.Lock] = {}
 _locks_guard = threading.Lock()
 SIZE = 512  # shown at 160 px; 512 keeps it sharp on retina for ~50 KB instead of ~900 KB
@@ -89,16 +112,10 @@ def picture(language: str, noun: str) -> tuple[bytes, str]:
     with lock:  # a second tap waits for the first generation instead of starting its own
         if hit := _cached(key):
             return hit
-        lang_name = "Nepali" if language == "ne" else "English"
         r = with_retry(
             lambda: genai_client("image").models.generate_content(
                 model=settings().image_model,
-                contents=(
-                    f"Draw the thing that the {lang_name} word {noun} names, for a young child: one single "
-                    "object or animal, centred, plain background, nothing else. The picture must contain NO "
-                    "writing at all: no words, no letters, no labels, no captions (the child is learning to "
-                    f"read the word, so the picture must not show it).\n\n{STYLE}"
-                ),
+                contents=picture_prompt(language, noun),
                 config=types.GenerateContentConfig(
                     response_modalities=["IMAGE"], image_config=types.ImageConfig(aspect_ratio="1:1")
                 ),

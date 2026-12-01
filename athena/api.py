@@ -831,7 +831,7 @@ def _compose(learner: Learner, language: Language, theme: str | None = None, eng
     )
     # Image starts now from the theme; text is generated + verified meanwhile.
     if learner.controls.get("pictures", True):
-        image_future = _pool.submit(illustrator.illustrate, p.theme)
+        image_future = _pool.submit(illustrator.illustrate, p.theme, p.child_gender)
     else:  # parent turned story pictures off: no image call at all
         image_future = Future()
         image_future.set_exception(PicturesOff())
@@ -852,7 +852,8 @@ def _compose(learner: Learner, language: Language, theme: str | None = None, eng
         # The text is not about the planned theme: draw what the child will read instead, so the
         # picture never shows a mango for a story without one (pilot 2026-11-23).
         image_future.cancel()
-        image_future = _pool.submit(illustrator.illustrate, " ".join([result.title, *result.sentences]))
+        image_future = _pool.submit(illustrator.illustrate, " ".join([result.title, *result.sentences]),
+                                     p.child_gender)
     return result, image_future
 
 

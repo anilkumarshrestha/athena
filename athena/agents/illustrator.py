@@ -27,19 +27,29 @@ STYLE = (
 ACCENTS = ("sunny yellow", "coral red", "grass green", "sky blue")
 
 
-def build_prompt(theme: str) -> str:
+# The reader is in the story. Without this the model drew a boy for "सीता … भइन्" (feedback 2026-12-01).
+CHILD = {
+    "girl": "The child in the story is a GIRL: if a child is drawn, draw a girl (long hair or plaits, a frock "
+            "or kurta), never a boy.",
+    "boy": "The child in the story is a BOY: if a child is drawn, draw a boy (short hair, shirt and shorts), "
+           "never a girl.",
+}
+
+
+def build_prompt(theme: str, child_gender: str = "unspecified") -> str:
     accent = ACCENTS[zlib.crc32(theme.encode()) % len(ACCENTS)]
-    return f"Picture for a story about: {theme}.\n\nMain character in {accent}.\n\n{STYLE}"
+    child = f"{CHILD[child_gender]}\n\n" if child_gender in CHILD else ""
+    return f"Picture for a story about: {theme}.\n\nMain character in {accent}.\n\n{child}{STYLE}"
 
 
-def illustrate(theme: str) -> tuple[bytes, str, Usage, int]:
+def illustrate(theme: str, child_gender: str = "unspecified") -> tuple[bytes, str, Usage, int]:
     """Returns (image bytes, mime type, usage, latency ms)."""
     s = settings()
     t0 = time.perf_counter()
     r = with_retry(
         lambda: genai_client("image").models.generate_content(
             model=s.image_model,
-            contents=build_prompt(theme),
+            contents=build_prompt(theme, child_gender),
             config=types.GenerateContentConfig(
                 response_modalities=["IMAGE"],
                 image_config=types.ImageConfig(aspect_ratio="4:3"),
