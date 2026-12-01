@@ -93,7 +93,7 @@ def test_endpoints_hide_the_answer_and_count_the_first_tap(own, monkeypatch):
 
     got = c.get(f"/api/stories/{story.id}/questions").json()
     assert len(got) == 1 and "answer" not in got[0] and {o["word"] for o in got[0]["options"]} == {"cow", "dog", "hen"}
-    assert all(o["picture_url"] is None for o in got[0]["options"])
+    assert all(set(o) == {"word"} for o in got[0]["options"])  # words only, no pictures
     wrong = c.post(f"/api/stories/{story.id}/questions/0", json={"choice": "cow"}).json()
     assert wrong == {"correct": False, "sentence": 1, "first_try": True}
     right = c.post(f"/api/stories/{story.id}/questions/0", json={"choice": "dog"}).json()

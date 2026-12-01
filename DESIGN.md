@@ -671,10 +671,11 @@ After the first reading of a story (UX_AUDIT §8.5, `athena/questions.py`). Chil
   beside them, never needed by the child.
 - Three option tiles in one row (a third of the card each, never under the 76px core target at
   360px): `card`, 2px `line-strong` border with a 4px bottom edge, `lg` radius, the word in
-  `story-md` (it is a word the child reads; `child-label` under a picture).
-  A square picture above the word only when the child can't read that word yet (the server sends
-  `picture_url` only then: pictures cost an image the first time a noun is drawn). Tap sound on every tap.
-- Right: the tile gets a `correct` border and `correct-soft` fill plus a check icon and the word "Yes!"/"हो!", `chime`; then
+  `story-md` (it is a word the child reads). Words only, never a picture on a tile: a picture of
+  one option gives the answer away or misleads (a ball for "what did Leo test?"). Tap sound on every tap,
+  from the shared tap listener only (the card plays no `pop` of its own, or it sounds twice).
+- Right: the tile gets a `correct` border and `correct-soft` fill plus a check icon and the word "Yes!"/"हो!", `chime`,
+  and the buddy's `Celebration` (§6.21); then
   the next question. Wrong: that tile gets a cross icon and dims (shape, not colour alone); the buddy
   says "Let's look back together" and the story sentence with the answer is shown in a `sun-soft`
   box with a `sun-edge` left bar; the child taps again. Only the first tap counts.

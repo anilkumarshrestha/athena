@@ -2,10 +2,11 @@ import { Check, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api, type Language } from '../api'
 import { sfx } from '../sound'
+import { Celebration } from './Celebration'
 import { phraseUrl, say, useSayOnShow } from '../speech'
 import { SpeakButton } from './SpeakButton'
 
-export type Question = { k: number; question: string; options: { word: string; picture_url?: string | null }[] }
+export type Question = { k: number; question: string; options: { word: string }[] }
 
 const TEXT = {
   ne: { title: 'कथामा के भयो?', yes: 'हो!', look: 'सँगै फेरि हेरौँ।' },
@@ -13,7 +14,8 @@ const TEXT = {
 } as const
 
 // DESIGN.md §6.17: after the first reading, the buddy asks 1-3 questions aloud; the child taps a
-// word (with a picture only when they can't read that word yet). A miss shows the sentence with the answer ("let's look back") and lets them try again.
+// word, never a picture. A miss shows the sentence with the answer ("let's look back") and lets them try again.
+// A right answer gets the buddy's Celebration (§6.21). The tap sound comes from useTapSounds, not here.
 // Only the first tap counts (the server records it). No score is shown to the child.
 export function QuestionCard({
   storyId,
@@ -40,6 +42,7 @@ export function QuestionCard({
   const [wrong, setWrong] = useState<Set<string>>(new Set())
   const [right, setRight] = useState<string | null>(null)
   const [lookBack, setLookBack] = useState<number | null>(null)
+  const [cheer, setCheer] = useState(0) // bumps on each right answer: the buddy celebrates once
   const q = questions[i]
   const audio = q ? api.questionAudioUrl(storyId, q.k) : null
   useSayOnShow(audio)
@@ -52,18 +55,19 @@ export function QuestionCard({
 
   const tap = async (word: string) => {
     if (right || wrong.has(word)) return
-    sfx.pop()
     try {
       const r = await answer(storyId, q.k, word)
       if (r.correct) {
         setRight(word)
         sfx.chime()
+        setCheer((n) => n + 1)
+        // the last question waits for the whole cheer: the card goes away when the questions end
         setTimeout(() => {
           setRight(null)
           setWrong(new Set())
           setLookBack(null)
           setI((n) => n + 1)
-        }, 1400)
+        }, i === questions.length - 1 ? 2400 : 1400)
       } else {
         setWrong((w) => new Set(w).add(word))
         setLookBack(r.sentence)
@@ -76,6 +80,7 @@ export function QuestionCard({
 
   return (
     <section className="overflow-hidden rounded-2xl border-2 border-b-4 border-line bg-card" aria-live="polite">
+      {cheer > 0 && <Celebration key={cheer} buddyPic={buddyPic} />}
       {imageUrl && (
         <div className="flex h-40 justify-center bg-paper-sunken md:h-56">
           <img src={imageUrl} alt="" onError={(e) => (e.currentTarget.hidden = true)} className="h-full w-full object-contain" />
@@ -126,8 +131,7 @@ export function QuestionCard({
                   isRight ? 'border-correct bg-correct-soft' : isWrong ? 'border-line bg-card opacity-50' : 'border-line-strong bg-card'
                 }`}
               >
-                {o.picture_url && <img src={o.picture_url} alt="" className="aspect-square w-full rounded-lg object-cover" />}
-                <span className={`${font} ${o.picture_url ? 'text-child-label' : 'py-4 text-story-md md:py-6'} font-semibold leading-none text-ink`}>{o.word}</span>
+                <span className={`${font} py-4 text-story-md font-semibold leading-none text-ink md:py-6`}>{o.word}</span>
                 {isRight && (
                   <span className="absolute right-1 top-1 flex items-center gap-1 rounded-full bg-correct px-2 py-0.5 text-body font-bold text-on-primary">
                     <Check size={18} strokeWidth={3} /> {t.yes}
