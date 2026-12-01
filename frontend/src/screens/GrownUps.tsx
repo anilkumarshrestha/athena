@@ -7,7 +7,7 @@ import { StageBadge } from '../components/StageBadge'
 import { knownCount } from '../components/LevelStars'
 import { accentOf, learns, setSharedDevice, sharedDevice } from '../learner'
 import { setSoundOn, soundOn } from '../sound'
-import { bi } from '../ui'
+import { bi, nameIn } from '../ui'
 import { UiLangSwitch } from '../components/UiLangSwitch'
 
 // For grown-ups (/grownups, behind the grown-up question): every child's parent view and
@@ -29,7 +29,9 @@ export function GrownUps({ onBack }: { onBack: () => void }) {
         <UiLangSwitch />
       </div>
       <h1 className="m-0 mb-1 text-display font-semibold">{bi('ठूला मान्छेका लागि', 'For grown-ups')}</h1>
-      <p className="m-0 mb-8 text-body text-ink-3">How each child is doing, what to practise at home, and your account.</p>
+      <p className="m-0 mb-8 text-body text-ink-3">
+        {bi('हरेक बच्चा कस्तो गर्दै छ, घरमा के अभ्यास गर्ने, र तपाईंको खाता।', 'How each child is doing, what to practise at home, and your account.')}
+      </p>
 
       <h2 className="m-0 mb-3 text-h2 font-semibold">{bi('बच्चाहरू', 'Children')}</h2>
       {!learners ? <div className="mb-8"><DotLoader /></div> : (
@@ -61,14 +63,14 @@ function ChildCard({ l }: { l: Learner }) {
         </div>
         <div className="min-w-0 flex-1">
           <div className="truncate text-h3 font-semibold">
-            <span className="font-story-ne">{l.name.ne}</span> <span className="text-ink-3">· {l.name.en}</span>
+            {nameIn(l.name)}
           </div>
           {l.profile.demo_copy && <span className="text-caption text-ink-3">{bi('नमुना', 'Sample data')}</span>}
           <div className="mt-1 flex flex-col gap-1 text-small text-ink-2">
             {(['ne', 'en'] as const).filter((x) => learns(l, x)).map((x) => (
               <span key={x} className="flex flex-wrap items-center gap-x-2">
-                {x === 'ne' ? 'Nepali' : 'English'} <StageBadge stage={l.stage[x]} lang={x} className="text-caption" />
-                <span className="font-mono tabular-nums">{knownCount(l, x)}</span> {x === 'ne' ? 'letters' : 'sounds'}
+                {x === 'ne' ? bi('नेपाली', 'Nepali') : bi('अङ्ग्रेजी', 'English')} <StageBadge stage={l.stage[x]} lang={x} className="text-caption" />
+                <span className="font-mono tabular-nums">{knownCount(l, x)}</span> {x === 'ne' ? bi('अक्षर', 'letters') : bi('ध्वनि', 'sounds')}
               </span>
             ))}
           </div>

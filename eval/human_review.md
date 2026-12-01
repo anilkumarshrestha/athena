@@ -165,3 +165,56 @@ The bare question read clipped; पढ्ने makes it a full, natural ask. Sc
 | मैले गलत पढेका शब्दमा थिच! | मैले कुन शब्दमा गल्ती गरेँ? थिच्नुहोस्! |
 
 Bare थिच is curt; the buddy now asks which word it got wrong, then a polite थिच्नुहोस्. Screen and spoken line changed together.
+
+## 2026-12-01 — onboarding in one language: new Nepali drafts (to review)
+
+Onboarding now shows only the chosen language, so the grown-up notes and labels that were
+English-only got Nepali drafts (honorific: the reader is a grown-up). Not yet checked by a
+native reader. Fix in `frontend/src/screens/AddLearner.tsx` (`NOTE`), `FriendsInput.tsx`.
+
+| Where | Draft |
+|---|---|
+| hello note | ठूलो मान्छेले मिलाइदिनुहोस्: करिब एक मिनेट लाग्छ। पहिलो नाम मात्र; हरेक उत्तर छानेर दिने। |
+| avatar note | यो बच्चाको कार्डमा देखिन्छ, त्यसैले नपढीकनै आफूलाई चिन्न सक्छ। |
+| gender note | नेपाली क्रियापद यसअनुसार फेरिन्छ (राम गयो, सीता गइन्), त्यसैले कथा ठीकसँग पढिन्छ। |
+| age note | सानाले सबैभन्दा छोटा कथाबाट सुरु गर्छन्। |
+| animal note | कथा प्रायः यसैको बारेमा हुन्छन्, र यही बच्चाले सिकाउने पढ्ने साथी बन्छ। |
+| activity note | कहिलेकाहीँ कथा यसको बारेमा पनि हुन्छन्। |
+| friends note | बढीमा ३ जना, पहिलो नाम मात्र। नेपाली, अङ्ग्रेजी वा दुवै भर्नुहोस्: जुन लिपिमा नाम दिनुहुन्छ, त्यही भाषाका कथामा साथी आउँछ। चाहे छोड्नुहोस्; "ठूला मान्छेका लागि" मा जुनसुकै बेला फेर्न सकिन्छ। |
+| setting note | सामान्य ठाउँ मात्र, ठ्याक्कै ठेगाना कहिल्यै होइन। |
+| goal note | ठूलो मान्छेका लागि: दैनिक समय सीमा। त्यसपछि बच्चाले "आजलाई यति नै!" देख्छ। "ठूला मान्छेका लागि" मा जुनसुकै बेला फेर्न सकिन्छ। |
+| name help | पहिलो नाम मात्र। अङ्ग्रेजीमा (A–Z) लेख्नुहोस्; नेपाली हिज्जे आफैँ भरिन्छ, एक पटक जाँच्नुहोस्। |
+| name label | नाम (अङ्ग्रेजीमा) |
+| friend box errors | नेपाली कोठा: देवनागरी अक्षर मात्र। · अङ्ग्रेजी कोठा: A–Z अक्षर मात्र। |
+
+
+## 2026-12-01 — grown-up pages in one language: new Nepali drafts (to review)
+
+The grown-up pages (For grown-ups, parent view, teacher view, story review) now show only the
+chosen language. Every English-only text got a Nepali draft (honorific: the reader is a
+grown-up), and short Nepali halves that were only labels became full sentences. Not yet checked
+by a native reader. Representative lines; the rest sit beside their English in the same `bi()` call:
+
+| Where | Draft |
+|---|---|
+| For grown-ups intro | हरेक बच्चा कस्तो गर्दै छ, घरमा के अभ्यास गर्ने, र तपाईंको खाता। |
+| Parent view intro | अभिभावकका लागि: पढाइ कस्तो चल्दै छ र घरमा कसरी सघाउने। |
+| Teacher view intro | शिक्षकका लागि: यो बच्चाले के जान्छ र अब के आउँछ। |
+| Sample data | नमुना: यो पृष्ठमा के देखिन्छ भनेर बुझ्न बनाइएको एक हप्ता। तपाईंका आफ्नै बच्चाहरू खाली सुरु हुन्छन्। |
+| Struggle note | हालै दुई पटक गलत पढियो। कथाहरूले यसलाई बिस्तारै अभ्यास गराइरहन्छन्; तलका क्रियाकलापले घरमा सघाउँछन्। |
+| Learned legend | हरियो: अब ढुक्कसँग पढ्छ। पहेँलो: यो हप्ता सिक्न थालेको। |
+| How units move | कथाहरूमा सिकिसकेका र अभ्यास गर्दै गरेका एकाइ मात्र आउँछन्। … |
+| Maths level rule | लामो समय नलगाई ५ मध्ये ४ पहिलो पटकमै ठीक भएपछि तह बढ्छ, र लगातार ३ गल्तीपछि एक तह घट्छ। … |
+| Maths mistake help | हरेक चीजलाई एक पटक छोएर सँगै गन्नुहोस्। · साँच्चैका चीजले गरेर देखाउनुहोस्: "झिक्यो" भनेको थोरै बाँकी रहन्छ। |
+| Account | यी बच्चाहरूको प्रगति राख्न र जुनसुकै उपकरणमा खोल्न Google बाट साइन इन गर्नुहोस्। |
+| Family code | यसले यी बच्चाहरूलाई अर्को फोन वा कम्प्युटरमा खोल्छ (…)। पासवर्डझैँ गोप्य राख्नुहोस्। |
+| Content controls | हरेक कथा बच्चाका लागि सुरक्षित छ भनी पहिल्यै जाँचिन्छ। यिनले के देखाउने भनेर छान्छन्। |
+| Skill graph | कुनै एकाइ त्यसको आधार आएपछि मात्र सिकाइन्छ: … |
+| Delete confirm | {name} र उसको सबै प्रगति मेटाउने? यो फर्काउन सकिँदैन। |
+| Words/terms | एकाइ (unit), महाप्राण (breathy), कठिन शब्द (tricky words), मस्यौदा (draft), जाँचकर्ता (verifier) |
+
+Also changed: बिरालोलाई सिकाऊ → बिरालोलाई सिकाउने and यी विषयमा कथा नबनाऊ → यी विषयमा कथा नबनाउने
+(the plain imperative was addressed to a grown-up).
+
+Files: `frontend/src/screens/{GrownUps,ParentScreen,MasteryScreen,StoryReview}.tsx`,
+`frontend/src/components/{GrowthCard,SpeedChart,ProfileSettings,ProfileInsights,MathsProgress,FamilyCode,SkillGraph,ContentControls,MasteryGrid,GoogleButton}.tsx`, `frontend/src/units.ts`.

@@ -25,6 +25,7 @@ Detail lives in the linked files; this file is the index.
 
 | Date | Source | What we saw | What we changed | Proof | Status |
 |---|---|---|---|---|---|
+| 2026-12-01 | Team test | Nepali maths about बिरालो showed a striped orange cat that read as a tiger (Sita's own picture); Sita's story (सीता … भइन्) was drawn with a boy | Word pictures get an English meaning for look-alike animals (cat: plain pet cat, never a tiger), cat pictures redrawn; story pictures are told the child is a girl or boy | `tests/test_picture_prompts.py` | Done |
 | 2026-11-27 | Pilot | 7% of Nepali and 0% of English pilot stories made sense; many were words strung together for their letters | Plan before writing; three plots from code; one good and one bad example in the prompt; sense check that blocks real breaks | `78cf710`, `167dd30`; smallest size: sense ne 60% → 83%, en 12% → 57% (`eval/grade_stories.py`) | Done (English size 3 still 29%, see Open) |
 | 2026-11-25 | Pilot | Children excited to see their friends' names in a story | Onboarding takes up to 3 best friends (first names, letters only); a friend joins about half the stories; names always allowed like the child's own | `1c44018`; `athena/agents/planner.py` `FRIEND_SHARE` | Done |
 | 2026-11-25 | Native review | आज कुन कथा? read clipped; bare थिच was curt | आज कुन कथा पढ्ने?; मैले कुन शब्दमा गल्ती गरेँ? थिच्नुहोस्! | [human_review.md](../eval/human_review.md) 2026-11-25 | Done |

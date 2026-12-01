@@ -671,10 +671,11 @@ After the first reading of a story (UX_AUDIT §8.5, `athena/questions.py`). Chil
   beside them, never needed by the child.
 - Three option tiles in one row (a third of the card each, never under the 76px core target at
   360px): `card`, 2px `line-strong` border with a 4px bottom edge, `lg` radius, the word in
-  `story-md` (it is a word the child reads; `child-label` under a picture).
-  A square picture above the word only when the child can't read that word yet (the server sends
-  `picture_url` only then: pictures cost an image the first time a noun is drawn). Tap sound on every tap.
-- Right: the tile gets a `correct` border and `correct-soft` fill plus a check icon and the word "Yes!"/"हो!", `chime`; then
+  `story-md` (it is a word the child reads). Words only, never a picture on a tile: a picture of
+  one option gives the answer away or misleads (a ball for "what did Leo test?"). Tap sound on every tap,
+  from the shared tap listener only (the card plays no `pop` of its own, or it sounds twice).
+- Right: the tile gets a `correct` border and `correct-soft` fill plus a check icon and the word "Yes!"/"हो!", `chime`,
+  and the buddy's `Celebration` (§6.21); then
   the next question. Wrong: that tile gets a cross icon and dims (shape, not colour alone); the buddy
   says "Let's look back together" and the story sentence with the answer is shown in a `sun-soft`
   box with a `sun-edge` left bar; the child taps again. Only the first tap counts.
@@ -698,6 +699,11 @@ After the first reading of a story (UX_AUDIT §8.5, `athena/questions.py`). Chil
   suggestion (offline, model down) leaves the box empty to type, with no error shown.
 - Onboarding step "Who are your best friends?" after "What do you love doing?": one empty row,
   Skip + Next (Next disabled while a box is wrong).
+- Onboarding speaks one language: a नेपाली | English `UiLangSwitch` sits at the right of the
+  back + progress row (it starts on the language chosen on the landing page). The buddy's
+  question, tiles, buttons, grown-up notes, the name note, `FriendsInput` and the buddy's voice
+  all follow it. Switching mid-step replays the question in the new language. Devanagari text
+  takes `font-story-ne`. Both name boxes stay (stories need both scripts).
 - `ProfileSettings` (Parent, adult surface, above `ContentControls`): a row of small chips per
   onboarding answer (gender, age, languages, animal, food, activity, setting; the animal is also the reading buddy), saved on tap
   with a check on the chosen one; name boxes and `FriendsInput` saved with one Save button, then
@@ -858,6 +864,13 @@ anything has loaded. Sizes `sm` 56px, `md` 120px, `lg` 180px. The eyes blink now
 - Grown-up pages keep the quiet 3-dot `DotLoader`: adult surfaces stay calm.
 
 ## 7. Screens (composition only)
+
+**One interface language at a time.** Every label, hint, note and message around the reading
+(onboarding, child screens, the grown-up gate, For grown-ups, parent and teacher views) is in the
+interface language (`bi(ne, en)` returns one of the two), never "ने · EN" side by side. A child's
+name shows in that script (`nameIn()`). Server text that comes in both languages (the profile
+note, home activities, "why this story") shows the matching half. What the child reads (stories,
+letters, the reading-language level badge, the English phonics rows) keeps its own language.
 
 | Screen | Surface | Composed from |
 |---|---|---|

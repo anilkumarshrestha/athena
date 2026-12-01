@@ -63,10 +63,10 @@ export function unitGlyph(sig: string): string {
   return g
 }
 
-export const KIND_LABEL: Record<string, string> = {
-  'c:': 'letters',
-  'm:': 'matras',
-  'k:': 'conjuncts',
-  'g:': 'sounds',
-  'w:': 'tricky words',
+export const KIND_LABEL: Record<string, { ne: string; en: string }> = {
+  'c:': { ne: 'अक्षर', en: 'letters' },
+  'm:': { ne: 'मात्रा', en: 'matras' },
+  'k:': { ne: 'संयुक्त अक्षर', en: 'conjuncts' },
+  'g:': { ne: 'ध्वनि', en: 'sounds' },
+  'w:': { ne: 'कठिन शब्द', en: 'tricky words' },
 }

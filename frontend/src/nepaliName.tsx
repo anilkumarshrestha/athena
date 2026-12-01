@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { api } from './api'
+import { bi, uiLang } from './ui'
 
 // English name first, Nepali filled in (DESIGN.md §6.18). A grown-up types the English name; a
 // moment after they stop (or leave the box) the Nepali box gets a suggested Devanagari spelling
@@ -55,10 +56,8 @@ export function useNepaliName(en: string, ne: string, setNe: (v: string) => void
 export function NepaliNameNote({ pending, filled }: { pending: boolean; filled: boolean }) {
   if (!pending && !filled) return null
   return (
-    <span className="mt-1 block text-small text-ink-3" aria-live="polite">
-      {pending
-        ? <><span className="font-story-ne">नेपालीमा लेख्दै…</span> · Writing in Nepali…</>
-        : <><span className="font-story-ne">आफैं भरियो, मिलेन भने सच्याउनुहोस्।</span> · Filled in for you, fix it if needed.</>}
+    <span className={`mt-1 block text-small text-ink-3 ${uiLang() === 'ne' ? 'font-story-ne' : ''}`} aria-live="polite">
+      {pending ? bi('नेपालीमा लेख्दै…', 'Writing in Nepali…') : bi('आफैं भरियो, मिलेन भने सच्याउनुहोस्।', 'Filled in for you, fix it if needed.')}
     </span>
   )
 }

@@ -17,7 +17,7 @@ import { SpeedChart } from '../components/SpeedChart'
 import { EN_DAYS, NE_DAYS } from '../components/WeekDays'
 import { unitGlyph } from '../units'
 import { go } from '../nav'
-import { bi, uiLang } from '../ui'
+import { bi, nameIn, uiLang } from '../ui'
 
 type Dashboard = components['schemas']['DashboardOut']
 type Activities = components['schemas']['ActivitiesOut']
@@ -28,7 +28,7 @@ export type ParentTab = 'today' | 'progress' | 'stories' | 'settings'
 const LIMITS = [0, 15, 30, 60] as const // or the parent types their own (5-240)
 const glyph = unitGlyph // matras on a dotted circle: ◌ै
 
-// Parent view (DESIGN.md §7): plain language, bilingual, what to do next, split into four tabs
+// Parent view (DESIGN.md §7): plain language in the interface language, what to do next, split into four tabs
 // so each one stays short. No scores shown to the child.
 export function ParentScreen({ learnerId, tab, onBack }: { learnerId: string; tab: ParentTab; onBack: () => void }) {
   const [d, setD] = useState<Dashboard | null>(null)
@@ -60,7 +60,7 @@ export function ParentScreen({ learnerId, tab, onBack }: { learnerId: string; ta
   ]
   const langSwitch = (
     <Tabs size="sm" label={bi('भाषा', 'Language')} value={lang} onChange={setLang} className="mb-6"
-      tabs={langs.map((l) => ({ id: l, label: l === 'ne' ? 'नेपाली पढाइ' : 'English reading' }))} />
+      tabs={langs.map((l) => ({ id: l, label: l === 'ne' ? bi('नेपाली पढाइ', 'Nepali reading') : bi('अङ्ग्रेजी पढाइ', 'English reading') }))} />
   )
 
   return (
@@ -69,12 +69,17 @@ export function ParentScreen({ learnerId, tab, onBack }: { learnerId: string; ta
         <ArrowLeft size={20} strokeWidth={1.75} /> {bi('ठूला मान्छेका लागि', 'Grown-ups')}
       </button>
       <h1 className="m-0 mb-1 text-display font-semibold">
-        {name.ne} <span className="text-ink-3">· {name.en}</span>
+        {nameIn(name)}
       </h1>
-      <p className="m-0 mb-4 text-body text-ink-3">{bi('अभिभावकका लागि', "For parents: how it's going and how to help at home.")}</p>
+      <p className="m-0 mb-4 text-body text-ink-3">
+        {bi('अभिभावकका लागि: पढाइ कस्तो चल्दै छ र घरमा कसरी सघाउने।', "For parents: how it's going and how to help at home.")}
+      </p>
       {d.learner.profile.demo_copy && (
         <p className="m-0 mb-4 rounded-md border border-line bg-paper-sunken px-3 py-2 text-small text-ink-2">
-          Sample data: a made-up week so you can see what this view shows. Your own children start empty.
+          {bi(
+            'नमुना: यो पृष्ठमा के देखिन्छ भनेर बुझ्न बनाइएको एक हप्ता। तपाईंका आफ्नै बच्चाहरू खाली सुरु हुन्छन्।',
+            'Sample data: a made-up week so you can see what this view shows. Your own children start empty.',
+          )}
         </p>
       )}
 
@@ -84,7 +89,7 @@ export function ParentScreen({ learnerId, tab, onBack }: { learnerId: string; ta
       {tab === 'today' && <>{langSwitch}<TodayTab d={d} learnerId={learnerId} lang={lang} /></>}
       {tab === 'progress' && <>{langSwitch}<ProgressTab d={d} learnerId={learnerId} lang={lang} /></>}
       {tab === 'stories' && <StoriesTab learnerId={learnerId} history={history} />}
-      {tab === 'settings' && <SettingsTab d={d} setD={setD} learnerId={learnerId} lang={langs[0] ?? 'ne'} onDeleted={onBack} />}
+      {tab === 'settings' && <SettingsTab d={d} setD={setD} learnerId={learnerId} onDeleted={onBack} />}
     </main>
   )
 }
@@ -102,6 +107,7 @@ function TodayTab({ d, learnerId, lang }: TabProps) {
   const w = d.week[lang]
   const name = d.learner.name
   const story = lang === 'ne' ? 'font-story-ne' : 'font-story-en'
+  const ui = uiLang() === 'ne' ? 'font-story-ne' : '' // the grown-up's text, in the interface language
   // the latest story read in this language (newest first), for "ask your child"
   const lastTitle = (d.recent as { lang?: string; title?: string }[]).find((s) => s.lang === lang && s.title && s.title !== 'letters')?.title ?? null
 
@@ -115,10 +121,16 @@ function TodayTab({ d, learnerId, lang }: TabProps) {
           <AlertTriangle className="shrink-0 text-substituted" size={24} />
           <div>
             <p className="m-0 font-semibold">
-              {name.en} is finding {w.struggling.map(glyph).join(', ')} hard · {name.ne}लाई {w.struggling.map(glyph).join(', ')} गाह्रो भइरहेको छ
+              {bi(
+                `${name.ne || name.en}लाई ${w.struggling.map(glyph).join(', ')} गाह्रो भइरहेको छ`,
+                `${name.en || name.ne} is finding ${w.struggling.map(glyph).join(', ')} hard`,
+              )}
             </p>
             <p className="m-0 mt-1 text-small text-ink-2">
-              Read wrong twice recently. Stories will keep practising it gently; the activities below help at home.
+              {bi(
+                'हालै दुई पटक गलत पढियो। कथाहरूले यसलाई बिस्तारै अभ्यास गराइरहन्छन्; तलका क्रियाकलापले घरमा सघाउँछन्।',
+                'Read wrong twice recently. Stories will keep practising it gently; the activities below help at home.',
+              )}
             </p>
           </div>
         </section>
@@ -126,15 +138,17 @@ function TodayTab({ d, learnerId, lang }: TabProps) {
 
       <h2 className="mb-1 mt-8 text-h2 font-semibold">{bi('घरमा अभ्यास', 'At home')}</h2>
       <p className="m-0 mb-3 text-small text-ink-3">
-        Practising now: {(acts?.practicing ?? d.practicing[lang]).map(glyph).join(' ') || '—'}
+        {bi('अहिले अभ्यास गर्दै', 'Practising now')}: {(acts?.practicing ?? d.practicing[lang]).map(glyph).join(' ') || '—'}
       </p>
       {!acts ? (
-        <div className="flex items-center gap-3 text-small text-ink-3"><DotLoader /> preparing ideas…</div>
+        <div className="flex items-center gap-3 text-small text-ink-3"><DotLoader /> {bi('सुझाव तयार गर्दै…', 'preparing ideas…')}</div>
       ) : (
         <>
           {acts.practice_words.length > 0 && (
             <div className="mb-4">
-              <p className="m-0 mb-2 text-small text-ink-2">Words {name.en} can read that practise these:</p>
+              <p className="m-0 mb-2 text-small text-ink-2">
+                {bi(`${name.ne || name.en}ले पढ्न सक्ने, यिनको अभ्यास हुने शब्द:`, `Words ${name.en || name.ne} can read that practise these:`)}
+              </p>
               <div className={`flex flex-wrap gap-2 ${story} text-child-label`}>
                 {acts.practice_words.map((x) => (
                   <span key={x} className="rounded-md border-2 border-line bg-card px-3 py-1">{x}</span>
@@ -145,10 +159,8 @@ function TodayTab({ d, learnerId, lang }: TabProps) {
           <div className="grid gap-3 md:grid-cols-3">
             {acts.activities.map((a, i) => (
               <article key={i} className="rounded-md border border-line bg-card p-4">
-                <h3 className="m-0 font-story-ne text-h3 font-semibold">{String(a.title_ne)}</h3>
-                <p className="m-0 mb-2 text-small text-ink-3">{String(a.title_en)}</p>
-                <p className="m-0 mb-2 font-story-ne text-body">{String(a.how_ne)}</p>
-                <p className="m-0 mb-2 text-small text-ink-2">{String(a.how_en)}</p>
+                <h3 className={`m-0 mb-2 text-h3 font-semibold ${ui}`}>{bi(String(a.title_ne), String(a.title_en))}</h3>
+                <p className={`m-0 mb-2 text-body ${ui}`}>{bi(String(a.how_ne), String(a.how_en))}</p>
                 {Array.isArray(a.child_words) && a.child_words.length > 0 && (
                   <p className={`m-0 ${story} text-body font-semibold`}>{(a.child_words as string[]).join(' · ')}</p>
                 )}
@@ -174,10 +186,10 @@ function ProgressTab({ d, learnerId, lang }: TabProps) {
       </h2>
       <div className="mb-8 grid grid-cols-2 gap-3 md:grid-cols-3">
         <Stat label={`${what} ${bi('सिकेका', 'mastered')}`} value={`${s.mastered} / ${s.total}`}
-          hint={s.next_name ? `${s.next_at - s.mastered} more to ${s.next_name}` : undefined} />
+          hint={s.next_name ? bi(`${s.next_name} सम्म अझै ${s.next_at - s.mastered}`, `${s.next_at - s.mastered} more to ${s.next_name}`) : undefined} />
         <Stat label={bi('कथाको आकार', 'Story size')} value={`${d.learner.level[lang] ?? 1} / 6`} />
         <Stat label={bi('गणित तह', 'Maths level')} value={String(maths)}
-          hint={MATHS_LEVEL[maths as keyof typeof MATHS_LEVEL]?.en} />
+          hint={MATHS_LEVEL[maths as keyof typeof MATHS_LEVEL] && bi(MATHS_LEVEL[maths as keyof typeof MATHS_LEVEL].ne, MATHS_LEVEL[maths as keyof typeof MATHS_LEVEL].en)} />
       </div>
 
       <h2 className="mb-3 text-h2 font-semibold">{bi('यो हप्ता', 'This week')}</h2>
@@ -198,7 +210,9 @@ function ProgressTab({ d, learnerId, lang }: TabProps) {
             {w.mastered.map((u) => <UnitChip key={u} unit={u} state="mastered" lang={lang} changed="promoted" />)}
             {w.introduced.map((u) => <UnitChip key={u} unit={u} state="practicing" lang={lang} />)}
           </div>
-          <p className="mt-2 text-small text-ink-3">Green: now reads it confidently. Amber: started learning it this week.</p>
+          <p className="mt-2 text-small text-ink-3">
+            {bi('हरियो: अब ढुक्कसँग पढ्छ। पहेँलो: यो हप्ता सिक्न थालेको।', 'Green: now reads it confidently. Amber: started learning it this week.')}
+          </p>
         </section>
       )}
 
@@ -223,10 +237,12 @@ function StoriesTab({ learnerId, history }: { learnerId: string; history: Histor
           <div className="min-w-0">
             <div className={`truncate ${h.lang === 'ne' ? 'font-story-ne' : 'font-story-en'} text-body font-semibold`}>{h.title}</div>
             <div className="font-mono text-caption text-ink-3 tabular-nums">
-              {new Date(h.at * 1000).toLocaleDateString()} · {h.lang === 'ne' ? 'ने' : 'EN'}
+              {new Date(h.at * 1000).toLocaleDateString(uiLang() === 'ne' ? 'ne-NP' : undefined)} · {h.lang === 'ne' ? 'ने' : 'EN'}
             </div>
             <div className="font-mono text-caption tabular-nums">
-              {h.accuracy != null ? `${Math.round(h.accuracy * 100)}% read` : h.read ? 'read' : 'not read yet'}
+              {h.accuracy != null
+                ? bi(`${Math.round(h.accuracy * 100)}% पढियो`, `${Math.round(h.accuracy * 100)}% read`)
+                : h.read ? bi('पढियो', 'read') : bi('अझै पढेको छैन', 'not read yet')}
             </div>
           </div>
         </a>
@@ -236,11 +252,11 @@ function StoriesTab({ learnerId, history }: { learnerId: string; history: Histor
 }
 
 // Settings: everything a grown-up changes for this child, in one place.
-function SettingsTab({ d, setD, learnerId, lang, onDeleted }: TabProps & { setD: (d: Dashboard) => void; onDeleted: () => void }) {
+function SettingsTab({ d, setD, learnerId, onDeleted }: Omit<TabProps, 'lang'> & { setD: (d: Dashboard) => void; onDeleted: () => void }) {
   const name = d.learner.name
   return (
     <>
-      <PlanCard learner={d.learner} lang={lang} />
+      <PlanCard learner={d.learner} />
 
       <section className="mb-6 rounded-md border border-line bg-card p-4">
         <h2 className="m-0 mb-1 flex items-center gap-2 text-h2 font-semibold"><Clock size={20} /> {bi('दैनिक समय', 'Daily time')}</h2>
@@ -278,7 +294,7 @@ function SettingsTab({ d, setD, learnerId, lang, onDeleted }: TabProps & { setD:
       <div className="border-t border-line pt-6">
         <button type="button"
           onClick={async () => {
-            if (!confirm(`Delete ${name.en} and all their progress? This cannot be undone.`)) return
+            if (!confirm(bi(`${name.ne || name.en} र उसको सबै प्रगति मेटाउने? यो फर्काउन सकिँदैन।`, `Delete ${name.en || name.ne} and all their progress? This cannot be undone.`))) return
             await api.deleteLearner(learnerId)
             onDeleted()
           }}

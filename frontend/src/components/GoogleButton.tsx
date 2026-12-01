@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api'
+import { bi } from '../ui'
 
 // The official "Sign in with Google" button (Google Identity Services, loaded on demand).
 // The server verifies the token and links the account to this family (athena/api.py).
@@ -38,11 +39,11 @@ export function GoogleButton({ clientId, onSignedIn }: { clientId: string; onSig
             api
               .googleSignIn(r.credential)
               .then((f) => onSignedIn(f.email ?? null))
-              .catch(() => setError('Sign-in did not work. Please try again.')),
+              .catch(() => setError(bi('साइन इन भएन। फेरि प्रयास गर्नुहोस्।', 'Sign-in did not work. Please try again.'))),
         })
         if (box.current) g.accounts.id.renderButton(box.current, { theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill' })
       })
-      .catch(() => setError('Google sign-in could not load.'))
+      .catch(() => setError(bi('Google साइन इन खुल्न सकेन।', 'Google sign-in could not load.')))
   }, [clientId, onSignedIn])
 
   return (

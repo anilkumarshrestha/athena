@@ -881,7 +881,7 @@ def _compose(learner: Learner, language: Language, theme: str | None = None, eng
     )
     # Image starts now from the theme; text is generated + verified meanwhile.
     if learner.controls.get("pictures", True):
-        image_future = _pool.submit(illustrator.illustrate, p.theme)
+        image_future = _pool.submit(illustrator.illustrate, p.theme, p.child_gender)
     else:  # parent turned story pictures off: no image call at all
         image_future = Future()
         image_future.set_exception(PicturesOff())
@@ -902,7 +902,8 @@ def _compose(learner: Learner, language: Language, theme: str | None = None, eng
         # The text is not about the planned theme: draw what the child will read instead, so the
         # picture never shows a mango for a story without one (pilot 2026-11-23).
         image_future.cancel()
-        image_future = _pool.submit(illustrator.illustrate, " ".join([result.title, *result.sentences]))
+        image_future = _pool.submit(illustrator.illustrate, " ".join([result.title, *result.sentences]),
+                                     p.child_gender)
     return result, image_future
 
 
@@ -2561,14 +2562,13 @@ def word_audio(story_id: str, index: int) -> Response:
 
 
 class QuestionOptionOut(BaseModel):
-    word: str
-    picture_url: str | None = None  # only when the child can't read the word yet
+    word: str  # words only: no pictures on the answer tiles
 
 
 class QuestionOut(BaseModel):
     k: int
     question: str  # spoken to the child (/audio); its text is shown small for grown-ups
-    options: list[QuestionOptionOut]  # three pictures; the answer is never sent
+    options: list[QuestionOptionOut]  # three words; the answer is never sent
 
 
 class AnswerIn(BaseModel):
@@ -2600,12 +2600,10 @@ def _story_questions(story_id: str):
 
 @app.get("/api/stories/{story_id}/questions", response_model=list[QuestionOut])
 def story_questions(story_id: str) -> list[QuestionOut]:
-    """Did they understand? 1-3 checked questions with picture answers (athena/questions.py)."""
+    """Did they understand? 1-3 checked questions with word answers (athena/questions.py)."""
     s, qs = _story_questions(story_id)
-    return [QuestionOut(k=k, question=q.question, options=[
-        QuestionOptionOut(word=o, picture_url=f"/api/pictures/{s.language}/{q.pictures[o]}" if o in q.pictures else None)
-        for o in q.options])
-        for k, q in enumerate(qs)]
+    return [QuestionOut(k=k, question=q.question, options=[QuestionOptionOut(word=o) for o in q.options])
+            for k, q in enumerate(qs)]
 
 
 @app.get("/api/stories/{story_id}/questions/{k}/audio", dependencies=[Depends(tts_limit)])

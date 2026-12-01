@@ -1,12 +1,12 @@
 import { Check, Plus, X } from 'lucide-react'
 import type { Friend } from '../profileChoices'
 import { NepaliNameNote, useNepaliName } from '../nepaliName'
-import { bi } from '../ui'
+import { bi, uiLang } from '../ui'
 
 // Up to 3 best friends (DESIGN.md §6.18): first name in Nepali, English or both, and an optional
 // boy/girl (Nepali verbs agree with it). English box first: the Nepali spelling is filled in.
 // A friend is only in stories of a script given. Names reach the model prompt, so the same rules
-// as the child's own name (checked again on the server).
+// as the child's own name (checked again on the server). Labels in the interface language (`bi()`).
 
 export const MAX_FRIENDS = 3
 const NE = /^[ऀ-ॿ ]+$/
@@ -73,18 +73,19 @@ function FriendRow({ n, row: r, big, input, chip, onSet, onRemove }: {
   const nepali = useNepaliName(r.name_en, r.name_ne, (v) => onSet({ name_ne: v }))
   const badNe = !neOk(r.name_ne)
   const badEn = !enOk(r.name_en)
+  const neUi = uiLang() === 'ne' // Nepali interface: Devanagari face on the labels
   return (
     <fieldset className="m-0 grid gap-2 rounded-md border border-line bg-card p-3">
       <legend className="px-1 text-small text-ink-3">{bi(`साथी ${n}`, `Friend ${n}`)}</legend>
       <div className="grid gap-2 sm:grid-cols-2">
         <label className="block">
-          <span className="mb-1 block text-small text-ink-2">Name (English)</span>
+          <span className={`mb-1 block text-small text-ink-2 ${neUi ? 'font-story-ne' : ''}`}>{bi('नाम (अङ्ग्रेजीमा)', 'Name (English)')}</span>
           <input className={`${input} font-story-en ${badEn ? 'border-omitted' : 'border-line-strong'}`} maxLength={20}
             value={r.name_en} placeholder="Rita" aria-invalid={badEn} onChange={(e) => onSet({ name_en: e.target.value })}
             onBlur={nepali.onEnglishBlur} />
         </label>
         <label className="block">
-          <span className="mb-1 block text-small text-ink-2">नाम (नेपालीमा)</span>
+          <span className={`mb-1 block text-small text-ink-2 ${neUi ? 'font-story-ne' : ''}`}>{bi('नाम (नेपालीमा)', 'Name (Nepali)')}</span>
           <input className={`${input} font-story-ne ${badNe ? 'border-omitted' : 'border-line-strong'}`} lang="ne" maxLength={20}
             value={r.name_ne} placeholder="रीता" aria-invalid={badNe} onChange={(e) => onSet({ name_ne: e.target.value })} />
           <NepaliNameNote pending={nepali.pending} filled={nepali.filled} />
@@ -92,7 +93,9 @@ function FriendRow({ n, row: r, big, input, chip, onSet, onRemove }: {
       </div>
       {(badNe || badEn) && (
         <p className="m-0 flex items-center gap-1 text-small text-omitted">
-          <X size={16} /> {badNe ? 'Nepali box: Devanagari letters only.' : 'English box: letters A–Z only.'}
+          <X size={16} /> {badNe
+            ? bi('नेपाली कोठा: देवनागरी अक्षर मात्र।', 'Nepali box: Devanagari letters only.')
+            : bi('अङ्ग्रेजी कोठा: A–Z अक्षर मात्र।', 'English box: letters A–Z only.')}
         </p>
       )}
       <div className="flex flex-wrap items-center gap-2">
@@ -101,7 +104,8 @@ function FriendRow({ n, row: r, big, input, chip, onSet, onRemove }: {
           return (
             <button key={g.id} type="button" aria-pressed={on} className={chip(on)}
               onClick={() => onSet({ gender: on ? 'unspecified' : g.id })}>
-              {on && <Check size={16} />} <span className="font-story-ne">{g.ne}</span> · {g.en}
+              {on && <Check size={16} />}{' '}
+              <span className={neUi ? 'font-story-ne' : ''}>{bi(g.ne, g.en)}</span>
             </button>
           )
         })}

@@ -1,7 +1,7 @@
 // Interface language for labels around the reading (not the stories, letters or anything the
-// child reads). English by default: most visitors and judges read English. In Nepali the
-// labels stay bilingual ("यो हप्ता · This week"). Chosen on the landing page or the learner
-// screen, remembered in this browser (per-viewer convenience only).
+// child reads). English by default: most visitors and judges read English. One language at a
+// time, never "ने · EN" side by side. Chosen on the landing page, the learner screen, the
+// grown-ups page or onboarding's top switch, remembered in this browser (per-viewer convenience only).
 
 export type UiLang = 'en' | 'ne'
 const KEY = 'athena.uiLang'
@@ -30,7 +30,12 @@ export function onUiLang(fn: (l: UiLang) => void): () => void {
   return () => removeEventListener(EVENT, h)
 }
 
-/** A bilingual label: English only in the English interface, "ने · EN" in the Nepali one. */
+/** A label in the interface language: the Nepali string or the English one, never both. */
 export function bi(ne: string, en: string): string {
-  return uiLang() === 'en' ? en : `${ne} · ${en}`
+  return uiLang() === 'en' ? en : ne
+}
+
+/** A child's name in the interface language's script (the other script when one is missing). */
+export function nameIn(n: Record<string, string | undefined | null>): string {
+  return bi(n.ne || n.en || '', n.en || n.ne || '')
 }

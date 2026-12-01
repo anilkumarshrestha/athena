@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { api, type Growth, type Language } from '../api'
-import { bi } from '../ui'
+import { bi, uiLang } from '../ui'
 
 // DESIGN.md §6.24: reading speed (words correct a minute) per reading day, one `primary` line,
 // against the guide (45 Nepali, 60 English) as a dashed `ink-3` line, always "a guide, not a test".
@@ -10,7 +10,7 @@ import { bi } from '../ui'
 const H = 160 // plot height, px
 const PAD = { top: 12, right: 12, bottom: 24, left: 32 }
 
-const short = (iso: string) => new Date(`${iso}T00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+const short = (iso: string) => new Date(`${iso}T00:00`).toLocaleDateString(uiLang() === 'ne' ? 'ne-NP' : undefined, { day: 'numeric', month: 'short' })
 
 export function SpeedChart({ learnerId, lang, name }: { learnerId: string; lang: Language; name: string }) {
   const [g, setG] = useState<Growth | null>(null)
@@ -102,7 +102,7 @@ function Plot({ pts, guide, width, hover, setHover }: {
   return (
     <>
       <svg width={width} height={H + PAD.top + PAD.bottom} role="img" className="block touch-none"
-        aria-label={`Words a minute by day, from ${pts[0].wcpm} to ${pts[last].wcpm}; guide ${guide}`}
+        aria-label={bi(`दिनदिनैको मिनेटमा शब्द, ${pts[0].wcpm} बाट ${pts[last].wcpm}; मार्गदर्शन ${guide}`, `Words a minute by day, from ${pts[0].wcpm} to ${pts[last].wcpm}; guide ${guide}`)}
         onPointerMove={(e) => setHover(near(e.clientX - e.currentTarget.getBoundingClientRect().left))}
         onPointerDown={(e) => setHover(near(e.clientX - e.currentTarget.getBoundingClientRect().left))}
         onPointerLeave={(e) => e.pointerType === 'mouse' && setHover(null)}>
