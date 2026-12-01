@@ -26,6 +26,7 @@ Detail lives in the linked files; this file is the index.
 | Date | Source | What we saw | What we changed | Proof | Status |
 |---|---|---|---|---|---|
 | 2026-12-01 | Team test | Nepali maths about बिरालो showed a striped orange cat that read as a tiger (Sita's own picture); Sita's story (सीता … भइन्) was drawn with a boy | Word pictures get an English meaning for look-alike animals (cat: plain pet cat, never a tiger), cat pictures redrawn; story pictures are told the child is a girl or boy | `tests/test_picture_prompts.py` | Done |
+| 2026-11-28 | Pilot | Class 3 found adding and taking away too easy; ready for "times" | Maths level 6: multiplying as equal groups, times tables to 5 (answer computed in code, meaning check, group pictures) | `6e3f07d` | Done |
 | 2026-11-27 | Pilot | 7% of Nepali and 0% of English pilot stories made sense; many were words strung together for their letters | Plan before writing; three plots from code; one good and one bad example in the prompt; sense check that blocks real breaks | `78cf710`, `167dd30`; smallest size: sense ne 60% → 83%, en 12% → 57% (`eval/grade_stories.py`) | Done (English size 3 still 29%, see Open) |
 | 2026-11-25 | Pilot | Children excited to see their friends' names in a story | Onboarding takes up to 3 best friends (first names, letters only); a friend joins about half the stories; names always allowed like the child's own | `1c44018`; `athena/agents/planner.py` `FRIEND_SHARE` | Done |
 | 2026-11-25 | Native review | आज कुन कथा? read clipped; bare थिच was curt | आज कुन कथा पढ्ने?; मैले कुन शब्दमा गल्ती गरेँ? थिच्नुहोस्! | [human_review.md](../eval/human_review.md) 2026-11-25 | Done |
@@ -52,6 +53,5 @@ Detail lives in the linked files; this file is the index.
 | Pilot, class 1 | Struggled with some words in both languages | Watch on the next visit; letter mode and help cards are the current answer |
 | Pilot | English stories at size 3 make sense only 29% of the time | TODO P11c: an English example per size, a list of filler words to avoid |
 | Pilot | Nepali stories at sizes 4 to 6 still fall back often | TODO P5b: word-bank-first prompts for long stories |
-| Pilot | Maths for class 3 needs "times" | TODO P4b |
 | Native review | Story review batch 3 (10 English, 10 Nepali) not yet read | TODO P11b, [story_review_batch_3.md](../eval/story_review_batch_3.md) |
 | Pilot | Did the fixes help these children? | Second visit to the same children at Bagmati Boarding School |

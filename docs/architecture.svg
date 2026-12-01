@@ -43,9 +43,9 @@
 
   <rect x="62" y="170" width="226" height="150" rx="14" fill="#FFF3BF" stroke="#D19F00" stroke-width="2"/>
   <text x="80" y="198" class="h2">Child (4–10)</text>
-  <text x="80" y="222" class="s">Who's reading? · own home</text>
+  <text x="80" y="222" class="s">Quest-map home · book pages</text>
   <text x="80" y="244" class="s">Read aloud, live highlight</text>
-  <text x="80" y="266" class="s">Help card · Teach the cat</text>
+  <text x="80" y="266" class="s">Help card · Teach the buddy</text>
   <text x="80" y="288" class="s">Maths · Clap the word</text>
   <text x="80" y="308" class="xs">mic → 16 kHz audio stream</text>
 
@@ -100,9 +100,9 @@
   <text x="768" y="286" class="xs">/ phonics) + shape</text>
 
   <rect x="940" y="206" width="154" height="96" rx="12" class="code"/>
-  <text x="954" y="232" class="h2">Safety</text>
-  <text x="954" y="254" class="xs">blocklist + Flash-</text>
-  <text x="954" y="270" class="xs">Lite screen, fails</text>
+  <text x="954" y="232" class="h2">Safety + sense</text>
+  <text x="954" y="254" class="xs">blocklist + one Flash-</text>
+  <text x="954" y="270" class="xs">Lite review, fails</text>
   <text x="954" y="286" class="xs">closed → template</text>
 
   <path d="M556 254 L580 254" class="line" marker-end="url(#arr)"/>
@@ -158,8 +158,8 @@
   <text x="424" y="766" class="xs">learns what works</text>
 
   <rect x="604" y="670" width="150" height="110" rx="12" class="code"/>
-  <text x="618" y="696" class="h2">Teach the cat</text>
-  <text x="618" y="718" class="xs">cat's mistakes from</text>
+  <text x="618" y="696" class="h2" style="font-size:15px">Teach the buddy</text>
+  <text x="618" y="718" class="xs">mistakes taken from</text>
   <text x="618" y="734" class="xs">the child's own</text>
   <text x="618" y="750" class="xs">confusions; child</text>
   <text x="618" y="766" class="xs">catches them</text>
@@ -187,8 +187,8 @@
   <text x="1200" y="172" class="h2">Vertex AI · Gemini + Lyria</text>
   <text x="1200" y="198" class="s">3.8 Flash: story writer, maths words</text>
   <text x="1200" y="222" class="s">Agent Development Kit (ADK) agent</text>
-  <text x="1200" y="246" class="s">3.1 Flash-Lite: safety, maths meaning,</text>
-  <text x="1200" y="266" class="s">  English gloss for grown-ups</text>
+  <text x="1200" y="246" class="s">3.1 Flash-Lite: safety + sense, questions,</text>
+  <text x="1200" y="266" class="s">  maths meaning, English gloss</text>
   <text x="1200" y="290" class="s">3.1 Flash Image: pictures, avatars</text>
   <text x="1200" y="314" class="s">TTS: Nepali + English voice</text>
   <text x="1200" y="336" class="s">Lyria: music (jingles, background)</text>
