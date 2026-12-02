@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import type { Language } from './api'
-import { isMicOpen } from './sound'
+import { isMicOpen, tapEchoMs } from './sound'
 
 // The buddy speaks every child instruction (UX_AUDIT §7, P3): voice first, then picture, then
 // text. Fixed lines only (athena/phrases.py). One voice at a time: a new line stops the last.
@@ -39,7 +39,10 @@ export function say(...urls: string[]): Promise<void> {
     a.onended = next
     a.onerror = () => resolve()
     // Before the first tap a browser may block sound: then the replay button is the way in.
-    a.play().catch(() => resolve())
+    const start = () => (current === a ? a.play().catch(() => resolve()) : resolve())
+    const wait = tapEchoMs() // not on top of the tap that asked for it
+    if (wait > 0) setTimeout(start, wait)
+    else start()
   })
 }
 

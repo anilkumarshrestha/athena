@@ -5,7 +5,7 @@ import { api, type Language } from '../api'
 import { PandaLoader } from '../components/RedPanda'
 import { RiverCrossing } from '../components/RiverCrossing'
 import { UnitChip } from '../components/UnitChip'
-import { sfx } from '../sound'
+import { sfx, tapEchoMs } from '../sound'
 import { bi } from '../ui'
 import { SpeakButton } from '../components/SpeakButton'
 import { hush, phraseUrl, say as speak } from '../speech'
@@ -80,7 +80,8 @@ export function DiagnosticScreen({ learnerId, lang, onDone }: { learnerId: strin
   const say = useCallback((text: string) => {
     const a = sounds.current.get(text) ?? new Audio(api.diagnosticSoundUrl(lang, text))
     a.currentTime = 0
-    a.play().catch(() => {})
+    // not on top of the tap that moved to this card (it sounded like a double tap)
+    setTimeout(() => a.play().catch(() => {}), tapEchoMs())
   }, [lang])
 
   // Listen cards speak themselves when they appear. The very first one is preceded by the
