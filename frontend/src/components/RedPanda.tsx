@@ -1,11 +1,27 @@
-import type { CSSProperties } from 'react'
+import { type CSSProperties, useLayoutEffect, useRef, useState } from 'react'
 
 // DESIGN.md §6.27: Pip the red panda, Athena's mascot for waiting and greeting, drawn after the
 // pose sheet (bright orange, big round eyes, cream face and belly, brown paws, a ringed tail, brows
 // floating above the head). Built from parts so CSS can move each round its own point; no image
 // file, so it shows before anything has loaded.
 
-export type PandaMood = 'neutral' | 'thinking' | 'waving' | 'cheering' | 'surprise' | 'sleeping'
+export type PandaMood = 'neutral' | 'thinking' | 'waving' | 'cheering' | 'jumping' | 'running' | 'surprise' | 'sleeping'
+
+// The artist's frame-by-frame animations (frontend/public/pip/<Animation>/, joined into one strip
+// per animation by scripts/make_pip_sprites.py). A mood with several plays one of them at random.
+type Strip = { name: string; frames: number; ms: number }
+const STRIPS: Partial<Record<PandaMood, Strip[]>> = {
+  thinking: [{ name: 'wait1', frames: 3, ms: 1500 }, { name: 'wait2', frames: 4, ms: 1800 }, { name: 'wait3', frames: 4, ms: 1800 }],
+  waving: [{ name: 'wave', frames: 7, ms: 1050 }],
+  cheering: [{ name: 'cheer', frames: 7, ms: 1050 }],
+  jumping: [{ name: 'jump', frames: 4, ms: 700 }],
+  running: [{ name: 'run', frames: 6, ms: 720 }],
+  sleeping: [{ name: 'sleep', frames: 4, ms: 2400 }],
+  neutral: [{ name: 'sidelook', frames: 3, ms: 2700 }],
+}
+const stripUrl = (s: Strip) => `/pip/sprites/${s.name}.webp`
+// thinking shows on every wait: fetched as soon as the app opens
+if (typeof window !== 'undefined') STRIPS.thinking?.forEach((s) => (new Image().src = stripUrl(s)))
 
 const SIZE = { sm: 'size-14', md: 'size-30', lg: 'size-45' } as const
 
@@ -154,24 +170,54 @@ function Lying() {
   )
 }
 
+/** Pip, frame by frame from the artist's strips; the drawing below shows until the strip has loaded
+ * (and for moods without one). Reduced motion: the first frame, still. */
 export function RedPanda({ mood = 'thinking', size = 'md', label }: { mood?: PandaMood; size?: keyof typeof SIZE; label?: string }) {
+  const options = STRIPS[mood]
+  const [strip] = useState(() => (options ? options[Math.floor(Math.random() * options.length)] : null))
+  const [ready, setReady] = useState(false)
+  const img = useRef<HTMLImageElement>(null)
+  useLayoutEffect(() => {
+    if (img.current?.complete && img.current.naturalWidth) setReady(true) // already in the cache
+  }, [])
+  const name = label ?? `Pip the red panda, ${mood}`
+  if (!strip) return <PipDrawing mood={mood} size={size} label={name} />
   return (
-    <svg viewBox="0 0 200 200" role="img" aria-label={label ?? `Pip the red panda, ${mood}`} className={`${SIZE[size]} shrink-0 overflow-visible`}>
-      {mood === 'sleeping' ? <Lying /> : <Standing mood={mood} />}
+    <span role="img" aria-label={name} className={`${SIZE[size]} relative block shrink-0 overflow-hidden`}>
+      {!ready && <span className="absolute inset-0"><PipDrawing mood={mood} size={size} label={name} /></span>}
+      <img
+        ref={img}
+        src={stripUrl(strip)}
+        alt=""
+        draggable={false}
+        onLoad={() => setReady(true)}
+        className={`absolute left-0 top-0 h-full max-w-none select-none ${ready ? '' : 'opacity-0'}`}
+        style={{ width: `${strip.frames * 100}%`, animation: `pip-play ${strip.ms}ms steps(${strip.frames}) infinite` }}
+      />
+    </span>
+  )
+}
+
+/** the code-drawn Pip: shown while a strip loads, and for surprise (no strip) */
+function PipDrawing({ mood, size, label }: { mood: PandaMood; size: keyof typeof SIZE; label: string }) {
+  const pose: PandaMood = mood === 'jumping' ? 'cheering' : mood === 'running' ? 'neutral' : mood
+  return (
+    <svg viewBox="0 0 200 200" role="img" aria-label={label} className={`${SIZE[size]} shrink-0 overflow-visible`}>
+      {pose === 'sleeping' ? <Lying /> : <Standing mood={pose} />}
       {/* thinking: three thought dots rise and fade in turn */}
-      {mood === 'thinking' && [
+      {pose === 'thinking' && [
         [166, 30, 4, 0], [178, 16, 5.5, 0.35], [192, 2, 7, 0.7],
       ].map(([cx, cy, r, delay]) => (
         <circle key={cx} cx={cx} cy={cy} r={r} className="fill-card stroke-ink-3" strokeWidth={2}
           style={{ animation: `panda-think-dot 1.8s ${delay}s ease-in-out infinite both` }} />
       ))}
       {/* surprise: a "!" pops */}
-      {mood === 'surprise' && (
+      {pose === 'surprise' && (
         <text x={158} y={50} fontSize={34} fontWeight={800} className="fill-panda-shade font-ui"
           style={move('panda-pop 1.6s ease-out infinite both', 164, 40)}>!</text>
       )}
       {/* sleeping: z z drifting up */}
-      {mood === 'sleeping' && [
+      {pose === 'sleeping' && [
         [116, 98, 18, 0], [132, 80, 24, 1.1],
       ].map(([x, y, fs, delay]) => (
         <text key={x} x={x} y={y} fontSize={fs} fontWeight={800} className="fill-panda-shade font-ui"
