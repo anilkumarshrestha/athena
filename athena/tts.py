@@ -8,14 +8,19 @@ word is synthesised once.
 
 import hashlib
 import io
+import logging
 import wave
 from pathlib import Path
+from typing import Literal
 
 from google.genai import types
+from pydantic import BaseModel
 
 from athena import media
-from athena.config import genai_client
+from athena.config import genai_client, settings
 from athena.retry import with_retry
+
+log = logging.getLogger(__name__)
 
 TTS_MODEL = "gemini-3.8-flash-tts"
 # Telling the model the language fixes guessed pronunciations (ह read as "he").
@@ -36,17 +41,46 @@ def _wav(pcm: bytes, rate: int = 24000) -> bytes:
     return buf.getvalue()
 
 
-def speak_word(language: str, word: str) -> bytes:
-    key = hashlib.sha256(f"v2:{language}:{word}".encode()).hexdigest()[:24]  # v2: with language code
-    path = CACHE / f"{key}.wav"
-    if path.exists():
-        return path.read_bytes()
-    if (shipped := SHIPPED / f"{key}.wav").exists():
-        return shipped.read_bytes()
-    if (data := media.get_blob(f"tts/{key}.wav")) is not None:  # made on another instance
-        CACHE.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(data)
-        return data
+class _Heard(BaseModel):
+    language: Literal["nepali", "hindi", "bengali", "english", "other"]
+
+
+def heard_language(wav: bytes) -> str:
+    """Which language a clip sounds like (Flash-Lite listening). The TTS model, asked for ne-NP,
+    now and then speaks Devanagari with a Bengali voice (user, 2026-12-02)."""
+    r = with_retry(
+        lambda: genai_client("judge").models.generate_content(
+            model=settings().safety_model,
+            contents=[
+                types.Part.from_bytes(data=wav, mime_type="audio/wav"),
+                "Which language is this voice speaking? Judge by the accent and pronunciation, not "
+                "the words alone. Answer nepali, hindi, bengali, english or other.",
+            ],
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json", response_schema=_Heard, temperature=0,
+                max_output_tokens=50, thinking_config=types.ThinkingConfig(thinking_level="minimal"),
+            ),
+        ),
+        "tts-check",
+    )
+    return (r.parsed if isinstance(r.parsed, _Heard) else _Heard.model_validate_json(r.text or "")).language
+
+
+# Nepali and Hindi share a script and, in a word or two, much of their sound: telling them apart
+# from one short clip is unreliable, so only a clearly other voice is refused. A lone word or
+# letter (उ, ए) is too short to judge at all (heard as "english"/"other" when it is fine), so it is
+# refused only as Bengali. Checked on the 132 shipped clips, 2026-12-02: 2 Bengali sentences.
+NE_OK = {"nepali", "hindi"}
+NE_TRIES = 3
+
+
+def wrong_voice(text: str, heard: str) -> bool:
+    if len(text.split()) < 2:
+        return heard == "bengali"
+    return heard not in NE_OK
+
+
+def _synth(language: str, word: str) -> bytes:
     r = with_retry(
         lambda: genai_client().models.generate_content(
             model=TTS_MODEL,
@@ -64,6 +98,43 @@ def speak_word(language: str, word: str) -> bytes:
         mime = part.mime_type or ""
         rate = int(mime.split("rate=")[-1]) if "rate=" in mime else 24000
         data = _wav(data, rate)
+    return data
+
+
+def speak_word(language: str, word: str) -> bytes:
+    key = hashlib.sha256(f"v2:{language}:{word}".encode()).hexdigest()[:24]  # v2: with language code
+    path = CACHE / f"{key}.wav"
+    if path.exists():
+        return path.read_bytes()
+    if (shipped := SHIPPED / f"{key}.wav").exists():
+        return shipped.read_bytes()
+    if (data := media.get_blob(f"tts/{key}.wav")) is not None:  # made on another instance
+        CACHE.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+        return data
+    return make(language, word, key)
+
+
+def make(language: str, word: str, key: str | None = None) -> bytes:
+    """Synthesise afresh (no cache lookup), listen if Nepali, keep it if right. Also how a clip
+    found in the wrong voice is remade (scripts/check_voice.py)."""
+    key = key or hashlib.sha256(f"v2:{language}:{word}".encode()).hexdigest()[:24]
+    path = CACHE / f"{key}.wav"
+    # Nepali: listened to before it is kept. Every clip is cached for good and shared by every
+    # child, so one in the wrong voice would be heard again and again. Remade until it sounds
+    # right; one that never does is played this once but not kept (the next ask tries again).
+    data = _synth(language, word)
+    for attempt in range(NE_TRIES if language == "ne" else 0):
+        try:
+            heard = heard_language(data)
+        except Exception:  # noqa: BLE001 - no check available: keep it, as before the check
+            break
+        if not wrong_voice(word, heard):
+            break
+        log.warning("tts: %r came out %s (try %d)", word, heard, attempt + 1)
+        if attempt + 1 == NE_TRIES:
+            return data  # never cached
+        data = _synth(language, word)
     CACHE.mkdir(parents=True, exist_ok=True)
     path.write_bytes(data)
     media.put_blob(f"tts/{key}.wav", data, "audio/wav")  # before returning: the next request may land elsewhere
