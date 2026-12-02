@@ -9,6 +9,10 @@ import asyncio
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
+import mimetypes
+
+# The slim server image's type table lacks .webp (Pip's strips were served as octet-stream).
+mimetypes.add_type("image/webp", ".webp")
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 import hashlib

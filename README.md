@@ -94,30 +94,34 @@ child, today, with exactly their letters, and proves it fits before showing it.
 
 | | Nepali | English |
 |---|---|---|
-| Stories generated in evaluation (4 full runs) | 200 | 200 |
-| **Unreadable words shipped** | **0** | **0** |
-| Clean on the first draft (latest run) | 22% | 66% |
-| Rescued by a verified fallback | 32% | 2% |
-| Median time to a verified story | 7.9 s | 4.3 s |
-| Text cost per story (incl. retries) | $0.003 | $0.001 |
+| Stories generated in evaluation (4 full runs, October) | 200 | 200 |
+| **Unreadable words shipped** (every run) | **0** | **0** |
+| Clean on the first draft (current code, 48 stories) | 27% | 48% |
+| Rescued by a verified fallback (current code) | 40% | 8% |
+| Median time to a verified story (current code) | 8.1 s | 6.2 s |
+| Text cost per story (incl. retries, current code) | $0.005 | $0.002 |
 | Live follow-along delay after a word | 0.1 s | 0.3 s |
 
-- Results: `eval/results/20261017-191030`, `20261017-195125`, `20261018-112925`, `20261018-225811` (latest) (`.summary.json`), each `EVAL SUCCESS`.
-- The latest run is on the final code: Nepali first drafts pass less often (22%) since the writer
-  follows stricter grammar rules (gender, names, plurals); the verified fallbacks still deliver every story.
+- Full runs: `eval/results/20261017-191030`, `20261017-195125`, `20261018-112925`, `20261018-225811` (`.summary.json`), each `EVAL SUCCESS`.
+- Current code (plan first, strict sense check): six runs of 8 stories per language,
+  `eval/results/20261127-*.summary.json`, each `EVAL SUCCESS`, 0 mixed-script stories. Time and
+  cost rose from October because each story is now planned and checked for sense; Nepali first
+  drafts pass less often since the writer follows stricter grammar rules (gender, names, plurals),
+  and the verified fallbacks still deliver every story.
 - **Coverage:** choosing new letters by unlock value + skill graph: 209 readable Nepali words at 40
   letters vs 75 in textbook order (2.8×). `eval/results/coverage_ne.csv`, `coverage_en.csv`.
 - **Maths:** 60 generated problems, 0 shipped failing a check; Nepali first-draft pass 50% → 70%
   after adding name, gender and plural rules (`eval/results/maths-*.summary.json`).
-- **Cost:** about $0.07 per illustrated story, 95% of it the picture; word pictures and voice are
-  cached and shared by all children.
+- **Cost:** about $0.08 per illustrated story, about 85% of it the picture; word pictures and voice are
+  cached and shared by all children (each Nepali clip is checked once by Flash-Lite before it is kept).
+  Gemini Flash's offer price ends 2026-12-31; after that text costs double, about $0.09 a story.
 - **Native-speaker review** of generated Nepali (honorifics, gender agreement, idiom) and the fixes
   it led to: [eval/human_review.md](eval/human_review.md).
 - **After the pilot** (smaller runs, 8 stories per language each, `eval/results/202611*`): every
   run `EVAL SUCCESS`, still 0 unreadable words and 0 mixed-script stories. Stories that make
   sense at the smallest size (strict grader, `eval/grade_stories.py`): Nepali 60% → 83%,
   English 12% → 57%. Slowest writer call 26.7 s → 11.7 s with hedged calls.
-- 277 automated tests (`pytest`), including a strict fake Firestore.
+- 333 automated tests (`pytest`), including a strict fake Firestore.
 
 ## School pilot
 
@@ -249,7 +253,7 @@ types: `cd frontend && npx openapi-typescript http://localhost:8077/openapi.json
 ### Tests and evaluation
 
 ```bash
-.venv/bin/pytest                                    # 277 tests, no network
+.venv/bin/pytest                                    # 333 tests, no network
 cd frontend && npm run build                        # type-checks the frontend
 .venv/bin/python -u eval/run_eval.py --n 50 --workers 2   # Eval A: 100 stories, ~20 min
 .venv/bin/python eval/grade_stories.py eval/results/<stamp>.jsonl   # Eval B: do the stories make sense?
