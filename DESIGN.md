@@ -748,8 +748,10 @@ After the first reading of a story (UX_AUDIT §8.5, `athena/questions.py`). Chil
 
 ### 6.21 `Celebration` (the buddy cheers)
 
-A short, one-shot cheer that marks finishing well: a "Great reading!" reading (not "good" or "try"),
-a solved maths problem ("Well done!"), and the done-for-today screen. It is the reward moment
+A short, one-shot cheer that marks finishing well or a right tap: a "Great reading!" reading (not
+"good" or "try"), a solved maths problem ("Well done!"), a right answer to a story question, a caught
+mistake in Teach the buddy, the right number of claps in Clap the word, and the done-for-today
+screen. Never for a wrong tap, and not in the letter game, which has no right or wrong for the child. It is the reward moment
 (peak-end), so it is meaning, not decoration (§4).
 
 ```ts

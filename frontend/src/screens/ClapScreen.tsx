@@ -1,3 +1,4 @@
+import { Celebration } from '../components/Celebration'
 import { ArrowLeft, Star, Volume2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { components } from '../api-types'
@@ -37,6 +38,7 @@ export function ClapScreen({ learnerId, lang, onBack }: { learnerId: string; lan
   const [state, setState] = useState<'listen' | 'demo' | 'tapping' | 'right' | 'together' | 'done'>('listen')
   const [lit, setLit] = useState(-1) // beat highlighted in the demo / after a right answer
   const [stars, setStars] = useState(0)
+  const [cheer, setCheer] = useState(0) // the right number of claps: confetti and a cheer
   const [claps, setClaps] = useState(0) // every press, so the button's hands clap each time
   const [fingerTap, setFingerTap] = useState(0) // the demo finger's taps (restarts its animation)
   const [pressed, setPressed] = useState(false) // the clap button held down by the demo finger
@@ -184,6 +186,7 @@ export function ClapScreen({ learnerId, lang, onBack }: { learnerId: string; lan
       setState('right')
       setStars((s) => s + 1)
       sfx.chime()
+      setCheer((c) => c + 1)
       lightBeats(() => (i + 1 < (words?.length ?? 0) ? setI(i + 1) : finish()))
     } else {
       setState('together') // gentle: show the beats, then the child tries again
@@ -214,6 +217,7 @@ export function ClapScreen({ learnerId, lang, onBack }: { learnerId: string; lan
   return (
     // full page (like the child home): the game card fills the screen under the back arrow
     <main className="flex min-h-dvh flex-col bg-paper px-4 pb-4 pt-4 md:px-8 md:pb-8">
+      {cheer > 0 && <Celebration key={cheer} />}
       <button type="button" onClick={onBack} aria-label="Back" className="mb-4 flex size-tap-core shrink-0 items-center justify-center rounded-full text-ink-2 hover:bg-paper-sunken">
         <ArrowLeft size={32} strokeWidth={1.75} />
       </button>

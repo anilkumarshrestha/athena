@@ -1,3 +1,4 @@
+import { Celebration } from '../components/Celebration'
 import { ArrowLeft, ArrowRight, Eye, Volume2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { components } from '../api-types'
@@ -50,6 +51,7 @@ export function TeachScreen({ learnerId, lang, onBack }: { learnerId: string; la
   useEffect(() => preloadJingle('cat'), [])
   const [error, setError] = useState<string | null>(null)
   const [found, setFound] = useState<number[]>([])
+  const [cheer, setCheer] = useState(0) // a caught mistake: confetti and the buddy's cheer
   const [shown, setShown] = useState<number[]>([]) // revealed by "show me"
   const [say, setSay] = useState<string>('')
   const [misses, setMisses] = useState(0)
@@ -122,6 +124,7 @@ export function TeachScreen({ learnerId, lang, onBack }: { learnerId: string; la
       setFound(r.found)
       setSay(tx.thanks(r.word ?? ''))
       sfx.chime()
+      setCheer((n) => n + 1)
       setTimeout(() => play(api.teachWordAudioUrl(t.id, index)), 300) // the word, said properly
       if (r.left === 0) {
         if (today) markDone(learnerId, 'game') // today's game: done
@@ -137,6 +140,7 @@ export function TeachScreen({ learnerId, lang, onBack }: { learnerId: string; la
 
   return (
     <main className="mx-auto box-content max-w-story px-4 pb-16 pt-4 md:px-8">
+      {cheer > 0 && <Celebration key={cheer} buddyPic={t?.cat_picture ?? undefined} />}
       <button type="button" onClick={onBack} aria-label="Back" className="mb-4 flex size-tap-core items-center justify-center rounded-full text-ink-2 hover:bg-paper-sunken">
         <ArrowLeft size={32} strokeWidth={1.75} />
       </button>
