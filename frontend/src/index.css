@@ -229,6 +229,9 @@
 @keyframes panda-z { 0% { opacity: 0; transform: translate(0, 0); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(12px, -26px); } }
 @keyframes panda-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
 @keyframes panda-pop { 0%, 100% { opacity: 0; transform: scale(0.4); } 20%, 70% { opacity: 1; transform: scale(1); } }
+/* §6.27 Pip's strips: the frames side by side, stepped through (steps(n) set inline per strip).
+   No fill: with reduced motion (0s) it rests on the first frame, not past the last */
+@keyframes pip-play { to { transform: translateX(-100%); } }
 @keyframes panda-tail { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
 @keyframes quest-shake {
   0%, 100% { transform: translateX(0); }

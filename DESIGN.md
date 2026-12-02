@@ -748,8 +748,10 @@ After the first reading of a story (UX_AUDIT §8.5, `athena/questions.py`). Chil
 
 ### 6.21 `Celebration` (the buddy cheers)
 
-A short, one-shot cheer that marks finishing well: a "Great reading!" reading (not "good" or "try"),
-a solved maths problem ("Well done!"), and the done-for-today screen. It is the reward moment
+A short, one-shot cheer that marks finishing well or a right tap: a "Great reading!" reading (not
+"good" or "try"), a solved maths problem ("Well done!"), a right answer to a story question, a caught
+mistake in Teach the buddy, the right number of claps in Clap the word, and the done-for-today
+screen. Never for a wrong tap, and not in the letter game, which has no right or wrong for the child. It is the reward moment
 (peak-end), so it is meaning, not decoration (§4).
 
 ```ts
@@ -847,20 +849,26 @@ The child's picture on the home bar is the only way to change reader and reach t
 
 ### 6.27 `RedPanda`: Pip (Athena's mascot for waiting and greeting)
 
-Pip the red panda, from the pose sheet (user, 2026-11-30): bright `panda-fur` orange, big round white
-eyes with `panda-line` pupils, a `panda-cream` face, belly and ear rims, `panda-shade` stripes under
-the eyes, `panda-dark` paws, feet, inner ears and tail rings, `panda-line` outlines, brows floating
-above the head. An inline SVG in parts, so CSS moves each one; no image file, so it shows before
-anything has loaded. Sizes `sm` 56px, `md` 120px, `lg` 180px. The eyes blink now and then.
-- **neutral** (idle): stands, breathing. The styleguide; for later use.
-- **thinking** (hint or wait): eyes up, a paw at the chin, the head tilts, thought dots rise. Every
-  wait on a child's screen (`PandaLoader`, with the old loader's label under it in `small` `ink-3`).
-- **waving** (welcome): a wink, an open smile, one arm waves. Onboarding's first screen.
-- **cheering** (success): happy closed eyes, mouth open, both arms up, hops. The Done screen.
-- **surprise** (reveal): wide eyes, a small "o" mouth, a "!" pops. For later use.
-- **sleeping** (pause): lying down, head on its paws, eyes closed, slow breathing, "z" drifting up.
-  The time-limit screen.
-- `role="status"` + `aria-label` (the label, or the mood). Reduced motion: a still pose.
+Pip the red panda in a dhaka topi and vest, animated frame by frame by the artist (user,
+2026-12-02): the frames in `frontend/public/pip/<Animation>/` (240px PNG, transparent) are joined
+into one strip per animation by `scripts/make_pip_sprites.py`, cut to the square that holds Pip in
+every frame, as `frontend/public/pip/sprites/<key>.webp`, and stepped through (`pip-play`,
+`steps(n)`). Sizes `sm` 56px, `md` 120px, `lg` 180px.
+
+| Mood | Animation | Where |
+|---|---|---|
+| thinking | Wait 1, 2 or 3 (paw at the chin), one at random | every wait on a child's screen (`PandaLoader`, with the old loader's label under it in `small` `ink-3`) |
+| waving | Wave | onboarding's first screen |
+| cheering | Cheer | the Done screen |
+| jumping | Jump | a right answer (§6.17) |
+| sleeping | Sleep (curled up) | the time-limit screen |
+| neutral | SideLook | for later use |
+| running | Run | for later use |
+
+- The thinking strips are fetched when the app opens. Until a strip has loaded (and for surprise,
+  which has none), a code-drawn Pip in the same palette shows instead (tokens `panda-fur`,
+  `panda-shade`, `panda-cream`, `panda-dark`, `panda-line`).
+- `role="img"` + `aria-label` (the label, or the mood). Reduced motion: the first frame, still.
 - Grown-up pages keep the quiet 3-dot `DotLoader`: adult surfaces stay calm.
 
 ## 7. Screens (composition only)

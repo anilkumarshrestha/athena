@@ -102,6 +102,14 @@ export const sfx = {
 // same control within 80 ms sound once; a short vibration where the browser supports it.
 export type TapKind = 'choose' | 'nav'
 const lastTap = new WeakMap<object, number>()
+// A line spoken the instant a tap sounds plays over it and comes across as a double tap (user
+// 2026-12-02: Teach, the letter game). Speech started within TAP_GAP_MS of a tap waits for it.
+const TAP_GAP_MS = 220
+let lastTapAt = -1e9
+/** how long a sound about to start should wait so it doesn't land on a tap's own sound */
+export function tapEchoMs(): number {
+  return Math.max(0, lastTapAt + TAP_GAP_MS - performance.now())
+}
 export function tap(kind: TapKind = 'choose', control?: object): void {
   if (micOpen) return
   const now = performance.now()
@@ -109,6 +117,7 @@ export function tap(kind: TapKind = 'choose', control?: object): void {
     if (now - (lastTap.get(control) ?? -1e9) < 80) return
     lastTap.set(control, now)
   }
+  lastTapAt = now
   if (kind === 'nav') sfx.tock()
   else sfx.pop()
   if (soundOn()) {

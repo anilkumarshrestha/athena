@@ -370,7 +370,7 @@ export function Styleguide() {
       <Section id="red-panda" title="RedPanda (§6.27)">
         <Panel label="Pip: neutral, thinking (every wait on a child screen), waving (onboarding hello), cheering (Done), surprise, sleeping (time limit); sm / md / lg">
           <div className="flex flex-wrap items-end gap-6">
-            {(['neutral', 'thinking', 'waving', 'cheering', 'surprise', 'sleeping'] as const).map((m) => (
+            {(['neutral', 'thinking', 'waving', 'cheering', 'jumping', 'running', 'sleeping', 'surprise'] as const).map((m) => (
               <div key={m} className="flex flex-col items-center gap-2">
                 <div className="flex items-end gap-3">
                   <RedPanda mood={m} size="sm" />
