@@ -57,9 +57,14 @@ def concrete_noun(language: str, word: str) -> str | None:
 # What the picture must show, for words the image model gets wrong from the Nepali alone.
 # Feedback 2026-12-01: बिरालो (cat) came out orange and striped, and a child whose picture is
 # the tiger saw her own tiger in a cat maths problem.
+CAT = (
+    "a small, cute, friendly pet house cat, grey or white with plain fur and no stripes, smiling, "
+    "with big round dark eyes with white sparkle highlights (never red, glowing or narrow eyes); "
+    "never a tiger or any wild big cat"
+)
 MEANING = {
-    "बिरालो": "a small pet house cat, grey or white with plain fur and no stripes; never a tiger or any wild big cat",
-    "cat": "a small pet house cat, grey or white with plain fur and no stripes; never a tiger or any wild big cat",
+    "बिरालो": CAT,
+    "cat": CAT,
     "बाघ": "a tiger, a big wild striped cat",
     "खसी": "a goat", "बाख्रा": "a goat", "गाई": "a cow", "भैंसी": "a water buffalo", "कुकुर": "a dog",
     "कुखुरा": "a hen", "चरा": "a little bird", "खरायो": "a rabbit", "हाँस": "a duck", "बङ्गुर": "a pig",

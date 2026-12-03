@@ -73,7 +73,8 @@ child, today, with exactly their letters, and proves it fits before showing it.
 - **Story shape.** Sentence count, words per sentence and word length per level, enforced like letters.
 - **Stories make sense.** The writer plans the plot first; one Flash-Lite review call checks
   safety and sense together, and a real break (not a style quibble) blocks the draft and asks
-  for a rewrite. No pass on timeout.
+  for a rewrite. If the review call fails or times out, safety counts the story as unsafe (a
+  verified template is shown) and the sense check lets it through.
 - **One script, the right child.** English stories reject Devanagari and Nepali stories reject
   Latin; pronouns and Nepali verb forms follow the child's recorded gender; the theme is the one
   the child picked.
