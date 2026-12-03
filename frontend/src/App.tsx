@@ -13,6 +13,7 @@ import { StoryScreen } from './screens/StoryScreen'
 import { ChildHome } from './screens/ChildHome'
 import { ClapScreen } from './screens/ClapScreen'
 import { GrownUps } from './screens/GrownUps'
+import { Invest } from './screens/Invest'
 import { Landing, type LandingStep } from './screens/Landing'
 import { Styleguide } from './screens/Styleguide'
 import { TeachScreen } from './screens/TeachScreen'
@@ -43,8 +44,9 @@ type Route =
   | { name: 'teach'; learnerId: string; lang: Language }
   | { name: 'clap'; learnerId: string; lang: Language }
   | { name: 'landing'; step: LandingStep }
+  | { name: 'invest' }
 
-// Routes (clean paths, nav.ts): /  /welcome  /app  /new  /check/<learner>/<ne|en>  /styleguide  /mastery/<learner>
+// Routes (clean paths, nav.ts): /  /welcome  /invest  /app  /new  /check/<learner>/<ne|en>  /styleguide  /mastery/<learner>
 //   /parent/<learner>[/story/<id>]  /read/<learner>/<ne|en>  /maths/<learner>/<ne|en>  /teach/<learner>/<ne|en>
 function parse(path: string): Route {
   const p = path.replace(/\/+$/, '') || '/'
@@ -52,6 +54,7 @@ function parse(path: string): Route {
   if (p === '/welcome') return { name: 'landing', step: 'hero' } // the landing page even on a device with a child
   if (p === '/start') return { name: 'landing', step: 'account' }
   if (p === '/start/child') return { name: 'landing', step: 'learner' }
+  if (p === '/invest') return { name: 'invest' } // linked only from the landing page's top bar
   if (p === '/app') return { name: 'pick' }
   if (p === '/switch') return { name: 'switch' }
   const wu = p.match(/^\/warmup\/([\w-]+)\/(ne|en)$/)
@@ -117,6 +120,7 @@ export default function App() {
   }, [])
 
   if (route.name === 'landing') return <Landing step={route.step} />
+  if (route.name === 'invest') return <Invest />
   if (route.name === 'styleguide') return <Styleguide />
   if (route.name === 'new')
     return (

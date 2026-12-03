@@ -43,18 +43,18 @@
 
   <rect x="62" y="170" width="226" height="150" rx="14" fill="#FFF3BF" stroke="#D19F00" stroke-width="2"/>
   <text x="80" y="198" class="h2">Child (4–10)</text>
-  <text x="80" y="222" class="s">Quest-map home · book pages</text>
-  <text x="80" y="244" class="s">Read aloud, live highlight</text>
-  <text x="80" y="266" class="s">Help card · Teach the buddy</text>
-  <text x="80" y="288" class="s">Maths · Clap the word</text>
+  <text x="80" y="222" class="s">Path home · story book</text>
+  <text x="80" y="244" class="s">Read to me · read aloud</text>
+  <text x="80" y="266" class="s">Help card · questions</text>
+  <text x="80" y="288" class="s">Teach the buddy · Maths</text>
   <text x="80" y="308" class="xs">mic → 16 kHz audio stream</text>
 
   <rect x="62" y="340" width="226" height="130" rx="14" fill="#D9E8FF" stroke="#1D6FE8" stroke-width="2"/>
   <text x="80" y="368" class="h2">Parent · Teacher</text>
   <text x="80" y="392" class="s">behind a grown-up question</text>
-  <text x="80" y="414" class="s">Week, struggles, why this</text>
-  <text x="80" y="436" class="s">story, home ideas, controls</text>
-  <text x="80" y="458" class="s">Skill graph · mastery grid</text>
+  <text x="80" y="414" class="s">Today · Progress · Stories</text>
+  <text x="80" y="436" class="s">(why this story) · Settings</text>
+  <text x="80" y="458" class="s">Teacher: skill graph</text>
 
   <rect x="62" y="490" width="226" height="110" rx="14" fill="#FFFFFF" stroke="#8FB4D0" stroke-width="2"/>
   <text x="80" y="518" class="h2">Family (no sign-up)</text>
@@ -74,8 +74,8 @@
 
   <!-- ============ cloud run ============ -->
   <rect x="372" y="90" width="760" height="770" rx="18" fill="#FFFFFF" stroke="#1D6FE8" stroke-width="3"/>
-  <text x="394" y="124" class="h">Cloud Run · FastAPI (one container, scales to zero)</text>
-  <text x="394" y="146" class="xs">API + WebSocket + the React app · every query scoped to the caller's family · rate limits</text>
+  <text x="394" y="124" class="h">Cloud Run · FastAPI (one container, 0 to 3 instances)</text>
+  <text x="394" y="146" class="xs">API + WebSocket + React app · stateless: any instance serves any child · family-scoped · rate limits</text>
 
   <!-- story pipeline -->
   <rect x="394" y="166" width="716" height="236" rx="14" class="frame"/>
@@ -159,7 +159,7 @@
 
   <rect x="604" y="670" width="150" height="110" rx="12" class="code"/>
   <text x="618" y="696" class="h2" style="font-size:15px">Teach the buddy</text>
-  <text x="618" y="718" class="xs">mistakes taken from</text>
+  <text x="618" y="718" class="xs">buddy copies</text>
   <text x="618" y="734" class="xs">the child's own</text>
   <text x="618" y="750" class="xs">confusions; child</text>
   <text x="618" y="766" class="xs">catches them</text>
@@ -200,12 +200,12 @@
 
   <rect x="1182" y="464" width="356" height="92" rx="14" class="data"/>
   <text x="1200" y="492" class="h2">Firestore</text>
-  <text x="1200" y="518" class="s">families, learners, append-only</text>
-  <text x="1200" y="540" class="s">history (no audio ever stored)</text>
+  <text x="1200" y="518" class="s">source of truth: families, children, open</text>
+  <text x="1200" y="540" class="s">stories, history (no audio ever stored)</text>
 
   <rect x="1182" y="572" width="356" height="64" rx="14" class="data"/>
   <text x="1200" y="600" class="h2">Cloud Storage</text>
-  <text x="1200" y="622" class="s">story pictures (private bucket)</text>
+  <text x="1200" y="622" class="s">pictures + shared audio (private bucket)</text>
 
   <rect x="1182" y="652" width="356" height="64" rx="14" class="gcp"/>
   <text x="1200" y="680" class="h2">Secret Manager</text>
