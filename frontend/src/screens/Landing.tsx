@@ -4,6 +4,7 @@ import type { components } from '../api-types'
 import { api } from '../api'
 import { DotLoader } from '../components/DotLoader'
 import { GoogleButton } from '../components/GoogleButton'
+import { SiteHeader } from '../components/SiteHeader'
 import { go } from '../nav'
 import { grownUpHere } from '../components/ParentGate'
 import { sharedDevice } from '../learner'
@@ -153,23 +154,7 @@ export function Landing({ step }: { step: LandingStep }) {
   const secondary =
     'flex min-h-16 w-full items-center justify-center gap-2 rounded-xl border-2 border-b-4 border-line-strong bg-card px-6 text-child-label font-semibold text-ink active:translate-y-1'
 
-  const header = (
-    <header className="mb-10 flex items-center gap-3">
-      <svg viewBox="0 0 32 32" className="size-10" aria-hidden>
-        <path d="M8 25 16 6l8 19M11.5 18h9" fill="none" className="stroke-crimson" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-      <span className="text-child-title font-semibold">Athena</span>
-      {/* pill inside a pill: both fully rounded, so the curves nest at any padding */}
-      <div role="group" aria-label="Language" className="ml-auto flex rounded-full border border-line-strong bg-card p-1">
-        {(['en', 'ne'] as const).map((l) => (
-          <button key={l} type="button" aria-pressed={lang === l} onClick={() => choose(l)}
-            className={`min-h-10 rounded-full px-4 text-body ${l === 'ne' ? 'font-story-ne' : ''} ${lang === l ? 'bg-primary-soft font-semibold text-primary' : 'text-ink-2 hover:bg-paper-sunken'}`}>
-            {l === 'en' ? 'English' : 'नेपाली'}
-          </button>
-        ))}
-      </div>
-    </header>
-  )
+  const header = <SiteHeader lang={lang} onLang={choose} />
 
   if (step === 'account')
     return (
