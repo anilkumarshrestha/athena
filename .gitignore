@@ -40,3 +40,4 @@ PLAN.md
 
 # graphify knowledge graph (local only)
 graphify-out/
+.DS_Store
