@@ -308,7 +308,7 @@ at scale is Gemini quota, not instances. Check a deploy with
 `MIN_INSTANCES=2 ./scripts/deploy.sh`, then `.venv/bin/python scripts/scalecheck.py <url>`. The service
 account gets least privilege, including `roles/aiplatform.user` (without it every Gemini call is
 `403 PERMISSION_DENIED` and stories fall back to templates). Add the service URL to the OAuth
-client's authorized JavaScript origins for sign-in.
+client's authorized JavaScript origins for sign-in, plus the custom domain (https://learnwithathena.app).
 
 ### Project layout
 
